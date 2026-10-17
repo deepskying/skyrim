@@ -9,7 +9,8 @@ namespace craft_order_rules {
 inline constexpr int perSpellLimit=10000;          // queued arrows of one spell
 inline constexpr int materialLimit=28;             // locked stacks kept for the refund
 struct Entry {
-    // One entry per spell: batches of the same spell merge, different spells queue.
+    // One entry per submitted batch, shared by arrows and bottles in FIFO order.
+    int kind=0; // 0: magic arrow, 1: magic bottle
     std::uint32_t spell=0,arrow=0;
     int family=11;                                  // arrow family index, drives the diamond colour
     int total=0,remaining=0;                        // accepted and still to craft
@@ -20,28 +21,16 @@ inline int Find(const std::vector<Entry>& entries,std::uint32_t spell) {
     for (std::size_t i=0;i<entries.size();++i) if (entries[i].spell==spell) return static_cast<int>(i);
     return -1;
 }
-inline int Queued(const std::vector<Entry>& entries,std::uint32_t spell) {
-    const int index=Find(entries,spell);
-    return index<0?0:entries[static_cast<std::size_t>(index)].remaining;
+inline int Queued(const std::vector<Entry>& entries,std::uint32_t spell,int kind=0) {
+    int count=0;for(const auto& e:entries)if(e.spell==spell&&e.kind==kind)count+=e.remaining;return count;
 }
-// The start button stays disabled until the requested batch still fits the queue ceiling.
-inline bool Accept(const std::vector<Entry>& entries,std::uint32_t spell,int count) {
-    return count>0&&Queued(entries,spell)+count<=perSpellLimit;
+inline bool Accept(const std::vector<Entry>& entries,std::uint32_t spell,int count,int kind=0) {
+    return count>0&&count<=perSpellLimit&&Queued(entries,spell,kind)<=perSpellLimit-count&&entries.size()<4096;
 }
-// Same spell: merge in place so the spell keeps its queue position. New spell: append.
-inline void Add(std::vector<Entry>& entries,Entry batch) {
-    const int index=Find(entries,batch.spell);
-    if (index<0) { entries.push_back(std::move(batch)); return; }
-    auto& target=entries[static_cast<std::size_t>(index)];
-    target.total+=batch.total;target.remaining+=batch.remaining;
-    for (const auto& s:batch.bases) {
-        auto it=std::find_if(target.bases.begin(),target.bases.end(),[&](const crafting::Stack& x){return x.id==s.id;});
-        if (it==target.bases.end()) target.bases.push_back(s); else it->count+=s.count;
-    }
-    for (const auto& s:batch.materials) {
-        auto it=std::find_if(target.materials.begin(),target.materials.end(),[&](const crafting::Stack& x){return x.id==s.id;});
-        if (it==target.materials.end()) target.materials.push_back(s); else it->count+=s.count;
-    }
+// Never move a later batch ahead of an intervening order, even for the same spell.
+inline void Add(std::vector<Entry>& entries,Entry batch) { entries.push_back(std::move(batch)); }
+inline bool CanProduce(const std::vector<Entry>& entries,float mana){
+    return !entries.empty()&&std::isfinite(mana)&&mana>=entries.front().manaPerArrow;
 }
 // One arrow per tick. Returns false once the entry is finished.
 inline bool Advance(Entry& entry) {
@@ -55,20 +44,23 @@ inline double Progress(const Entry& entry) {
 }
 // Bases are consumed in selection order, so the refund returns the tail of each stack.
 inline std::vector<crafting::Stack> RefundBases(const Entry& entry) {
-    const int consumed=entry.total-entry.remaining;
+    int consumed=entry.total-entry.remaining;
     std::vector<crafting::Stack> refund;
-    int left=consumed;
-    for (std::size_t i=entry.bases.size();i>0&&left>0;--i) {
-        const auto& stack=entry.bases[i-1];
-        const int take=std::min(stack.count,left);
-        if (take>0) refund.push_back({stack.id,take,0});
-        left-=take;
+    for(const auto& stack:entry.bases){
+        const int used=std::min(stack.count,consumed);consumed-=used;
+        if(stack.count>used)refund.push_back({stack.id,stack.count-used,0});
     }
     return refund;
 }
 // Charge is spent per arrow from the front of the locked basket. Whole items are spent,
 // exactly like the crafting plan, so a partly used stack still returns its unused items.
 inline std::vector<crafting::Stack> RefundMaterials(const Entry& entry) {
+    if(entry.kind==1){
+        std::vector<crafting::Stack> refund;
+        for(auto s:entry.materials){const int count=entry.total>0?static_cast<int>(std::int64_t(s.count)*entry.remaining/entry.total):0;
+            if(count>0)refund.push_back({s.id,count,s.units});}
+        return refund;
+    }
     std::int64_t left=static_cast<std::int64_t>(entry.total-entry.remaining)*entry.chargePerArrow;
     std::vector<crafting::Stack> refund;
     for (const auto& stack:entry.materials) {
@@ -115,7 +107,7 @@ inline Pause Evaluate(bool panelOpen,bool loading,bool dead,bool combat,bool pau
 }
 // Co-save encoding. One record holds every queued spell; the loader supplies the form ID
 // resolver so this stays independent of the game.
-inline constexpr std::uint32_t recordVersion=1;
+inline constexpr std::uint32_t recordVersion=2;
 inline constexpr int baseKindMax=32,materialKindMax=128;
 inline void Push(std::vector<std::uint32_t>& words,const crafting::Stack& stack) {
     words.push_back(stack.id);words.push_back(static_cast<std::uint32_t>(stack.count));words.push_back(static_cast<std::uint32_t>(stack.units));
@@ -127,6 +119,7 @@ inline bool Read(const std::vector<std::uint32_t>& words,std::size_t& at,craftin
 inline std::vector<std::uint32_t> Encode(const std::vector<Entry>& entries) {
     std::vector<std::uint32_t> words{recordVersion,static_cast<std::uint32_t>(entries.size())};
     for (const auto& entry:entries) {
+        words.push_back(static_cast<std::uint32_t>(entry.kind));
         words.push_back(entry.spell);words.push_back(entry.arrow);words.push_back(static_cast<std::uint32_t>(entry.family));
         words.push_back(static_cast<std::uint32_t>(entry.total));words.push_back(static_cast<std::uint32_t>(entry.remaining));
         words.push_back(static_cast<std::uint32_t>(entry.manaPerArrow));words.push_back(static_cast<std::uint32_t>(entry.chargePerArrow));
@@ -143,13 +136,14 @@ inline std::vector<std::uint32_t> Encode(const std::vector<Entry>& entries) {
 template <class Resolve>
 bool Decode(const std::vector<std::uint32_t>& words,std::vector<Entry>& out,Resolve resolve) {
     out.clear();
-    if (words.size()<2||words[0]!=recordVersion) return false;
+    if (words.size()<2||(words[0]!=1&&words[0]!=recordVersion)) return false;
     const std::uint32_t count=words[1];
     if (count>static_cast<std::uint32_t>(baseKindMax*materialKindMax)) return false;
     std::size_t at=2;
     for (std::uint32_t i=0;i<count;++i) {
-        if (at+9>words.size()) return false;
         Entry entry;
+        if(words[0]>=2){if(at>=words.size()||words[at]>1)return false;entry.kind=static_cast<int>(words[at++]);}
+        if (at+9>words.size()) return false;
         entry.spell=words[at];entry.arrow=words[at+1];entry.family=static_cast<int>(words[at+2]);
         entry.total=static_cast<int>(words[at+3]);entry.remaining=static_cast<int>(words[at+4]);
         entry.manaPerArrow=static_cast<int>(words[at+5]);entry.chargePerArrow=static_cast<int>(words[at+6]);
@@ -162,11 +156,19 @@ bool Decode(const std::vector<std::uint32_t>& words,std::vector<Entry>& out,Reso
         if (materials>static_cast<std::uint32_t>(materialKindMax)) return false;
         for (std::uint32_t m=0;m<materials;++m) { crafting::Stack stack; if (!Read(words,at,stack)) return false; entry.materials.push_back(stack); }
         // Reject records that cannot describe a queued batch instead of trusting them.
-        if (entry.total<=0||entry.remaining<0||entry.remaining>entry.total||entry.remaining>perSpellLimit||
+        if (entry.family<0||entry.family>=12||entry.total<=0||entry.remaining<0||entry.remaining>entry.total||entry.remaining>perSpellLimit||
             entry.manaPerArrow<0||entry.chargePerArrow<0||entry.goldPerArrow<0) return false;
         std::uint32_t spell=0,arrow=0;
-        if (!resolve(entry.spell,spell)||!spell||!resolve(entry.arrow,arrow)||!arrow) continue;
+        resolve(entry.spell,spell);resolve(entry.arrow,arrow);
         entry.spell=spell;entry.arrow=arrow;
+        auto remap=[&](std::vector<crafting::Stack>& stacks,bool materials){
+            std::vector<crafting::Stack> kept;
+            for(auto s:stacks){std::uint32_t id=0;if(s.count<=0||s.units<0||(materials&&s.units==0))return false;
+                resolve(s.id,id);s.id=id;kept.push_back(s);}
+            stacks=std::move(kept);return true;
+        };
+        if(!remap(entry.bases,false)||!remap(entry.materials,true))return false;
+        if(entry.remaining==0)continue;
         out.push_back(std::move(entry));
     }
     return at==words.size();

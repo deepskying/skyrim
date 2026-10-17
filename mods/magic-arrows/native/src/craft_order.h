@@ -9,6 +9,9 @@ namespace craft_order {
 using json=nlohmann::json;
 inline std::vector<craft_order_rules::Entry> queue;
 inline bool pauseInCombat=true,available=false;
+inline std::uint64_t revision=1;
+inline std::string waitReason;
+inline bool (*bottleValid)(RE::PlayerCharacter*,const craft_order_rules::Entry&)=nullptr;
 // Same co-save unique ID as the ammo queue, its own record type inside that stream.
 constexpr std::uint32_t record=0x4f524452; // "ORDR"
 inline craft_order_rules::Pause paused=craft_order_rules::Pause::none;
@@ -16,7 +19,7 @@ inline craft_order_rules::Pause paused=craft_order_rules::Pause::none;
 inline RE::PlayerCharacter* Player(){return RE::PlayerCharacter::GetSingleton();}
 inline void Notify(const std::string& text){if(!text.empty())RE::DebugNotification(text.c_str());}
 inline float Magicka(RE::Actor* a){return a?a->AsActorValueOwner()->GetActorValue(RE::ActorValue::kMagicka):0.f;}
-inline const char* Reason(){return craft_order_rules::Reason(paused);}
+inline const char* Reason(){return paused!=craft_order_rules::Pause::none?craft_order_rules::Reason(paused):waitReason.c_str();}
 inline RE::TESBoundObject* Form(RE::FormID id){return RE::TESForm::LookupByID<RE::TESBoundObject>(id);}
 inline int Gold(){auto* p=Player();return p?crafting::Count(p,RE::TESForm::LookupByID<RE::TESBoundObject>(0xF)):0;}
 
@@ -110,57 +113,63 @@ inline json Start(const json& q) {
     RE::TESAmmo* arrow=nullptr;int arrowFamily=family;
     Output(spell,adapter,arrow,arrowFamily);
     if(!arrow)throw std::runtime_error("成品箭矢身份不可用");
-    if(!arrow_identity::Fits(crafting::Count(p,arrow),plan.total))throw std::runtime_error("成品库存数量超限");
-    Payment payment;
-    try{Lock(p,plan,payment);}catch(const std::exception&){payment.Restore(p);throw;}
+    if(!arrow_identity::Fits(crafting::Count(p,arrow),plan.total+craft_order_rules::Queued(queue,spell->GetFormID())))throw std::runtime_error("成品库存数量超限");
+    queue.reserve(queue.size()+1);
     craft_order_rules::Entry entry;
     entry.spell=spell->GetFormID();entry.arrow=arrow->GetFormID();entry.family=arrowFamily;
     entry.total=plan.total;entry.remaining=plan.total;
     entry.manaPerArrow=static_cast<int>(std::ceil(costs.mana));entry.chargePerArrow=costs.charge;entry.goldPerArrow=costs.gold;
     entry.bases=plan.bases;entry.materials=plan.ingredients;
-    craft_order_rules::Add(queue,entry);
-    logger::info("Craft order queued spell={:08X} arrows={} mana={} gold={} clamped={}",entry.spell,entry.total,entry.manaPerArrow,plan.gold,plan.chargeClamped);
-    return {{"total",entry.total},{"mana",entry.manaPerArrow},{"gold",plan.gold},{"charge",plan.charge},{"chargeClamped",plan.chargeClamped},{"queued",craft_order_rules::Queued(queue,entry.spell)},{"paused",false}};
+    const auto result=json{{"total",entry.total},{"mana",entry.manaPerArrow},{"gold",plan.gold},{"charge",plan.charge},{"chargeClamped",plan.chargeClamped},{"queued",craft_order_rules::Queued(queue,entry.spell)+entry.total},{"paused",false}};
+    Payment payment;
+    try{Lock(p,plan,payment);}catch(...){payment.Restore(p);throw;}
+    queue.push_back(std::move(entry));++revision;
+    logger::info("Craft order queued spell={:08X} arrows={} mana={} gold={} clamped={}",spell->GetFormID(),plan.total,static_cast<int>(std::ceil(costs.mana)),plan.gold,plan.chargeClamped);
+    return result;
 }
 // One arrow per call, on the game thread. Waiting for magicka is not a pause.
 inline void Tick(RE::PlayerCharacter* p,const std::string& pauseReason) {
-    if(queue.empty()||!p)return;
-    auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(queue.front().spell);
-    if(!spell||!p->HasSpell(spell)){Abort(queue.front(),"法术已不可用");queue.erase(queue.begin());return;}
-    if(paused!=craft_order_rules::Pause::none)return;
+    waitReason.clear();
+    if(queue.empty()||!p||paused!=craft_order_rules::Pause::none)return;
     auto& entry=queue.front();
-    auto* arrow=RE::TESForm::LookupByID<RE::TESAmmo>(entry.arrow);
-    if(!arrow){Abort(entry,"成品箭矢缺失");queue.erase(queue.begin());return;}
-    auto* av=p->AsActorValueOwner();
-    if(Magicka(p)<entry.manaPerArrow)return;
-    av->RestoreActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage,RE::ActorValue::kMagicka,-static_cast<float>(entry.manaPerArrow));
-    p->AddObjectToContainer(arrow,nullptr,1,nullptr);
-    Notify(crafting::Name(arrow)); // one notification per arrow, like a pick-up message
-    if(!craft_order_rules::Advance(entry)){Notify("制作完成："+crafting::Name(arrow));queue.erase(queue.begin());}
+    auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(entry.spell);
+    auto* product=Form(entry.arrow);
+    const bool valid=entry.kind==1?(bottleValid&&bottleValid(p,entry)):(product&&product->As<RE::TESAmmo>());
+    if(!spell||!p->HasSpell(spell)||!valid){Abort(entry,"法术或成品已不可用");queue.erase(queue.begin());++revision;return;}
+    if(!craft_order_rules::CanProduce(queue,Magicka(p))){waitReason="等待法力恢复";return;}
+    const int before=crafting::Count(p,product);
+    if(before==INT_MAX){waitReason="库存数量已达上限";return;}
+    p->AddObjectToContainer(product,nullptr,1,nullptr);
+    if(crafting::Count(p,product)!=before+1){waitReason="成品入包失败，未扣法力";return;}
+    p->AsActorValueOwner()->RestoreActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage,RE::ActorValue::kMagicka,-static_cast<float>(entry.manaPerArrow));
+    Notify(crafting::Name(product));
+    if(!craft_order_rules::Advance(entry)){Notify("制作完成："+crafting::Name(product));queue.erase(queue.begin());}
+    ++revision;
     (void)pauseReason;
 }
 inline json State() {
     json rows=json::array();
+    std::size_t index=0;
     for(const auto& entry:queue) {
-        auto* arrow=RE::TESForm::LookupByID<RE::TESAmmo>(entry.arrow);
+        auto* arrow=Form(entry.arrow);
         auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(entry.spell);
-        rows.push_back({{"spell",entry.spell},{"spellName",crafting::Name(spell)},{"arrow",entry.arrow},
+        rows.push_back({{"index",index},{"orderID",index+1},{"kind",entry.kind==1?"bottle":"arrow"},{"status",index==0?(*Reason()?Reason():"制作中"):"排队中"},{"spell",entry.spell},{"spellName",crafting::Name(spell)},{"arrow",entry.arrow},
             {"name",arrow?crafting::Name(arrow):"未知箭矢"},{"family",runtime_rules::families[entry.family]},
             {"familyIndex",entry.family},{"total",entry.total},{"remaining",entry.remaining},
             {"label",craft_order_rules::CountLabel(entry.remaining)},{"progress",craft_order_rules::Progress(entry)},
-            {"manaPerArrow",entry.manaPerArrow},{"chargePerArrow",entry.chargePerArrow}});
+            {"manaPerArrow",entry.manaPerArrow},{"chargePerArrow",entry.chargePerArrow}});++index;
     }
     return {{"entries",rows},{"count",queue.size()},{"paused",paused!=craft_order_rules::Pause::none},
-        {"reason",Reason()},{"limit",craft_order_rules::perSpellLimit},{"pauseInCombat",pauseInCombat},{"available",available}};
+        {"revision",revision},{"reason",Reason()},{"limit",craft_order_rules::perSpellLimit},{"pauseInCombat",pauseInCombat},{"available",available}};
 }
-inline void Revert(){queue.clear();paused=craft_order_rules::Pause::none;}
+inline void Revert(){queue.clear();paused=craft_order_rules::Pause::none;waitReason.clear();++revision;}
 inline void Save(SKSE::SerializationInterface* api) {
     const auto words=craft_order_rules::Encode(queue);
     if(!api->WriteRecord(record,craft_order_rules::recordVersion,words.data(),static_cast<std::uint32_t>(words.size()*sizeof(std::uint32_t))))logger::error("Craft order save failed");
 }
 inline bool LoadRecord(SKSE::SerializationInterface* api,std::uint32_t type,std::uint32_t version,std::uint32_t length) {
     if(type!=record)return false;
-    if(version==craft_order_rules::recordVersion&&length>=8&&length%4==0&&length<=1<<20) {
+    if((version==1||version==craft_order_rules::recordVersion)&&length>=8&&length%4==0&&length<=1<<20) {
         std::vector<std::uint32_t> words(length/4);
         if(api->ReadRecordData(words.data(),length)==length) {
             auto resolve=[&](std::uint32_t id,std::uint32_t& out){RE::FormID resolved=0;if(api->ResolveFormID(id,resolved)&&resolved){out=resolved;return true;}out=0;return false;};

@@ -1,3 +1,4 @@
+import type { Bottles } from './bottle-types';
 export type Stack = { id: number; count: number };
 export type Adapter = { runtime?: boolean; family?: string; material?: string; charge?: number; mana?: number; gold?: number; releaseMode?: string; castRoute?: string };
 export type Arrow = { id: number; name: string; count: number; damage: number; family: string; equipped?: boolean; usable?: boolean; bolt?: boolean; runtimeBase?: boolean; fireballBase?: boolean; spellBound?: boolean; adapter?: Adapter };
@@ -18,7 +19,7 @@ export type SoulPool = {
 };
 export type ArrowState = {
   // Queued crafting orders, as reported by the native craft_order state.
-  orders?: { entries: { spell: number; name: string; spellName?: string; label: string; total: number; remaining: number; progress: number; family?: string; manaPerArrow?: number }[]; paused?: boolean; reason?: string; limit?: number; pauseInCombat?: boolean; available?: boolean };
+  orders?: { entries: { index?: number; orderID?: number; kind?: 'arrow' | 'bottle'; status?: string; spell: number; name: string; spellName?: string; label: string; total: number; remaining: number; progress: number; family?: string; manaPerArrow?: number }[]; paused?: boolean; revision?: number; reason?: string; limit?: number; pauseInCombat?: boolean; available?: boolean };
   craftingAccess?: { magic: boolean; normal: boolean; alchemy?: boolean };
   loaded: boolean; page?: string; mode?: string; message?: string;
   arrows: Arrow[]; spells: Spell[]; materials: Material[]; recipes: Recipe[];
@@ -29,6 +30,7 @@ export type ArrowState = {
   followers?: { available: boolean; consumeMagicArrows: boolean };
   soulPool?: SoulPool;
   divineBlood?: DivineBlood;
+  bottles?: Bottles;
   quote?: Quote | null; normalQuote?: NormalQuote | null;
   workshopReply?: { type: string; requestID: number; ok: boolean; error?: string } | null;
 };

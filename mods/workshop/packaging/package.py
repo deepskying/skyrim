@@ -5,14 +5,14 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ROOT.parent
-OUT = ROOT / 'packaging/release/EquipmentWorkshop-2.4.10'
+OUT = ROOT / 'packaging/release/EquipmentWorkshop-2.5.2'
 
 def package():
     dll = ROOT / 'native/build/windows/x64/release/EquipmentWorkshop.dll'
     equipment = MODS / 'durability-manager'
     arrows = MODS / 'magic-arrows'
     blood = MODS / 'divine-blood'
-    for required in (dll, equipment / 'web/dist/index.html', equipment / 'packaging/DurabilityManager.esp', arrows / 'data/MagicArrows.esp', blood / 'data/The Blood of Divines.esp', blood / 'data/DivineBlood_DISTR.ini', blood / 'data/SKSE/Plugins/DivineBlood.ini'):
+    for required in (dll, equipment / 'web/dist/index.html', equipment / 'packaging/DurabilityManager.esp', arrows / 'data/MagicArrows.esp', arrows / 'bottles/data/MagicBottles.esp', blood / 'data/The Blood of Divines.esp', blood / 'data/DivineBlood_DISTR.ini', blood / 'data/SKSE/Plugins/DivineBlood.ini'):
         if not required.is_file():
             raise RuntimeError(f'Missing build output: {required}')
     # Use a fresh versioned staging tree so retired JS bundles cannot leak in.
@@ -32,6 +32,7 @@ def package():
         if source.exists(): shutil.copy2(source, plugins / name)
     shutil.copy2(equipment / 'packaging/DurabilityManager.esp', OUT / 'DurabilityManager.esp')
     shutil.copy2(arrows / 'data/MagicArrows.esp', OUT / 'MagicArrows.esp')
+    shutil.copy2(arrows / 'bottles/data/MagicBottles.esp', OUT / 'MagicBottles.esp')
     for name in ('meshes', 'textures', 'scripts', 'Scripts'):
         source = arrows / 'data' / name
         if source.exists(): shutil.copytree(source, OUT / name)
@@ -46,11 +47,11 @@ def package():
     shutil.copy2(ROOT / 'native/vendor/MeridianUIAPI/LICENSE-MIT', OUT / 'Meridian-SDK-LICENSE.txt')
     shutil.copy2(ROOT / 'README.md', OUT / 'README.md')
     shutil.copy2(ROOT / 'docs/native-recycling-migration.md', OUT / 'NativeRecycling-migration.md')
-    (OUT / 'meta.ini').write_text('[General]\ngameName=Skyrim Special Edition\nversion=2.4.10\nnotes=Unified equipment, magic arrows and divine blood workshop; legacy ESP identities retained.\n', encoding='utf-8')
+    (OUT / 'meta.ini').write_text('[General]\ngameName=Skyrim Special Edition\nversion=2.5.2\nnotes=Unified equipment, magic arrows and divine blood workshop; legacy ESP identities retained.\n', encoding='utf-8')
     assert [p.name for p in plugins.glob('*.dll')] == ['EquipmentWorkshop.dll']
-    assert {p.name for p in OUT.glob('*.esp')} == {'DurabilityManager.esp', 'MagicArrows.esp', 'The Blood of Divines.esp'}
+    assert {p.name for p in OUT.glob('*.esp')} == {'DurabilityManager.esp', 'MagicArrows.esp', 'MagicBottles.esp', 'The Blood of Divines.esp'}
     assert len(list((OUT / 'meshes/DivineBlood').glob('*.nif'))) == 16
-    archive = ROOT / 'packaging/EquipmentWorkshop-2.4.10.zip'
+    archive = ROOT / 'packaging/EquipmentWorkshop-2.5.2.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         for source in sorted(OUT.rglob('*')):
             if source.is_file(): z.write(source, source.relative_to(OUT))

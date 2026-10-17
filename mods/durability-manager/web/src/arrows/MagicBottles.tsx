@@ -1,0 +1,71 @@
+import { ResourceMeter } from './ResourceMeter';
+import { CraftQueue } from './CraftQueue';
+import { useEffect, useRef, useState } from 'react';
+import type { WorkshopAction } from '../bridge';
+import type { ArrowState } from './types';
+import { nextArrowRequest } from './useArrowBridge';
+import { bottlePlan } from './bottle-types';
+import './bottles.css';
+
+export function MagicBottlesPage({ state, action, active }: { state: ArrowState; action: WorkshopAction; active: boolean }) {
+  const bottles = state.bottles;
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Record<number, number>>({});
+  const [quantity, setQuantity] = useState(1);
+  const [pending, setPending] = useState<number>();
+  const busy = useRef(false);
+  useEffect(() => {
+    setSelected({}); setPending(undefined); busy.current = false;
+    if (active) action('page', { page: 'bottles' });
+  }, [active, action]);
+  useEffect(() => { setSelected({}); }, [bottles?.selectedSpell, bottles?.epoch]);
+  useEffect(() => {
+    if (pending && state.workshopReply?.requestID === pending) {
+      if (state.workshopReply.ok) setSelected({});
+      setPending(undefined); busy.current = false;
+    }
+  }, [state.workshopReply, pending]);
+  const plan = bottlePlan(bottles, selected, quantity, state.orders);
+  const canCraft = !!bottles?.available && !!state.craftingAccess?.alchemy && plan.ready && !pending;
+  function craft() {
+    if (!canCraft || !bottles || !plan.spell || busy.current) return;
+    busy.current = true; const requestID = nextArrowRequest(); setPending(requestID);
+    action('bottleCraft', { requestID, epoch: bottles.epoch, spell: plan.spell.id, quantity,
+      mana: plan.spell.mana, charge: plan.spell.charge,
+      materials: Object.entries(selected).filter(([, count]) => count > 0).map(([id, count]) => ({ id: Number(id), count })) });
+  }
+  function cancel(index: number) {
+    if (!bottles || busy.current) return;
+    busy.current = true; const requestID = nextArrowRequest(); setPending(requestID);
+    action('bottleCancel', { requestID, epoch: bottles.epoch, index });
+  }
+  if (!active) return null;
+  return <section className="bottle-page" aria-label="魔法瓶工坊">
+    {!bottles?.available && <p role="alert" className="bottle-notice">魔法瓶组件尚未就绪，请启用 MagicBottles.esp 后重新读档。</p>}
+    <div className="bottle-workbench">
+      <section className="bottle-panel"><h2>1 · 选择增益魔法</h2>
+        <input aria-label="搜索增益魔法" placeholder="搜索已学会的自身增益…" value={search} onChange={e => setSearch(e.target.value)} />
+        <div className="bottle-spells">{bottles?.spells.filter(s => s.name.includes(search.trim())).map(s => <button type="button" key={s.id} className={s.id === bottles.selectedSpell ? 'selected' : ''} aria-pressed={s.id === bottles.selectedSpell} disabled={!!pending} onClick={() => action('bottleSelect', { spell: s.id })}>
+          <b>{s.name}</b><small>{s.reason || `每瓶 ${s.mana} 法力 · ${s.charge} 充能`}</small>
+        </button>)}{!bottles?.spells.length && <p className="bottle-muted">尚未学会可列出的自身法术。</p>}</div>
+        {plan.spell && <div className="bottle-effects"><h3>封存效果</h3>{plan.spell.effects.map((e, i) => <p key={i}>{e.name}{e.magnitude > 0 ? ` · ${e.magnitude}` : ''} · {e.duration} 秒</p>)}{plan.spell.reason && <p role="alert">{plan.spell.reason}</p>}</div>}
+      </section>
+      <section className="bottle-panel"><h2>2 · 选择炼金材料</h2><p className="bottle-muted">使用已发现的匹配功效；数值型材料可按通用比例充能。</p>
+        <div className="bottle-materials">{bottles?.materials.map(m => <label key={m.id}><span><b>{m.name}</b><small>持有 {m.count} · 每份 {m.units} 充能</small></span><input aria-label={`${m.name}数量`} type="number" min={0} max={Math.min(999, m.count)} step={1} disabled={!!pending} value={selected[m.id] ?? 0} onChange={e => setSelected(prev => ({ ...prev, [m.id]: Number(e.target.value) }))} /></label>)}{!bottles?.materials.length && <p className="bottle-muted">没有适用材料，或当前法术无法封存。</p>}</div>
+      </section>
+      <section className="bottle-panel bottle-summary"><h2>3 · 封存为魔法瓶</h2><div className="bottle-symbol" aria-hidden="true"><svg viewBox="0 0 80 90"><path d="M30 8h20v7h-4v22l21 32c4 6 0 12-7 12H20c-7 0-11-6-7-12l21-32V15h-4Z" fill="none" stroke="currentColor" strokeWidth="3"/><path d="M25 53h30l11 18c2 4-1 7-6 7H20c-5 0-8-3-6-7Z" fill="currentColor" opacity=".35"/><circle cx="39" cy="62" r="3" fill="currentColor"/><circle cx="49" cy="70" r="2" fill="currentColor"/></svg></div><h3>{plan.spell ? `魔法瓶·${plan.spell.name}` : '请选择增益法术'}</h3>
+        <label>制作数量<input aria-label="魔法瓶制作数量" type="number" min={1} max={10000} step={1} value={quantity} disabled={!!pending} onChange={e => setQuantity(Number(e.target.value))} /></label>
+        <ResourceMeter name="充能" kind="charge" current={plan.charge} cost={plan.needed} />
+        <ResourceMeter name="单瓶法力" kind="mana" current={state.resources?.magicka} cost={plan.spell?.mana ?? 0} />
+        <p className="bottle-muted">本批总法力：{plan.mana}。当前法力不足也可加入队列，轮到本任务时逐瓶扣除。</p>
+        <p className="bottle-muted">开始时消耗所选材料，多余充能不返还。关闭工坊后逐瓶消耗法力，法力不足时等待恢复；同法术成品自动堆叠。</p>
+        {!state.craftingAccess?.alchemy && <p className="bottle-notice">请靠近炼金台后制作。</p>}
+        <button className="bottle-primary" type="button" disabled={!canCraft} onClick={craft}>{pending ? '正在处理…' : '确认并加入制作队列'}</button>
+        {state.workshopReply?.type?.startsWith('bottle') && !state.workshopReply.ok && <p role="alert">{state.workshopReply.error}</p>}
+        {state.message && <p role="status" className="bottle-muted">{state.message}</p>}
+      </section>
+    </div>
+    <div className="bottle-bottom"><CraftQueue orders={state.orders} pending={!!pending} onCancelBottle={cancel} />
+      <section className="bottle-panel"><h2>成品库存</h2><p className="bottle-muted">在背包的药水栏目饮用，直接获得封存效果。</p>{bottles?.products.filter(p => p.count > 0).map(p => <p key={p.id}>{p.name} <b>× {p.count}</b></p>)}{!bottles?.products.some(p => p.count > 0) && <p className="bottle-muted">尚无魔法瓶。</p>}</section></div>
+  </section>;
+}

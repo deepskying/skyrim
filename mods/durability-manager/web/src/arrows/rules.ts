@@ -43,7 +43,7 @@ export function planCraft(state: ArrowState, selection: Selection) {
   // Queued crafting pays magicka one arrow at a time, so it never blocks the start button.
   // The co-save and the per-spell ceiling are the only hard gates left.
   if (!error && state.orders?.available === false) error = '队列保存组件不可用，无法开始制作';
-  const queued = state.orders?.entries.find(entry => entry.spell === selection.spell)?.remaining ?? 0;
+  const queued = state.orders?.entries.reduce((sum, entry) => sum + (entry.spell === selection.spell && entry.kind !== 'bottle' ? entry.remaining : 0), 0) ?? 0;
   if (!error && queued + total > (state.orders?.limit ?? craftBatchMax)) error = '该法术的排队数量已达上限';
   return { spell, materials, base, target, total, charge, energy, gold, mana, error };
 }

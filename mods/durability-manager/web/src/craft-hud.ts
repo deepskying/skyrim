@@ -1,7 +1,7 @@
 // Queued magic arrow crafting, as reported by the native craft_order state. The HUD keeps
 // one diamond per spell: the ring traces the share still to craft, the count sits inside.
 export type CraftOrderEntry = {
-  spell: number; name: string; label: string;
+  orderID?: number; kind?: 'arrow' | 'bottle'; spell: number; name: string; label: string;
   total: number; remaining: number; progress: number; family: string;
 };
 export type CraftOrderSnapshot = { entries: CraftOrderEntry[]; paused: boolean; reason: string };
@@ -18,16 +18,18 @@ export function normalizeCraftOrders(value: unknown): CraftOrderSnapshot | undef
   const raw = value as Record<string, unknown>;
   if (!Array.isArray(raw.entries)) return undefined;
   const entries: CraftOrderEntry[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   for (const row of raw.entries) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const entry = row as Record<string, unknown>;
     const spell = whole(entry.spell), total = whole(entry.total), remaining = whole(entry.remaining);
-    if (spell === undefined || spell <= 0 || seen.has(spell) || total === undefined || remaining === undefined) continue;
+    const orderID = whole(entry.orderID);
+    const key = orderID !== undefined && orderID > 0 ? `order:${orderID}` : `spell:${spell}`;
+    if (spell === undefined || spell <= 0 || seen.has(key) || total === undefined || remaining === undefined) continue;
     if (total <= 0 || remaining < 0 || remaining > total) continue;
-    seen.add(spell);
+    seen.add(key);
     const family = text(entry.family);
-    entries.push({ spell, total, remaining, progress: remaining / total,
+    entries.push({ orderID, kind: entry.kind === 'bottle' ? 'bottle' : 'arrow', spell, total, remaining, progress: remaining / total,
       family: family && families.has(family) ? family : 'arcane',
       name: text(entry.name) ?? '魔法箭', label: text(entry.label) ?? String(remaining) });
   }

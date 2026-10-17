@@ -1,3 +1,4 @@
+import { bottleDemo } from './bottle-demo';
 import { useCallback, useEffect, useState } from 'react';
 import { sendArrowAction, type WorkshopAction } from '../bridge';
 import { arrowDemo } from './demo';
@@ -7,8 +8,18 @@ import type { ArrowState, Selection } from './types';
 declare global { interface Window { MagicArrows?: { receiveState: (state: ArrowState) => void } } }
 const empty: ArrowState = { loaded: false, arrows: [], spells: [], materials: [], recipes: [] };
 // Browser-only fixture for reviewing the out-of-range crafting messages.
+const bottleArrowDemo: ArrowState = { ...arrowDemo, bottles: bottleDemo,
+  ...(import.meta.env.DEV && new URLSearchParams(window.location.search).get('bottles') === 'queue' ? {
+    resources: { ...arrowDemo.resources!, magicka: 12 },
+    orders: { available: true, paused: false, reason: '等待法力恢复', entries: [
+      { spell: 101, orderID: 1, index: 0, kind: 'arrow' as const, name: '火焰箭·火球术', label: '12', total: 20, remaining: 12, progress: .6, family: 'fire', manaPerArrow: 80 },
+      { spell: 901, orderID: 2, index: 1, kind: 'bottle' as const, name: '魔法瓶·水下呼吸', label: '4', total: 4, remaining: 4, progress: 1, family: 'water', manaPerArrow: 48 },
+      { spell: 101, orderID: 3, index: 2, kind: 'arrow' as const, name: '火焰箭·火球术', label: '6', total: 6, remaining: 6, progress: 1, family: 'fire', manaPerArrow: 80 },
+    ] },
+  } : {}),
+};
 const previewState: ArrowState = import.meta.env.DEV && new URLSearchParams(window.location.search).get('stations') === 'none'
-  ? { ...arrowDemo, craftingAccess: { magic: false, normal: false, alchemy: false } } : arrowDemo;
+  ? { ...bottleArrowDemo, craftingAccess: { magic: false, normal: false, alchemy: false } } : bottleArrowDemo;
 let requestSequence = 0;
 export const nextArrowRequest = () => ++requestSequence;
 export function useArrowBridge() {
@@ -29,6 +40,7 @@ export function useArrowBridge() {
       const next = { ...prev, workshopReply: null, message: '浏览器预览 · 操作未写入游戏' };
       if (type === 'page') return { ...next, page: String(data.page) };
       if (type === 'workshopMode') return { ...next, mode: String(data.mode), quote: null, normalQuote: null };
+      if (type === 'bottleSelect' && prev.bottles) return { ...next, bottles: { ...prev.bottles, selectedSpell: Number(data.spell) } };
       if (type === 'cancelCraft') return { ...next, quote: null, normalQuote: null };
       if (type === 'followerSettings') return { ...next, followers: { available: true, consumeMagicArrows: !!data.consumeMagicArrows } };
       if (type === 'queueEdit') return { ...next, ammoQueue: { ...prev.ammoQueue!, ids: data.ids as number[], enabled: !!data.enabled } };
@@ -59,7 +71,7 @@ export function useArrowBridge() {
         const ok = !!r?.craftable && Number.isInteger(n) && n > 0 && n <= r.maxBatches;
         return { ...next, workshopReply: { type, requestID, ok, error: ok ? '' : '配方或数量不可用' }, normalQuote: ok ? { token: requestID, recipe: r!.id, batches: n, name: r!.name, total: n * r!.yield, ingredients: r!.ingredients.map(i => ({ name: i.name, count: i.need * n })) } : null };
       }
-      if (type === 'craft' || type === 'normalCraft' || type === 'divineCraft') return { ...next, workshopReply: { type, requestID, ok: false, error: '浏览器预览不扣资源，请在游戏内确认制作' } };
+      if (type === 'craft' || type === 'normalCraft' || type === 'divineCraft' || type === 'bottleCraft' || type === 'bottleCancel') return { ...next, workshopReply: { type, requestID, ok: false, error: '浏览器预览不扣资源，请在游戏内确认制作' } };
       return next;
     });
   }, []);

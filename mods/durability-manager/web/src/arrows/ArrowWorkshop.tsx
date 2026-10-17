@@ -1,3 +1,4 @@
+import { CraftQueue } from './CraftQueue';
 import { useEffect, useState } from 'react';
 import type { WorkshopAction } from '../bridge';
 import type { ArrowState } from './types';
@@ -16,6 +17,7 @@ export function ArrowWorkshop({ state, action, active }: { state: ArrowState; ac
     <div hidden={page !== 'equipment'}><ArrowInventory state={state} action={action} /></div>
     <div hidden={page !== 'magic'}><MagicCrafting state={state} action={action} active={active && page === 'magic'} /></div>
     <div hidden={page !== 'normal'}><NormalCrafting state={state} action={action} active={active && page === 'normal'} /></div>
+    {page === 'magic' && <CraftQueue orders={state.orders} />}
     <p className="arrow-status" role="status">{state.message || (state.loaded ? '背包数据已同步。' : '等待游戏加载…')}</p>
   </section>;
 }
