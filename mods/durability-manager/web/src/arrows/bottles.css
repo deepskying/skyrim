@@ -5,3 +5,5 @@
 .bottle-summary .craft-resource{margin:14px 0}.bottle-bottom .shared-craft-queue{margin:0}
 
 .bottle-filter{display:flex;align-items:center;gap:8px;margin:12px 0;color:#a1b5c0;font-size:14px}.bottle-filter input{accent-color:#80d9c6}
+
+.bottle-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.bottle-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid #b9c9d32b;border-radius:999px;background:#b9c9d310;color:#c6d4dc;font-size:12px;line-height:1.5;font-weight:500;font-variant-numeric:tabular-nums}.bottle-badge-mana{color:#b4d8ff;background:#63aaff18;border-color:#63aaff40}.bottle-badge-charge{color:#dfc4ff;background:#b18aef18;border-color:#b18aef40}.bottle-materials label>span{min-width:0}

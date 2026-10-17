@@ -37,3 +37,10 @@ test('a minute of concentration reserves a full bottle cost without needing curr
   assert.equal(plan.spell.seconds,60);assert.equal(plan.mana,720);assert.equal(plan.needed,1663);
   assert.equal(bottlePlan({...state,materials:[{id:911,name:'测试材料',count:30,units:100}]},{911:17},1).ready,true);
 });
+
+test("automatic bottle quantity rounds down and respects shared queue capacity",()=>{
+  assert.equal(bottlePlan(bottleDemo,{},0).maximum,0);
+  assert.equal(bottlePlan(bottleDemo,{911:2},1).maximum,3);
+  assert.equal(bottlePlan({...bottleDemo,limit:5},{911:12},1,{entries:[{kind:"bottle",spell:901,remaining:4}]}).maximum,1);
+  assert.equal(bottlePlan({...bottleDemo,selectedSpell:904},{911:12},1).maximum,0);
+});

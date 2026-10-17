@@ -12,7 +12,7 @@ export function MagicBottlesPage({ state, action, active }: { state: ArrowState;
   const [search, setSearch] = useState('');
   const [showUnsupported, setShowUnsupported] = useState(false);
   const [selected, setSelected] = useState<Record<number, number>>({});
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(0);
   const [pending, setPending] = useState<number>();
   const busy = useRef(false);
   useEffect(() => {
@@ -27,6 +27,7 @@ export function MagicBottlesPage({ state, action, active }: { state: ArrowState;
     }
   }, [state.workshopReply, pending]);
   const plan = bottlePlan(bottles, selected, quantity, state.orders);
+  useEffect(() => { setQuantity(plan.maximum); }, [plan.charge, plan.maximum, plan.spell?.id, bottles?.epoch]);
   const canCraft = !!bottles?.available && !!state.craftingAccess?.alchemy && plan.ready && !pending;
   function craft() {
     if (!canCraft || !bottles || !plan.spell || busy.current) return;
@@ -54,15 +55,16 @@ export function MagicBottlesPage({ state, action, active }: { state: ArrowState;
         <input aria-label="搜索增益魔法" placeholder="搜索已学会的自身增益…" value={search} onChange={e => setSearch(e.target.value)} />
         <label className="bottle-filter"><input type="checkbox" checked={showUnsupported} onChange={e => setShowUnsupported(e.target.checked)} />显示不支持的法术</label>
         <div className="bottle-spells">{visible.map(s => <button type="button" key={s.id} className={s.id === bottles?.selectedSpell ? 'selected' : ''} aria-pressed={s.id === bottles?.selectedSpell} disabled={!!pending} onClick={() => action('bottleSelect', { spell: s.id })}>
-          <b>{s.name}</b>{s.concentration && <small>引导封存 · {s.seconds ?? 60} 秒</small>}<small>{s.reason || `每瓶 ${s.mana} 法力 · ${s.charge} 充能`}</small>
+          <b>{s.name}</b>{s.concentration && <small>引导封存 · {s.seconds ?? 60} 秒</small>}<span className="bottle-badges"><span className="bottle-badge bottle-badge-mana">法力 {s.mana} / 瓶</span><span className="bottle-badge bottle-badge-charge">充能 {s.charge} / 瓶</span></span>{s.reason && <small>{s.reason}</small>}
         </button>)}{!visible.length && <p className="bottle-muted">{search.trim() ? "没有符合搜索条件的法术。" : showUnsupported ? "尚未学会可列出的自身法术。" : "暂无可封存的增益法术，可勾选上方选项查看不支持原因。"}</p>}</div>
         {plan.spell && <div className="bottle-effects"><h3>封存效果</h3>{plan.spell.effects.map((e, i) => <p key={i}>{e.name}{e.magnitude > 0 ? ` · ${e.magnitude}${e.perSecond ? " / 秒" : ""}` : ''} · {e.duration} 秒</p>)}{plan.spell.reason && <p role="alert">{plan.spell.reason}</p>}</div>}
       </section>
       <section className="bottle-panel"><h2>2 · 选择炼金材料</h2><p className="bottle-muted">使用已发现的匹配功效；数值型材料可按通用比例充能。</p>
-        <div className="bottle-materials">{bottles?.materials.map(m => <label key={m.id}><span><b>{m.name}</b><small>持有 {m.count} · 每份 {m.units} 充能</small></span><input aria-label={`${m.name}数量`} type="number" min={0} max={Math.min(999, m.count)} step={1} disabled={!!pending} value={selected[m.id] ?? 0} onChange={e => setSelected(prev => ({ ...prev, [m.id]: Number(e.target.value) }))} /></label>)}{!bottles?.materials.length && <p className="bottle-muted">没有适用材料，或当前法术无法封存。</p>}</div>
+        <div className="bottle-materials">{bottles?.materials.map(m => <label key={m.id}><span><b>{m.name}</b><span className="bottle-badges"><span className="bottle-badge bottle-badge-count">持有 {m.count}</span><span className="bottle-badge bottle-badge-charge">充能 {m.units} / 份</span></span></span><input aria-label={`${m.name}数量`} type="number" min={0} max={Math.min(999, m.count)} step={1} disabled={!!pending} value={selected[m.id] ?? 0} onChange={e => setSelected(prev => ({ ...prev, [m.id]: Number(e.target.value) }))} /></label>)}{!bottles?.materials.length && <p className="bottle-muted">没有适用材料，或当前法术无法封存。</p>}</div>
       </section>
       <section className="bottle-panel bottle-summary"><h2>3 · 封存为魔法瓶</h2><div className="bottle-symbol" aria-hidden="true"><svg viewBox="0 0 80 90"><path d="M30 8h20v7h-4v22l21 32c4 6 0 12-7 12H20c-7 0-11-6-7-12l21-32V15h-4Z" fill="none" stroke="currentColor" strokeWidth="3"/><path d="M25 53h30l11 18c2 4-1 7-6 7H20c-5 0-8-3-6-7Z" fill="currentColor" opacity=".35"/><circle cx="39" cy="62" r="3" fill="currentColor"/><circle cx="49" cy="70" r="2" fill="currentColor"/></svg></div><h3>{plan.spell ? `魔法瓶·${plan.spell.name}` : '请选择增益法术'}</h3>
-        <label>制作数量<input aria-label="魔法瓶制作数量" type="number" min={1} max={10000} step={1} value={quantity} disabled={!!pending} onChange={e => setQuantity(Number(e.target.value))} /></label>
+        <label>制作数量<input aria-label="魔法瓶制作数量" type="number" min={0} max={plan.maximum} step={1} value={quantity} disabled={!!pending} onChange={e => setQuantity(Math.max(0, Math.min(plan.maximum, Math.floor(Number(e.target.value) || 0))))} /></label>
+        <p className="bottle-muted">按所选材料自动计算，当前最多可制作 {plan.maximum} 瓶，可手动调小数量。</p>
         {plan.spell?.concentration && <p className="bottle-muted">饮用后持续 {plan.spell.seconds ?? 60} 秒，无需维持施法。法力与充能已按该时长计算。</p>}
         <ResourceMeter name="充能" kind="charge" current={plan.charge} cost={plan.needed} />
         <ResourceMeter name="单瓶法力" kind="mana" current={state.resources?.magicka} cost={plan.spell?.mana ?? 0} />

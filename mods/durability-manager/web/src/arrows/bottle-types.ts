@@ -14,7 +14,8 @@ export function bottlePlan(bottles: Bottles | undefined, selected: Record<number
     && Object.entries(selected).every(([id, count]) => Number.isInteger(count) && count >= 0 && count <= 999
       && (count === 0 || materials.some(m => m.id === Number(id) && count <= m.count)));
   const charge = materials.reduce((sum, m) => sum + m.units * (selected[m.id] ?? 0), 0);
-  return { spell, valid, charge, needed: quantity * (spell?.charge ?? 0), mana: quantity * (spell?.mana ?? 0),
+  const maximum = spell && !spell.reason && spell.charge > 0 ? Math.max(0, Math.min(Math.floor(charge / spell.charge), (bottles?.limit ?? 10000) - queued)) : 0;
+  return { spell, valid, charge, maximum, needed: quantity * (spell?.charge ?? 0), mana: quantity * (spell?.mana ?? 0),
     ready: valid && !!spell && !spell.reason && charge >= quantity * spell.charge };
 }
 
