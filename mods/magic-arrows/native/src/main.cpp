@@ -170,6 +170,19 @@ void Close(){
 // Only the SKSE task mutates pending state; the frame hook merely schedules it.
 struct PendingEquip { RE::FormID id;std::uint64_t epoch;ULONGLONG started;unsigned frames=0;bool submitted=false;bool automatic=false;std::uint64_t queueRevision=0;};
 std::optional<PendingEquip> pendingEquip;
+// Loading can build worn arrows before their runtime family is restored.
+bool pendingArrowVisualRefresh=false;
+void RefreshRestoredArrowVisual(){
+    if(!pendingArrowVisualRefresh||!loaded)return;
+    auto* player=RE::PlayerCharacter::GetSingleton();auto* ui=RE::UI::GetSingleton();
+    if(!player||!ui||!player->Is3DLoaded()||ui->GameIsPaused()||
+        ui->IsMenuOpen("Loading Menu")||ui->IsMenuOpen("Main Menu"))return;
+    pendingArrowVisualRefresh=false;
+    auto* ammo=player->GetCurrentAmmo();
+    if(!runtime_binding::Bound(ammo))return;
+    player->Update3DModel();
+    logger::info("Restored arrow visual refreshed ammo={:08X} model={}",ammo->GetFormID(),ammo->GetModel());
+}
 std::atomic<bool> equipActive{false},equipTickQueued{false};
 void CancelEquip(){if(pendingEquip&&pendingEquip->automatic)ammo_queue::tracker.Cancel();pendingEquip.reset();equipActive=false;}
 void RequestEquip(RE::FormID id,bool automatic=false){
@@ -208,6 +221,7 @@ void EquipFrame(){
     if(!equipActive.load()&&now-lastQueueTick.load()<250)return;
     if(equipTickQueued.exchange(true))return;lastQueueTick=now;
     if(auto* tasks=SKSE::GetTaskInterface())tasks->AddTask([]{equipTickQueued=false;
+        RefreshRestoredArrowVisual();
         if(pendingEquip){EquipTick();return;}
         // Queued crafting advances on the game thread; every resource is already locked.
         if(auto* player=RE::PlayerCharacter::GetSingleton())if(!craft_order::queue.empty()){
@@ -369,12 +383,12 @@ void Message(SKSE::MessagingInterface::Message* m){
 #else
         Close();
 #endif
-        runtime_sustained::Clear("preload");runtime_binding::Suspend();}
+        pendingArrowVisualRefresh=false;runtime_sustained::Clear("preload");runtime_binding::Suspend();}
     if(m->type==SKSE::MessagingInterface::kNewGame||m->type==SKSE::MessagingInterface::kPostLoadGame){loaded=m->type==SKSE::MessagingInterface::kNewGame||m->data!=nullptr;++generation;CancelEquip();runtime_binding::Reset();crafting::Reset();normal_crafting::Reset();ammo_queue::Suspend();if(m->type==SKSE::MessagingInterface::kNewGame){ammo_queue::Revert(nullptr);
 #ifdef UNIFIED_WORKSHOP
     divine_blood::Reset();
 #endif
-    }if(loaded){runtime_sustained::AfterLoad();runtime_binding::Restore();ammo_queue::Normalize();}}
+    }if(loaded){runtime_sustained::AfterLoad();runtime_binding::Restore();ammo_queue::Normalize();pendingArrowVisualRefresh=true;}}
     power.OnMessage(m);
     if(m->type!=SKSE::MessagingInterface::kDataLoaded)return;
     runtime_sustained::afterUpdate=EquipFrame;crafting::Sync();runtime_binding::Init();runtime_impact::Install();runtime_sustained::Install();soul_capture::Install();follower_ammo::Install();normal_crafting::Init();
