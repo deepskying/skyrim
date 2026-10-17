@@ -21,3 +21,19 @@ test('unsupported summons cannot become bottles even with enough materials',()=>
   const plan=bottlePlan({...bottleDemo,selectedSpell:904},{911:12},1);
   assert.equal(plan.ready,false);assert.match(plan.spell.reason,/召唤/);
 });
+
+test('unsupported bottle spells are hidden by default and can be inspected explicitly',()=>{
+  const {visibleBottleSpells}=load('bottle-types');
+  assert.equal(visibleBottleSpells(bottleDemo.spells,'').length,4);
+  assert.equal(visibleBottleSpells(bottleDemo.spells,'',true).length,5);
+  assert.equal(visibleBottleSpells(bottleDemo.spells,'召唤').length,0);
+  assert.equal(visibleBottleSpells(bottleDemo.spells,' 召唤 ',true).length,1);
+});
+
+test('a minute of concentration reserves a full bottle cost without needing current mana',()=>{
+  const state={...bottleDemo,selectedSpell:905};
+  assert.equal(bottlePlan(state,{911:12,912:9,913:20},1).ready,false);
+  const plan=bottlePlan(state,{911:12,912:9,913:20},1);
+  assert.equal(plan.spell.seconds,60);assert.equal(plan.mana,720);assert.equal(plan.needed,1663);
+  assert.equal(bottlePlan({...state,materials:[{id:911,name:'测试材料',count:30,units:100}]},{911:17},1).ready,true);
+});

@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ROOT.parent
-OUT = ROOT / 'packaging/release/EquipmentWorkshop-2.5.2'
+OUT = ROOT / 'packaging/release/EquipmentWorkshop-2.5.4'
 
 def package():
     dll = ROOT / 'native/build/windows/x64/release/EquipmentWorkshop.dll'
@@ -47,11 +47,11 @@ def package():
     shutil.copy2(ROOT / 'native/vendor/MeridianUIAPI/LICENSE-MIT', OUT / 'Meridian-SDK-LICENSE.txt')
     shutil.copy2(ROOT / 'README.md', OUT / 'README.md')
     shutil.copy2(ROOT / 'docs/native-recycling-migration.md', OUT / 'NativeRecycling-migration.md')
-    (OUT / 'meta.ini').write_text('[General]\ngameName=Skyrim Special Edition\nversion=2.5.2\nnotes=Unified equipment, magic arrows and divine blood workshop; legacy ESP identities retained.\n', encoding='utf-8')
+    (OUT / 'meta.ini').write_text('[General]\ngameName=Skyrim Special Edition\nversion=2.5.4\nnotes=Unified equipment, magic arrows and divine blood workshop; legacy ESP identities retained.\n', encoding='utf-8')
     assert [p.name for p in plugins.glob('*.dll')] == ['EquipmentWorkshop.dll']
     assert {p.name for p in OUT.glob('*.esp')} == {'DurabilityManager.esp', 'MagicArrows.esp', 'MagicBottles.esp', 'The Blood of Divines.esp'}
     assert len(list((OUT / 'meshes/DivineBlood').glob('*.nif'))) == 16
-    archive = ROOT / 'packaging/EquipmentWorkshop-2.5.2.zip'
+    archive = ROOT / 'packaging/EquipmentWorkshop-2.5.4.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         for source in sorted(OUT.rglob('*')):
             if source.is_file(): z.write(source, source.relative_to(OUT))

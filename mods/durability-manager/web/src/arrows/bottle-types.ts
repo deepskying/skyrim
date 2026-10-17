@@ -1,4 +1,4 @@
-export type BottleSpell = { id: number; name: string; reason: string; mana: number; charge: number; effects: { name: string; magnitude: number; duration: number }[] };
+export type BottleSpell = { id: number; name: string; reason: string; mana: number; charge: number; concentration?: boolean; seconds?: number; effects: { name: string; magnitude: number; duration: number; perSecond?: boolean }[] };
 export type Bottles = {
   available: boolean; epoch: number; selectedSpell: number; limit: number; reason: string;
   spells: BottleSpell[];
@@ -16,4 +16,9 @@ export function bottlePlan(bottles: Bottles | undefined, selected: Record<number
   const charge = materials.reduce((sum, m) => sum + m.units * (selected[m.id] ?? 0), 0);
   return { spell, valid, charge, needed: quantity * (spell?.charge ?? 0), mana: quantity * (spell?.mana ?? 0),
     ready: valid && !!spell && !spell.reason && charge >= quantity * spell.charge };
+}
+
+export function visibleBottleSpells(spells: BottleSpell[], search: string, showUnsupported = false) {
+  const query = search.trim();
+  return spells.filter(spell => (showUnsupported || !spell.reason) && spell.name.includes(query));
 }

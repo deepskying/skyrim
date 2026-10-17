@@ -32,7 +32,7 @@ def install():
         assert not (MODS.parent / 'overwrite' / name).exists(), name
         winner = next((MODS / n for n in enabled if (MODS / n / name).is_file()), target)
         assert winner == target, f'Unexpected override: {name}'
-    backup = MODS.parent.parent / 'mod-backups' / ('MagicBottles-2.5.2-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
+    backup = MODS.parent.parent / 'mod-backups' / ('MagicBottles-2.5.4-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
     backup.mkdir(parents=True, exist_ok=False)
     originals = {}; added = []
     def preserve(path, name):
@@ -51,7 +51,7 @@ def install():
         meta = target / 'meta.ini'
         if meta.exists():
             preserve(meta, 'mod/meta.ini')
-            meta.write_text(re.sub(r'^version=.*$', 'version=2.5.2', meta.read_text(encoding='utf-8-sig'), flags=re.M), encoding='utf-8')
+            meta.write_text(re.sub(r'^version=.*$', 'version=2.5.4', meta.read_text(encoding='utf-8-sig'), flags=re.M), encoding='utf-8')
         for name, entry in ([] if '--resources-only' in sys.argv else [('plugins.txt', '*MagicBottles.esp'), ('loadorder.txt', 'MagicBottles.esp')]):
             path = profile / name; preserve(path, 'profile/' + name)
             lines = path.read_text(encoding='utf-8-sig').splitlines() if path.exists() else []
@@ -61,7 +61,7 @@ def install():
             else:
                 lines = [entry if line.lstrip('*').lower() == 'magicbottles.esp' else line for line in lines]
             path.write_text('\n'.join(lines) + '\n', encoding='utf-8-sig')
-        report = dict(version='2.5.2', target=str(target), profile=str(profile), backup=str(backup),
+        report = dict(version='2.5.4', target=str(target), profile=str(profile), backup=str(backup),
                       updated=sorted(files), new_files=added, profile_changed='--resources-only' not in sys.argv, in_game_tested=False)
         (backup / 'installation.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
         print(json.dumps(report, ensure_ascii=True, indent=2))

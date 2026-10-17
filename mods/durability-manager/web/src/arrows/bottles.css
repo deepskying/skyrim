@@ -3,3 +3,5 @@
 .bottle-symbol svg{display:block;width:70px;height:78px;margin:0 auto}
 
 .bottle-summary .craft-resource{margin:14px 0}.bottle-bottom .shared-craft-queue{margin:0}
+
+.bottle-filter{display:flex;align-items:center;gap:8px;margin:12px 0;color:#a1b5c0;font-size:14px}.bottle-filter input{accent-color:#80d9c6}
