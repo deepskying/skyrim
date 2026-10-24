@@ -25,7 +25,7 @@ def add_particles(n,parent,spec,position,flight=False,index=0,burst=False):
     mapping={i:n.append(src.blocks[i][0],b'') for i in selected}
     grow=n.append('NiPSysGrowFadeModifier',b'')
     names={i:n.string(f'MA_{spec["key"]}_Motes{index}_{i}') for i in (3,5,13,15,17,21,22)}
-    rate=100.0 if burst else 22.0 if flight else 4.0
+    rate=100.0 if burst else spec.get('flight_rate',22.0) if flight else 4.0
     life=.45 if burst else .22 if flight else .7
     for i in selected:
         kind,b0=src.blocks[i];b=bytearray(b0)

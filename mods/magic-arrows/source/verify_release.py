@@ -12,14 +12,16 @@ pure='--pure-geometry' in sys.argv
 flow='--luminous-v4' in sys.argv
 faithful='--faithful-samples' in sys.argv
 round03='--geometric-round03' in sys.argv
+nature_shadow='--nature-shadow-redesign' in sys.argv
 shock09='--shock-redesign' in sys.argv
-redesign08='--five-arrow-redesign' in sys.argv or shock09
+redesign08='--five-arrow-redesign' in sys.argv or shock09 or nature_shadow
 selected='--geometric-selected' in sys.argv or round03
 precision='--precision-samples' in sys.argv or pure or flow or faithful or selected or redesign08
 if precision:
     DATA=BUILD/('geometric-selected-05/data' if selected else 'faithful-samples-01/data' if faithful else 'luminous-v4/data' if flow else 'pure-geometry-02/data' if pure else 'precision-samples-01/data');MESH=DATA/'meshes/magicarrows'
     if redesign08:
-        if shock09:from shock_arrow_redesign import generate as redesigned,STAGE,KEYS
+        if nature_shadow:from nature_shadow_redesign import generate as redesigned,STAGE,KEYS
+        elif shock09:from shock_arrow_redesign import generate as redesigned,STAGE,KEYS
         else:from five_arrow_redesign import generate as redesigned,STAGE,KEYS
         DATA=BUILD/STAGE;MESH=DATA/'meshes/magicarrows'
     elif round03:
@@ -116,9 +118,9 @@ if '--models-only' not in sys.argv:
             ref(items[12][0],b'WEAP');ref(items[13][0],b'AMMO')
     checks.append('ESP-FE 1.7/44, unique IDs, complete typed references, twelve visual-only explosions, fireball explosion-enchantment chain, chest contents')
 
-assert len(list(MESH.glob('*.nif')))==(2 if shock09 else 10 if redesign08 else 18 if round03 else 22 if selected else 18 if flow else 4 if precision else 36)
+assert len(list(MESH.glob('*.nif')))==(6 if nature_shadow else 2 if shock09 else 10 if redesign08 else 18 if round03 else 22 if selected else 18 if flow else 4 if precision else 36)
 if redesign08:
-    assert {p.name for p in MESH.glob('*.nif')}=={key+suffix+'.nif' for key in KEYS for suffix in ('','_flight')}
+    assert {p.name for p in MESH.glob('*.nif')}=={key+suffix+'.nif' for key in KEYS for suffix in (('','_flight','_impact') if nature_shadow else ('','_flight'))}
 summaries=[]
 design_checks=[]
 for path in sorted(MESH.glob('*.nif')):
@@ -215,6 +217,24 @@ for path in sorted(MESH.glob('*.nif')):
             for a,b,c in sh.tris:
                 area=cross(sub(sh.verts[b],sh.verts[a]),sub(sh.verts[c],sh.verts[a]))
                 assert sum(x*x for x in area)>1e-14,(path.name,'degenerate triangle',a,b,c)
+    family=path.stem.removesuffix('_flight').removesuffix('_impact')
+    if family in ('poison','dark') and (nature_shadow or not precision):
+        from nature_shadow_redesign import shader_values,texture_path
+        spec=next(s for s in PROTOTYPES if s['key']==family)
+        for shape in lib.shapes:
+            sb=n.blocks[u(n.blocks[shape.id][1],92)][1];size=u(sb,36)
+            part=shape.name.rsplit('_',1)[-1]
+            expected,power=shader_values(family,part)
+            assert sb[40:40+size].decode()==texture_path(family,part)
+            assert all(abs(a-b)<1e-5 for a,b in zip(struct.unpack_from('<3f',sb,60+size),expected))
+            assert abs(f(sb,76+size)-power)<1e-5
+        for kind,b in n.blocks:
+            if kind!='NiParticleSystem':continue
+            sb=n.blocks[u(b,92)][1];size=u(sb,36)
+            assert all(abs(a-b)<1e-5 for a,b in zip(struct.unpack_from('<3f',sb,60+size),spec['color']))
+            if path.stem.endswith('_flight'):
+                ctl=n.blocks[u(b,8)][1]
+                assert abs(f(n.blocks[u(ctl,26)][1])-spec['flight_rate'])<1e-5
     if '_impact' not in path.stem:
         flight='_flight' in path.stem;base=NifBlocks(BUILD/('ironarrowflight.nif' if flight else 'ironarrow.nif'))
         for i in ([2,3,4] if flight else [1,3,4,5,6,8,9,10]):assert n.blocks[i]==base.blocks[i]
@@ -225,8 +245,9 @@ for path in sorted(MESH.glob('*.nif')):
             assert len(lib.shapes)==len(redesigned(path.stem))*6
         else:
             assert len(lib.shapes)==len(redesigned(path.stem.removesuffix('_flight')))
-    if redesign08 and path.stem.endswith('_flight'):
-        from five_arrow_redesign import audit_exported
+    if (redesign08 or (not precision and path.stem.removesuffix('_flight') in ('poison','dark'))) and path.stem.endswith('_flight'):
+        if nature_shadow or not precision:from nature_shadow_redesign import audit_exported
+        else:from five_arrow_redesign import audit_exported
         design_checks.append(audit_exported(path.stem.removesuffix('_flight'),lib))
     summaries.append(dict(file=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),blocks=len(n.blocks),mesh_shapes=len(lib.shapes),particles=sum(k=='NiParticleSystem' for k,b in n.blocks)))
 checks.append('All NIFs load through native Nifly; graph/type/texture links, collisions, bounds and finite particles validated')
@@ -235,6 +256,6 @@ checks.append('Every arrow surface uses OWN_EMIT effect shader with power >= 1.3
 report=dict(passed=True,checks=checks,files=summaries,in_game_tested=False)
 if redesign08:
     report['design_checks']=design_checks
-    report['checks'].append('Lightning redesign matches approved blood scale; closed solids, outward winding, notched crystal, steel clamps and triangular tail solids verified' if shock09 else 'Five redesigned arrows match approved blood scale; solid categories are closed with consistent outward winding; poison gap, holy halo and arcane tail openings are preserved')
-(BUILD/('verification-shock09.json' if shock09 else 'verification-redesign08.json' if redesign08 else 'verification-geometric-round03.json' if round03 else 'verification-geometric05.json' if selected else 'verification-faithful01.json' if faithful else 'verification-v4.json' if flow else 'verification-pure02.json' if pure else 'verification-precision01.json' if precision else 'verification-models.json' if '--models-only' in sys.argv else 'verification.json')).write_text(json.dumps(report,indent=2),encoding='utf-8')
+    report['checks'].append('Poison A bud and dark B night-wing: approved scale, closed outward solids, distinct silhouettes and family-colored flight/impact particles' if nature_shadow else 'Lightning redesign matches approved blood scale; closed solids, outward winding, notched crystal, steel clamps and triangular tail solids verified' if shock09 else 'Five redesigned arrows match approved blood scale; solid categories are closed with consistent outward winding; poison gap, holy halo and arcane tail openings are preserved')
+(BUILD/('verification-nature-shadow010.json' if nature_shadow else 'verification-shock09.json' if shock09 else 'verification-redesign08.json' if redesign08 else 'verification-geometric-round03.json' if round03 else 'verification-geometric05.json' if selected else 'verification-faithful01.json' if faithful else 'verification-v4.json' if flow else 'verification-pure02.json' if pure else 'verification-precision01.json' if precision else 'verification-models.json' if '--models-only' in sys.argv else 'verification.json')).write_text(json.dumps(report,indent=2),encoding='utf-8')
 print(json.dumps(report,indent=2))

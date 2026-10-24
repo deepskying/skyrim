@@ -16,7 +16,7 @@ inline std::unordered_map<RE::FormID,int> slotIDs;
 inline RE::TESObjectSTAT* canonicalMarker=nullptr;
 inline bool initialized=false,ready=false,hookReady=false,sustainedReady=false;
 inline std::atomic<std::uint64_t> generation{0};
-inline const std::array<const char*,12> names{"火焰箭","霜晶箭","雷棱箭","蛇牙箭","嗜血箭","圣辉箭","旋翼箭","碧波箭","岩锥箭","影镰箭","星魂箭","奥术箭"};
+inline const std::array<const char*,12> names{"火焰箭","霜晶箭","雷棱箭","毒棘箭","嗜血箭","圣辉箭","旋翼箭","碧波箭","岩锥箭","幽影箭","星魂箭","奥术箭"};
 // Family material names and the accepted actor values live in crafting::material_charge so
 // the standalone panel, the unified workshop and the queue all share one rule set.
 inline int Index(RE::TESAmmo* a){if(!a)return -1;auto it=slotIDs.find(a->GetFormID());return it==slotIDs.end()?-1:it->second;}

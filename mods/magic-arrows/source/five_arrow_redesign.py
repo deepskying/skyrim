@@ -296,7 +296,7 @@ def generate(key):
     return parts
 
 
-def audit_exported(key, nif):
+def audit_exported(key, nif, poison_gap=True):
     """Check the actual flight mesh: closed solids, dimensions and open gaps."""
     vertices = [v for shape in nif.shapes for v in shape.verts]
     head_radius = max(math.hypot(x, z) for x, y, z in vertices if y <= 10.9)
@@ -325,7 +325,7 @@ def audit_exported(key, nif):
         assert all(directions[(a, b)] == directions[(b, a)] for a, b in edges), (key, shape.name, 'winding')
         assert volume > 0, (key, shape.name, 'inverted solid')
         closed += 1
-    if key == 'poison':
+    if key == 'poison' and poison_gap:
         # An actual triangle crossing the centre axis may occur only at the root.
         for shape in nif.shapes:
             for tri in shape.tris:

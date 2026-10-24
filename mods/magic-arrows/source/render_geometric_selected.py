@@ -7,10 +7,12 @@ from mathutils import Vector
 from paths import ROOT,BUILD
 from geometric_selected import KEYS,REMAINING,LABELS,VERSION
 round03='--geometric-round03' in sys.argv
+nature_shadow='--nature-shadow-redesign' in sys.argv
 shock09='--shock-redesign' in sys.argv
-redesign08='--five-arrow-redesign' in sys.argv or shock09
+redesign08='--five-arrow-redesign' in sys.argv or shock09 or nature_shadow
 if round03:from geometric_round03 import KEYS,REMAINING,LABELS,VERSION
-if shock09:from shock_arrow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
+if nature_shadow:from nature_shadow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
+elif shock09:from shock_arrow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
 elif redesign08:from five_arrow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
 from nif_blocks import NifBlocks
 from pyn.pynifly import NifFile
@@ -73,8 +75,8 @@ def render(clay=False,side=False):
         columns=3 if full else 2
         col=index%columns;row=index//columns
         ox=(-57 if full else -37)+col*39;oy=(34-row*25) if full else (20-row*23)
-        if redesign08:ox=0 if shock09 else -44+index*22;oy=-9
-        label(LABELS.get(key,'嗜血箭 · 尺寸基准'),(ox-9 if redesign08 else ox,29 if redesign08 else oy+8,6),.95 if redesign08 else 1.35)
+        if redesign08:ox=(-22+index*44) if nature_shadow else 0 if shock09 else -44+index*22;oy=-9
+        label(LABELS.get(key,'嗜血箭 · 尺寸基准'),(-50,30-index*37,6) if nature_shadow else (ox-9 if redesign08 else ox,29 if redesign08 else oy+8,6),.95 if redesign08 else 1.35)
         path=DATA/'meshes/magicarrows'/f'{key}_flight.nif'
         if key=='blood':path=Path(json.loads((BUILD/'arrow-scale-before.json').read_text(encoding='utf-8'))['blood']['path'])
         nf=NifFile(str(path));raw=NifBlocks(path)
@@ -82,11 +84,16 @@ def render(clay=False,side=False):
         views=[(.53,ox,oy+4,0,58), (1.80,ox,oy-2,0,11.8), (.92,ox+26,oy-2,45.5,58)]
         if redesign08:
             views=[(.62,ox,oy,0,58),(1.45,ox-4,-36.5,0,11.8),(1.15,ox+6,-33.5,45.5,58)]
-            label('箭头',(ox-7,-38.5,6),.75);label('箭尾',(ox+3,-38.5,6),.75)
+            if nature_shadow:
+                y=24-index*37
+                views=[(1.7,-50,y,0,58),(2.3,-47,y-14,0,11.8),(1.8,18,y-14,45.5,58)]
+                label('箭头细节',(-47,y-22,6),.75);label('箭尾细节',(18,y-22,6),.75)
+            else:
+                label('箭头',(ox-7,-38.5,6),.75);label('箭尾',(ox+3,-38.5,6),.75)
         if round03:
             views=[(.53,ox,oy+4,0,58),(1.0,ox,oy-2,0,11.8),(.65,ox+13,oy-2,22,38),(.85,ox+25,oy-2,45.5,58)]
             for offset,text in ((0,'箭头'),(13,'箭杆'),(25,'箭尾')):label(text,(ox+offset,oy-7,6),.75)
-        phase=math.pi/2 if side else .35 if redesign08 else .60;c,s=math.cos(phase),math.sin(phase)
+        phase=math.pi/2 if side else .65 if nature_shadow else .35 if redesign08 else .60;c,s=math.cos(phase),math.sin(phase)
         for scale,xpos,ypos,low,high in views:
             for shape in nf.shapes:
                 vertices=shape.verts
@@ -95,7 +102,9 @@ def render(clay=False,side=False):
                 if round03 or redesign08:vertices,tris,uvs=clipped_geometry(shape,low,high)
                 if not tris:continue
                 vs=[(xpos+(high-y)*scale,ypos+(x*c-z*s)*scale,(x*s+z*c)*scale) for x,y,z in vertices]
-                if redesign08:
+                if nature_shadow:
+                    vs=[(xpos+(y-low)*scale,ypos+(x*c-z*s)*scale,(x*s+z*c)*scale) for x,y,z in vertices]
+                elif redesign08:
                     vs=[(xpos+(x*c-z*s)*scale,ypos+(high-y)*scale,(x*s+z*c)*scale) for x,y,z in vertices]
                 mesh=bpy.data.meshes.new(key+'-'+shape.name);mesh.from_pydata(vs,[],tris);mesh.update()
                 uv=mesh.uv_layers.new(name='Actual NIF UV')
@@ -119,7 +128,7 @@ def render(clay=False,side=False):
     left=-57 if full else -37;top=53 if full else 33;bottom=-55 if full else -33
     if round03:bottom=-32
     if redesign08:left=-54;top=37;bottom=-42
-    label(('魔法箭 · 五款造型重设计 ' if redesign08 else '魔法箭 · 几何样品 ')+VERSION,(left,top,6),1.8)
+    label(('毒棘与幽影 · 造型重设计 ' if nature_shadow else '魔法箭 · 五款造型重设计 ' if redesign08 else '魔法箭 · 几何样品 ')+VERSION,(left,top,6),1.8)
     label('实际导出白模 · 立体结构检查' if clay else '实际 NIF · 90° 侧视' if side else '实际 NIF · 发光几何模型',(left,top-3,6),.9)
     label('各栏：整箭 / 箭头 / 箭杆 / 箭尾 · 游戏内辉光与拉弓待实测' if round03 else '各栏：整箭 / 箭头放大 / 箭尾放大 · 游戏内辉光与拉弓待实测',(left,bottom,6),.85)
     if clay:

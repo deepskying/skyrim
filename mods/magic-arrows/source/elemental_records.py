@@ -27,6 +27,6 @@ def build(change,proj_template,ench_template):
     return ammos,projs,expls,enchs
 
 def header():
-    text='#pragma once\nnamespace crafting {\nstruct Adapter {RE::FormID spell,ammo;const char *family,*arrow,*spellName,*material;RE::ActorValue resist;int damage,radius,gold,mana,charge;};\ninline constexpr std::array<Adapter,3> adapters{{\n'
-    for s in SPECS:text+='    {0x%X,0x%X,"%s","%s","%s","%s",RE::ActorValue::%s,%d,%d,%d,%d,%d},\n'%(s['spell'],s['ammo'],s['family'],s['arrow'],s['name'],s['material'],s['resist'],s['damage'],s['radius'],s['gold'],s['mana'],s['charge'])
+    text='#pragma once\nnamespace crafting {\n// familyIndex is the arrow family these fixed recipes belong to (fire／ice／shock), which\n// also selects the accepted charging effects.\nstruct Adapter {RE::FormID spell,ammo;const char *family,*arrow,*spellName;int familyIndex,damage,radius,gold,mana,charge;};\ninline constexpr std::array<Adapter,3> adapters{{\n'
+    for s in SPECS:text+='    {0x%X,0x%X,"%s","%s","%s",%d,%d,%d,%d,%d,%d},\n'%(s['spell'],s['ammo'],s['family'],s['arrow'],s['name'],('fire','ice','shock').index(s['family']),s['damage'],s['radius'],s['gold'],s['mana'],s['charge'])
     return text+'}};\n}\n'

@@ -12,12 +12,14 @@ pure='--pure-geometry' in sys.argv
 flow='--luminous-v4' in sys.argv
 faithful='--faithful-samples' in sys.argv
 round03='--geometric-round03' in sys.argv
+nature_shadow='--nature-shadow-redesign' in sys.argv
 shock09='--shock-redesign' in sys.argv
-redesign08='--five-arrow-redesign' in sys.argv or shock09
+redesign08='--five-arrow-redesign' in sys.argv or shock09 or nature_shadow
 selected='--geometric-selected' in sys.argv or round03
 precision='--precision-samples' in sys.argv or pure or flow or faithful or selected or redesign08
 if precision:
-    if shock09:from shock_arrow_redesign import generate as study,texture_path,shader_values,KEYS
+    if nature_shadow:from nature_shadow_redesign import generate as study,texture_path,shader_values,KEYS
+    elif shock09:from shock_arrow_redesign import generate as study,texture_path,shader_values,KEYS
     elif redesign08:from five_arrow_redesign import generate as study,texture_path,shader_values,KEYS
     elif round03:from geometric_round03 import generate as study,texture_path,shader_values,KEYS
     elif selected:from geometric_selected import generate as study,texture_path,shader_values,KEYS
@@ -29,7 +31,8 @@ if precision:
     if round03:
         DATA=BUILD/'geometric-round03/data';MESH=DATA/'meshes/magicarrows';TEX=DATA/'textures/magicarrows'
     if redesign08:
-        if shock09:from shock_arrow_redesign import STAGE
+        if nature_shadow:from nature_shadow_redesign import STAGE
+        elif shock09:from shock_arrow_redesign import STAGE
         else:from five_arrow_redesign import STAGE
         DATA=BUILD/STAGE;MESH=DATA/'meshes/magicarrows';TEX=DATA/'textures/magicarrows'
     MESH.mkdir(parents=True,exist_ok=True);TEX.mkdir(parents=True,exist_ok=True)
@@ -67,6 +70,10 @@ if not precision:
     shock_textures()
     dst=TEX/'shock09/facets.dds';dst.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(BUILD/SHOCK_STAGE/'textures/magicarrows/shock09/facets.dds',dst)
+    from nature_shadow_redesign import write_textures as nature_textures,STAGE as NATURE_STAGE
+    nature_textures()
+    dst=TEX/'nature-shadow010/facets.dds';dst.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(BUILD/NATURE_STAGE/'textures/magicarrows/nature-shadow010/facets.dds',dst)
 
 def node(n,name,transform=None):
     transform=transform or p('3f9ff',0,0,0,1,0,0,0,1,0,0,0,1,1)
@@ -120,7 +127,10 @@ for spec in PROTOTYPES:
             if not precision and key=='shock':
                 from shock_arrow_redesign import texture_path as shock_texture
                 tex=shock_texture(key,cat)
-            if not precision and key in ('fire','holy','arcane','poison','ice'):
+            if not precision and key in ('poison','dark'):
+                from nature_shadow_redesign import texture_path as nature_texture
+                tex=nature_texture(key,cat)
+            elif not precision and key in ('fire','holy','arcane','ice'):
                 from five_arrow_redesign import texture_path as redesign_texture
                 tex=redesign_texture(key,cat)
             shader=bytearray(effect_shader(tex,color,1.0,power))
@@ -146,7 +156,7 @@ for spec in PROTOTYPES:
         assert all(len(s.verts)>0 and len(s.tris)>0 for s in check.shapes)
         reread=NifBlocks(out);assert reread.blocks==n.blocks
         report.append(dict(key=key,flight=flight,path=str(out),shapes=len(check.shapes),vertices=sum(len(s.verts) for s in check.shapes),triangles=sum(len(s.tris) for s in check.shapes),particles=stats))
-    if precision:continue
+    if precision and not nature_shadow:continue
     impact=MESH/(key+'_impact.nif')
     nf=NifFile();nf.initialize('SKYRIMSE',str(impact),root_type='BSFadeNode',root_name='MAImpact');nf.save()
     n=NifBlocks(impact)
@@ -156,5 +166,5 @@ for spec in PROTOTYPES:
     add_particles(n,0,spec,(0,0,0),index=0,burst=True)
     n.save(impact)
     assert NifBlocks(impact).blocks==n.blocks
-(BUILD/('models-shock09.json' if shock09 else 'models-redesign08.json' if redesign08 else 'models-geometric-round03.json' if round03 else 'models-geometric05.json' if selected else 'models-faithful01.json' if faithful else 'models-v4.json' if flow else 'models-pure02.json' if pure else 'models-precision01.json' if precision else 'models.json')).write_text(json.dumps(report,indent=2),encoding='utf-8')
+(BUILD/('models-nature-shadow010.json' if nature_shadow else 'models-shock09.json' if shock09 else 'models-redesign08.json' if redesign08 else 'models-geometric-round03.json' if round03 else 'models-geometric05.json' if selected else 'models-faithful01.json' if faithful else 'models-v4.json' if flow else 'models-pure02.json' if pure else 'models-precision01.json' if precision else 'models.json')).write_text(json.dumps(report,indent=2),encoding='utf-8')
 print(json.dumps(report,indent=2))
