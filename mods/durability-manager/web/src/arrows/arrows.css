@@ -112,6 +112,7 @@
 .soul-gem-card small{font-size:calc(13px * var(--workshop-font-scale,1));color:#95b0b6}
 .soul-gem-card em{font-size:calc(13px * var(--workshop-font-scale,1));color:#9ed7bd;font-style:normal}
 .soul-gem-card input[type=number]{width:100%;text-align:center;font-size:calc(15px * var(--workshop-font-scale,1))}
+.soul-gem-card .soul-gem-withdraw-all{width:100%;white-space:normal}
 .soul-gem-svg{display:block;width:calc(30px * var(--workshop-font-scale,1));height:auto;color:#9fd8c4}
 .soul-gem-card .soul-gem-svg{margin:0 auto}
 .soul-gem-list article>span{display:flex;align-items:center;gap:8px}

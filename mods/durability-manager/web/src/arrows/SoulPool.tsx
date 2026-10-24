@@ -75,7 +75,7 @@ export function SoulPoolPage({ state, action, active }: { state: ArrowState; act
       </section>
       <section className="arrow-card">
         <header><div><small>WITHDRAW</small><h2>兑换灵魂石</h2></div><span className="soul-tier">点数 + 金币</span></header>
-        <p className="arrow-muted">在每张卡片下方的输入框里填写想兑换的颗数，可以一次挑多种；换回来的填好灵魂石直接进背包，附魔台与武器充能照原版使用。</p>
+        <p className="arrow-muted">填写数量可一次兑换多种；也可点击卡片下方的「全部提取」，立即按当前点数与金币兑换该种灵魂石的最大数量，剩余点数保留。填好灵魂石直接进背包，附魔台与武器充能照原版使用。</p>
         <div className="soul-gem-cards" role="group" aria-label="兑换候选">
           {pool.gems.map(gem => {
             const value = wanted(gem);
@@ -95,6 +95,11 @@ export function SoulPoolPage({ state, action, active }: { state: ArrowState; act
         </div>
         <div className="soul-gem-summary"><span>共 {totalGems} 颗 · 消耗 {totalPoints} 点灵魂</span><b>{totalGold} 金币</b></div>
         <button className="arrow-primary soul-gem-action" disabled={totalGems < 1}
+              <button className="soul-gem-withdraw-all" disabled={!pool.enabled || !pool.available || gem.can < 1}
+                title={`按当前点数与金币尽量兑换${gem.name}，实际数量以提取时为准`}
+                onClick={() => { action('soulConvert', { level: gem.level, all: true }); setCounts({}); }}>
+                全部提取（{Math.max(0, gem.can)}）
+              </button>
           onClick={() => { action('soulConvert', { items: gems.map(gem => ({ level: gem.level, count: wanted(gem) })).filter(item => item.count > 0) }); setCounts({}); }}>
           {totalGems < 1 ? '请填写兑换数量' : `兑换 ${totalGems} 颗 · 消耗 ${totalGold} 金币`}
         </button>

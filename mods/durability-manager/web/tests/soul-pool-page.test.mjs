@@ -6,19 +6,19 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
-function load(name) {
+function load(name, reactOverride) {
   const source = readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } }).outputText;
   const exports = {};
   const require = createRequire(import.meta.url);
-  new Function('require', 'exports', compiled)(id => id === './SoulGemIcon' ? load('arrows/SoulGemIcon.tsx') : id === './divine-demo' ? load('arrows/divine-demo.ts') : require(id), exports);
+  new Function('require', 'exports', compiled)(id => id === 'react' && reactOverride ? reactOverride : id === './SoulGemIcon' ? load('arrows/SoulGemIcon.tsx') : id === './divine-demo' ? load('arrows/divine-demo.ts') : require(id), exports);
   return exports;
 }
 const { arrowDemo } = load('arrows/demo.ts');
 const { SoulPoolPage } = load('arrows/SoulPool.tsx');
 const markup = renderToStaticMarkup(createElement(SoulPoolPage, { state: arrowDemo, action: () => {}, active: true }));
 
-test('the withdrawal card offers candidate gems with their own inputs and one action', () => {
+test('the withdrawal card retains candidate inputs and the batch action', () => {
   assert.match(markup, /role="group"/);
   assert.match(markup, /soul-gem-card/);
   assert.match(markup, /soul-gem-svg/);
@@ -28,6 +28,46 @@ test('the withdrawal card offers candidate gems with their own inputs and one ac
   assert.equal(markup.includes('type="range"'), false, 'the slider is gone');
   assert.match(markup, /请填写兑换数量/);
   assert.match(markup, /12 \/ 20/);
+});
+
+test('each gem offers all-withdrawal and unavailable pools disable it', () => {
+  const buttons = state => {
+    const html = renderToStaticMarkup(createElement(SoulPoolPage, { state, action: () => {}, active: true }));
+    return html.match(/<button class="soul-gem-withdraw-all"[\s\S]*?<\/button>/g) ?? [];
+  };
+  const available = buttons(arrowDemo);
+  assert.equal(available.length, arrowDemo.soulPool.gems.length);
+  arrowDemo.soulPool.gems.forEach((gem, index) => {
+    assert.ok(available[index].includes(`全部提取（${gem.can}）`));
+    assert.doesNotMatch(available[index], /disabled/);
+  });
+  for (const changes of [{ enabled: false }, { available: false }, { gems: arrowDemo.soulPool.gems.map(gem => ({ ...gem, can: 0 })) }]) {
+    const disabled = buttons({ ...arrowDemo, soulPool: { ...arrowDemo.soulPool, ...changes } });
+    assert.equal(disabled.length, 6);
+    disabled.forEach(button => assert.match(button, /disabled/));
+  }
+});
+
+test('all-withdrawal immediately requests only the clicked gem and lets native code choose the count', () => {
+  const actions = [], cleared = [];
+  const { SoulPoolPage: InteractivePage } = load('arrows/SoulPool.tsx', {
+    useState: () => [{ 1: 2, 2: 1 }, value => cleared.push(value)],
+  });
+  const tree = InteractivePage({ state: arrowDemo, action: (...args) => actions.push(args), active: true });
+  const buttons = [];
+  const visit = node => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (node.type === 'button' && node.props.className === 'soul-gem-withdraw-all') buttons.push(node);
+    visit(node.props?.children);
+  };
+  visit(tree);
+  buttons.forEach((button, index) => {
+    button.props.onClick();
+    assert.deepEqual(actions[index], ['soulConvert', { level: arrowDemo.soulPool.gems[index].level, all: true }]);
+    assert.deepEqual(cleared[index], {});
+  });
+  assert.equal(actions.length, 6);
 });
 
 test('the deposit list still renders and the pool meter is bordered', () => {

@@ -348,7 +348,7 @@ void Action(const char* raw){
                 std::vector<soul_pool::Request> requests;
                 if(q.contains("items")&&q.at("items").is_array())
                     for(const auto& item:q.at("items"))requests.push_back({item.value("level",0),item.value("count",0)});
-                else requests.push_back({q.value("level",0),q.value("count",1)});
+                else requests.push_back({q.value("level",0),q.value("count",1),q.value("all",false)});
                 const auto result=soul_pool::Convert(player,requests);
                 const int gems=result.value("gems",0);
                 Send(gems>0?("已兑换 "+std::to_string(gems)+" 颗灵魂石，消耗 "+std::to_string(result.value("points",0))+" 点与 "+std::to_string(result.value("gold",0))+" 金币"):"灵魂点数或金币不足");

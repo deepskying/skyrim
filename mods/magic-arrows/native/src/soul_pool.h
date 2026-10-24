@@ -130,7 +130,7 @@ inline bool Upgrade(RE::PlayerCharacter* player,int option=0){
     logger::info("Soul pool expanded tier={} capacity={} plan={}",pool.tier,Capacity(),option);
     return true;
 }
-struct Request {int level=0;int count=0;};
+struct Request {int level=0;int count=0;bool all=false;};
 // One panel confirm can ask for several gem types at once; every line is clamped to what
 // the pool and the purse can still pay for after the previous lines.
 inline json Convert(RE::PlayerCharacter* player,const std::vector<Request>& requests){
@@ -139,12 +139,13 @@ inline json Convert(RE::PlayerCharacter* player,const std::vector<Request>& requ
     int points=pool.points,gold=crafting::Count(player,Bound(0xF)),spentPoints=0,spentGold=0,gems=0;
     std::vector<std::pair<RE::FormID,int>> outputs;
     for(const auto& request:requests){
-        if(request.count<=0)continue;
+        if(!request.all&&request.count<=0)continue;
         const bool black=request.level==6;
         const auto cost=black?soul_pool_rules::BlackGemCost():soul_pool_rules::GemCost(request.level);
         const auto id=black?soul_pool_rules::filledBlackGem:(request.level>=1&&request.level<=5?soul_pool_rules::filledGems[static_cast<std::size_t>(request.level-1)]:0);
         if(!id||cost.points<=0)continue;
-        const int affordable=std::min(request.count,soul_pool_rules::Convertible(points,gold,cost));
+        const int maximum=soul_pool_rules::Convertible(points,gold,cost);
+        const int affordable=request.all?maximum:std::min(request.count,maximum);
         if(affordable<=0)continue;
         points-=cost.points*affordable;gold-=cost.gold*affordable;
         spentPoints+=cost.points*affordable;spentGold+=cost.gold*affordable;gems+=affordable;
