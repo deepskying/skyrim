@@ -2,8 +2,11 @@
 import hashlib
 import json
 import shutil
+import sys
 from paths import DATA, BUILD
-from nature_shadow_redesign import STAGE, VERSION, KEYS
+ghostflame = '--shadow-ghostflame' in sys.argv
+if ghostflame:from shadow_ghostflame import STAGE, VERSION, KEYS
+else:from nature_shadow_redesign import STAGE, VERSION, KEYS
 
 
 def digest(path):
@@ -12,12 +15,12 @@ def digest(path):
 
 def main():
     stage = BUILD/STAGE
-    report = json.loads((BUILD/'verification-nature-shadow010.json').read_text(encoding='utf-8'))
+    report = json.loads((BUILD/('verification-ghostflame011.json' if ghostflame else 'verification-nature-shadow010.json')).read_text(encoding='utf-8'))
     assert report['passed']
     for entry in report['files']:
         assert digest(stage/'meshes/magicarrows'/entry['file'])==entry['sha256']
     wanted = {f'meshes/magicarrows/{key}{suffix}.nif' for key in KEYS for suffix in ('','_flight','_impact')}
-    wanted.add('textures/magicarrows/nature-shadow010/facets.dds')
+    wanted.add('textures/magicarrows/'+('ghostflame011' if ghostflame else 'nature-shadow010')+'/facets.dds')
     before = {p.relative_to(DATA).as_posix():digest(p) for p in DATA.rglob('*') if p.is_file()}
     for source in stage.rglob('*'):
         if not source.is_file():
@@ -35,7 +38,7 @@ def main():
     assert all(after[rel]==digest(stage/rel) for rel in wanted)
     result = dict(version=VERSION,files={rel:after[rel] for rel in sorted(wanted)},
                   protected_files_unchanged=len(set(before)-wanted),in_game_tested=False)
-    (BUILD/'nature-shadow-stage.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    (BUILD/('ghostflame-stage.json' if ghostflame else 'nature-shadow-stage.json')).write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2))
 
 

@@ -7,11 +7,13 @@ from mathutils import Vector
 from paths import ROOT,BUILD
 from geometric_selected import KEYS,REMAINING,LABELS,VERSION
 round03='--geometric-round03' in sys.argv
-nature_shadow='--nature-shadow-redesign' in sys.argv
+ghostflame='--shadow-ghostflame' in sys.argv
+nature_shadow='--nature-shadow-redesign' in sys.argv or ghostflame
 shock09='--shock-redesign' in sys.argv
 redesign08='--five-arrow-redesign' in sys.argv or shock09 or nature_shadow
 if round03:from geometric_round03 import KEYS,REMAINING,LABELS,VERSION
-if nature_shadow:from nature_shadow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
+if ghostflame:from shadow_ghostflame import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
+elif nature_shadow:from nature_shadow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
 elif shock09:from shock_arrow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
 elif redesign08:from five_arrow_redesign import KEYS,REMAINING,LABELS,VERSION,STAGE,ART as REDESIGN_ART
 from nif_blocks import NifBlocks
@@ -87,13 +89,17 @@ def render(clay=False,side=False):
             if nature_shadow:
                 y=24-index*37
                 views=[(1.7,-50,y,0,58),(2.3,-47,y-14,0,11.8),(1.8,18,y-14,45.5,58)]
-                label('箭头细节',(-47,y-22,6),.75);label('箭尾细节',(18,y-22,6),.75)
+                if ghostflame:
+                    views=[(1.7,-50,20,0,58),(4.0,-47,-10,0,11.8),(3.0,13,-10,45.5,58)]
+                    label('箭头细节',(-47,-26,6),1.0);label('箭尾细节',(13,-26,6),1.0)
+                else:
+                    label('箭头细节',(-47,y-22,6),.75);label('箭尾细节',(18,y-22,6),.75)
             else:
                 label('箭头',(ox-7,-38.5,6),.75);label('箭尾',(ox+3,-38.5,6),.75)
         if round03:
             views=[(.53,ox,oy+4,0,58),(1.0,ox,oy-2,0,11.8),(.65,ox+13,oy-2,22,38),(.85,ox+25,oy-2,45.5,58)]
             for offset,text in ((0,'箭头'),(13,'箭杆'),(25,'箭尾')):label(text,(ox+offset,oy-7,6),.75)
-        phase=math.pi/2 if side else .65 if nature_shadow else .35 if redesign08 else .60;c,s=math.cos(phase),math.sin(phase)
+        phase=math.pi/2 if side else -.75 if ghostflame else .65 if nature_shadow else .35 if redesign08 else .60;c,s=math.cos(phase),math.sin(phase)
         for scale,xpos,ypos,low,high in views:
             for shape in nf.shapes:
                 vertices=shape.verts
@@ -128,7 +134,7 @@ def render(clay=False,side=False):
     left=-57 if full else -37;top=53 if full else 33;bottom=-55 if full else -33
     if round03:bottom=-32
     if redesign08:left=-54;top=37;bottom=-42
-    label(('毒棘与幽影 · 造型重设计 ' if nature_shadow else '魔法箭 · 五款造型重设计 ' if redesign08 else '魔法箭 · 几何样品 ')+VERSION,(left,top,6),1.8)
+    label(('幽影箭 · 幽焰尖刺 ' if ghostflame else '毒棘与幽影 · 造型重设计 ' if nature_shadow else '魔法箭 · 五款造型重设计 ' if redesign08 else '魔法箭 · 几何样品 ')+VERSION,(left,top,6),1.8)
     label('实际导出白模 · 立体结构检查' if clay else '实际 NIF · 90° 侧视' if side else '实际 NIF · 发光几何模型',(left,top-3,6),.9)
     label('各栏：整箭 / 箭头 / 箭杆 / 箭尾 · 游戏内辉光与拉弓待实测' if round03 else '各栏：整箭 / 箭头放大 / 箭尾放大 · 游戏内辉光与拉弓待实测',(left,bottom,6),.85)
     if clay:

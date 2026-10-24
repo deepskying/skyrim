@@ -23,6 +23,8 @@ def require_game_closed():
 
 
 def main():
+    ghostflame = '--shadow-ghostflame' in sys.argv
+    version = '2.5.6' if ghostflame else '2.5.5'
     check_only = '--check' in sys.argv
     if not check_only:
         require_game_closed()
@@ -42,32 +44,34 @@ def main():
     assert current_dll is not None
     target = current_dll.parents[2]
     assert target.parent==MODS and target.name in active
-    release = REPO/'mods/workshop/packaging/release/EquipmentWorkshop-2.5.5'
-    report = json.loads((BUILD/'nature-shadow-stage.json').read_text(encoding='utf-8'))
+    release = REPO/'mods/workshop/packaging/release'/('EquipmentWorkshop-'+version)
+    report = json.loads((BUILD/('ghostflame-stage.json' if ghostflame else 'nature-shadow-stage.json')).read_text(encoding='utf-8'))
     verification = json.loads((BUILD/'verification.json').read_text(encoding='utf-8'))
     assert verification['passed']
-    names = json.loads((BUILD/'nature-shadow-name-patch.json').read_text(encoding='utf-8'))
+    names = json.loads((BUILD/'nature-shadow-name-patch.json').read_text(encoding='utf-8')) if not ghostflame else None
     expected = dict(report['files'])
-    expected['MagicArrows.esp'] = names['sha256']
+    if not ghostflame:
+        expected['MagicArrows.esp'] = names['sha256']
     expected[rel_dll.as_posix()] = digest(release/rel_dll)
     for rel,sha in expected.items():
         assert digest(release/rel)==sha, ('Release changed',rel)
         resolved = winner(rel)
         assert resolved is None or resolved==target/rel, ('Another mod overrides the update',rel,resolved)
-    assert digest(target/'MagicArrows.esp') in (names['original_sha256'],names['sha256']), 'Installed ESP differs from the verified original; inspect before updating'
+    if not ghostflame:
+        assert digest(target/'MagicArrows.esp') in (names['original_sha256'],names['sha256']), 'Installed ESP differs from the verified original; inspect before updating'
     binary = (release/rel_dll).read_bytes()
     assert all(name.encode('utf-8') in binary for name in ('毒棘箭','幽影箭'))
     meta = target/'meta.ini'
     old_meta = meta.read_text(encoding='utf-8-sig')
     assert re.search(r'^version=.*$',old_meta,re.M)
-    new_meta = re.sub(r'^version=.*$', 'version=2.5.5',old_meta,flags=re.M).encode('utf-8')
+    new_meta = re.sub(r'^version=.*$', 'version='+version,old_meta,flags=re.M).encode('utf-8')
     expected['meta.ini'] = hashlib.sha256(new_meta).hexdigest()
     if check_only:
         print(json.dumps(dict(check_passed=True,installed_files_changed=False,target=str(target),
-                              version='2.5.5',update_files=sorted(expected)),ensure_ascii=False,indent=2))
+                              version=version,update_files=sorted(expected)),ensure_ascii=False,indent=2))
         return
     before = {p.relative_to(target).as_posix():digest(p) for p in target.rglob('*') if p.is_file()}
-    backup = GAME.parent/'mod-backups'/('EquipmentWorkshop-2.5.5-arrows-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
+    backup = GAME.parent/'mod-backups'/('EquipmentWorkshop-'+version+('-ghostflame-' if ghostflame else '-arrows-')+datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
     backup.mkdir(parents=True,exist_ok=False)
     added = []
     for rel in expected:
@@ -103,10 +107,10 @@ def main():
             elif rel in added:dest.unlink(missing_ok=True)
             dest.with_name(dest.name+'.nature-shadow-pending').unlink(missing_ok=True)
         raise
-    result = dict(version='2.5.5',resource_version='0.10.0',installed=str(target),backup=str(backup),
+    result = dict(version=version,resource_version=report['version'],installed=str(target),backup=str(backup),
                   files=expected,new_files=added,protected_files_unchanged=len(set(before)-set(expected)),
                   profile_unchanged=True,in_game_tested=False)
-    for path in (BUILD/'nature-shadow-installation.json',backup/'installation.json'):
+    for path in (BUILD/('ghostflame-installation.json' if ghostflame else 'nature-shadow-installation.json'),backup/'installation.json'):
         path.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2))
 

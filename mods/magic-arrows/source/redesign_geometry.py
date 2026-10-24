@@ -58,7 +58,9 @@ def ribbon(mesh, samples, phase=0):
 
 
 def redesigned(key):
-    if key in ('poison','dark'):
+    if key=='dark':
+        from shadow_ghostflame import generate
+    elif key=='poison':
         from nature_shadow_redesign import generate
     elif key in ('fire','holy','arcane','ice'):
         from five_arrow_redesign import generate

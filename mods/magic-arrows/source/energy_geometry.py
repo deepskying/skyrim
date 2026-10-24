@@ -10,7 +10,10 @@ VERSION='4.1.0'
 KEYS=('fire','ice','shock','poison','holy','wind','water','earth','dark','soul','arcane')
 
 def emission(spec,category):
-    if spec['key'] in ('poison','dark'):
+    if spec['key']=='dark':
+        from shadow_ghostflame import shader_values
+        return shader_values(spec['key'],category)
+    if spec['key']=='poison':
         from nature_shadow_redesign import shader_values
         return shader_values(spec['key'],category)
     if spec['key']=='shock':
