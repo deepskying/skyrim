@@ -4,6 +4,9 @@
 #include <limits>
 int main(){
     using namespace bottle_rules;
+    for(std::uint32_t id=0x800;id<0x800+capacity;++id)assert(IsBottleID(id));
+    assert(!IsBottleID(0)&&!IsBottleID(0x7FF)&&!IsBottleID(0x880));
+    assert(!IsBottleID(ProxyID(0,0))&&!IsBottleID(ProxyID(127,7)));
     assert(Supported(35)); // Cloak effects retain their associated damage spell.
     assert(Supported(0));  // Water breathing and armor actor values.
     for(int archetype:{1,17,18,22,36,37,43,46})assert(!Supported(archetype));

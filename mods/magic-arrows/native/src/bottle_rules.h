@@ -5,6 +5,7 @@
 #include <string_view>
 namespace bottle_rules {
 constexpr int capacity=128, limit=10000, concentrationSeconds=60, proxyEffects=8;
+inline constexpr bool IsBottleID(std::uint32_t localID){return localID>=0x800&&localID<0x800+capacity;}
 
 struct Costs { int mana=1, charge=10; };
 inline Costs Price(float cost,float alchemy,float enchanting,int seconds=1){

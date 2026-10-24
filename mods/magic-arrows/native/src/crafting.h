@@ -3,6 +3,7 @@
 #include "material_charge.h"
 #include "spell_adapters.h"
 #include "arrow_identity.h"
+#include "bottle_rules.h"
 #include <unordered_map>
 namespace crafting {
 using json=nlohmann::json;
@@ -23,7 +24,14 @@ inline std::string Name(RE::TESForm* f){return f&&f->GetName()?f->GetName():"未
 inline MaterialKind Kind(RE::TESBoundObject* item){
     if(!item)return MaterialKind::unsupported;
     if(item->As<RE::IngredientItem>())return MaterialKind::ingredient;
-    if(auto* potion=item->As<RE::AlchemyItem>())return potion->IsFood()?MaterialKind::food:potion->IsPoison()?MaterialKind::poison:MaterialKind::potion;
+    if(auto* potion=item->As<RE::AlchemyItem>()){
+        // Exclude every fixed bottle slot, including unbound/restored bottles.
+        auto* data=RE::TESDataHandler::GetSingleton();
+        auto* file=data?data->LookupModByName("MagicBottles.esp"):nullptr;
+        const auto id=potion->GetFormID();
+        if(file&&file->IsFormInMod(id)&&bottle_rules::IsBottleID(id&(file->IsLight()?0xFFFu:0xFFFFFFu)))return MaterialKind::unsupported;
+        return potion->IsFood()?MaterialKind::food:potion->IsPoison()?MaterialKind::poison:MaterialKind::potion;
+    }
     return MaterialKind::unsupported;
 }
 inline const char* KindName(RE::TESBoundObject* item){
