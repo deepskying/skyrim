@@ -208,7 +208,11 @@ std::map<RE::TESBoundObject*, std::int32_t> RecyclingMaterials(RE::TESBoundObjec
     for (const auto& rule : g_recyclingRules.value("rules", json::array())) {
         if (rule.contains("formType") && rule["formType"].get<std::uint32_t>() != static_cast<std::uint32_t>(item->GetFormType())) continue;
         const auto keyword = rule.value("keyword", "");
-        if (!keyword.empty() && !item->HasKeywordByEditorID(keyword)) continue;
+        if (!keyword.empty() && !item->HasKeywordByEditorID(keyword)) {
+            // Mod foods may omit VendorItemFood while retaining the native food flag.
+            const auto* alchemy = keyword == "VendorItemFood" ? item->As<RE::AlchemyItem>() : nullptr;
+            if (!alchemy || !alchemy->IsFood()) continue;
+        }
         auto* output = RecyclingForm(rule.value("output", json::object()));
         if (!output || output == item) continue;
         const auto rawValue = static_cast<std::int64_t>(value) * consumed;
