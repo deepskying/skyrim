@@ -1,7 +1,7 @@
 import type { PanelState } from './types';
 
 export const demoState: PanelState = {
-  version: '2.5.4',
+  version: '2.6.1',
   unified: true,
   capturingHotkey: false,
   message: '可随时查看强化方案；强化和刷新需靠近附魔台或锻造设备。',
@@ -15,7 +15,7 @@ export const demoState: PanelState = {
     allowEnchantedItemsToBreak: true,
   },
   forge: {
-    enhancementAvailable: new URLSearchParams(window.location.search).get('stations') !== 'none', active: false, station: '锻造熔炉', gold: 1234, refreshCost: 80, refreshes: 0,
+    enhancementAvailable: new URLSearchParams(window.location.search).get('stations') !== 'none', active: new URLSearchParams(window.location.search).get('stations') === 'forge', station: '锻造熔炉', gold: 1234, refreshCost: 80, refreshes: 0,
     cards: [
       { id: 'performance-strong', equipmentId: '1:32768', preview: [{ label: '强化等级', before: '+4', after: '+5' }, { label: '攻击（基础+本模组）', before: '18', after: '25' }], type: 'performance', tier: '强效', title: '千锤刃缘', description: '反复锻打刃缘，提高武器的基础杀伤。', value: '攻击 +7', successChance: 78, materials: [{ isGold: true, name: '金币', required: 272, owned: 1234 }, { isGold: false, name: '钢锭', required: 4, owned: 12 }, { isGold: false, name: '皮革条', required: 2, owned: 7 }] },
       { id: 'wear-standard', equipmentId: '1:32768', preview: [{ label: '强化等级', before: '+4', after: '+5' }, { label: '耐磨减免', before: '4%', after: '8%' }, { label: '每次耐久损耗', before: '0.96', after: '0.92' }], type: 'wear', tier: '标准', title: '韧性铆钉', description: '加固受力部位，降低战斗中的耐久损耗。', value: '耐久损耗 -4%', successChance: 88, materials: [{ isGold: true, name: '金币', required: 182, owned: 1234 }, { isGold: false, name: '钢锭', required: 2, owned: 12 }, { isGold: false, name: '强化核心', required: 1, owned: 1 }] },
@@ -30,3 +30,16 @@ export const demoState: PanelState = {
     { id: '3:32770', name: '夜莺头盔', slot: '头盔', category: 'armor', equipped: false, quantity: 1, current: 0, maximum: 85, enhancementLevel: 8, armor: 18, weight: 2, enchantment: '幻术法术消耗降低', enchanted: true, enchantmentReplaceable: false, quest: true, unique: true, broken: true, repairable: true, repairMaterials: [{ isGold: false, name: '乌木锭', required: 3, owned: 2 }] },
   ],
 };
+
+export const maintenanceDemo: Record<number, PanelState['equipped']> = {
+  20: [...demoState.equipped,...demoState.repairQueue],
+  0xA2C94: [
+    {...structuredClone(demoState.equipped[0]),id:'77495:1:666772',name:'莱迪亚的钢剑',current:25,maximum:100,enhancementLevel:0,enchanted:false,enchantment:undefined},
+    {...structuredClone(demoState.equipped[1]),id:'77496:2:666772',name:'莱迪亚的钢制胸甲',current:60,maximum:100,equipped:true},
+  ],
+};
+demoState.equipmentActors=[{id:20,name:'玩家'},{id:0xA2C94,name:'莱迪亚'}];
+demoState.maintenanceActorId=20;
+demoState.maintenanceEquipment=maintenanceDemo[20];
+demoState.equipmentEpoch='preview';
+demoState.followerDurability=true;

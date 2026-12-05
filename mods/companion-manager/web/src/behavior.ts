@@ -3,7 +3,7 @@ export type BehaviorSettings = {
   minValue:number;minRatio:number;categories:number;sell:boolean;outfits:boolean;
   outfitHours:number;requests:boolean;helmet:boolean;
 };
-export const defaultBehavior:BehaviorSettings={loot:true,corpses:true,ground:true,containers:false,radius:40,minValue:20,minRatio:5,categories:255,sell:true,outfits:true,outfitHours:12,requests:true,helmet:false};
+export const defaultBehavior:BehaviorSettings={loot:false,corpses:true,ground:true,containers:false,radius:40,minValue:20,minRatio:5,categories:255,sell:false,outfits:true,outfitHours:12,requests:true,helmet:false};
 export const categories:[number,string,string][]=[[1,"武器","⚔"],[2,"护甲 / 服装","♜"],[4,"首饰","◇"],[8,"金币 / 宝石 / 灵魂石","◈"],[16,"药剂 / 食物","◉"],[32,"材料","❧"],[64,"书籍","▤"],[128,"杂物 / 箭矢","▧"]];
 import { inventoryCategories, type ItemCategory } from "./inventory.ts";
 export type ArmorType="light"|"heavy"|"jewelry"|"clothing"|"other";

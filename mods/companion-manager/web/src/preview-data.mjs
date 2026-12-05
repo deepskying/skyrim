@@ -182,6 +182,15 @@ export function simulate(s, r) {
   if (r.session !== s.session) return { ok: false, message: "存档已变化" };
   const f = s.followers.find((f) => f.id === r.actorId);
   const ok = (message) => ({ ok: true, message });
+  if(s.self&&r.actorId===s.self.id&&r.command==='favorite') {
+    const item=s.self.outfits?.items.find(i=>i.key===r.itemKey);
+    if(!item) return {ok:false,message:'物品已变化'};
+    item.favorite=!!r.value;return ok('收藏已更新（模拟）');
+  }
+  if(f&&r.command==='favorite'&&f.outfits) {
+    const item=f.outfits.items.find(i=>i.key===r.itemKey);
+    if(item) {item.favorite=!!r.value;const row=f.wardrobe?.find(i=>i.key===r.itemKey);if(row)row.favorite=!!r.value;return ok('收藏已更新（模拟）');}
+  }
   if(f&&r.command==='exchangeSupplies')return ok('游戏中将打开现有物品交换界面（界面预览）');
   if(r.command==="behaviorDefaults") {
     s.automation.defaults=structuredClone(r.settings);

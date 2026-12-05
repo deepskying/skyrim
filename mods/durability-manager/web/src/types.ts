@@ -79,6 +79,11 @@ export type Settings = {
 };
 
 export type PanelState = {
+  equipmentActors?: {id:number;name:string}[];
+  maintenanceActorId?: number;
+  maintenanceEquipment?: EquipmentItem[];
+  equipmentEpoch?: string;
+  followerDurability?: boolean;
   pageKeyboard?: boolean;
   unified?: boolean;
   refreshResult?: RefreshResult;

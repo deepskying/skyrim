@@ -79,7 +79,7 @@ export function WearPanel({f,enabled,pending,command,compact=false,header}:Props
       <ModelPreview actorId={f.id} id={modelId}/>
       {preview&&outcome?<>
         <div className="cm-wear-info">
-        <div className="cm-wear-title"><h3><i className={`cm-wear-icon is-${wearIcon(preview).tone}`} aria-hidden="true">{wearIcon(preview).glyph}</i><span className="cm-wear-title-name">{preview.name}</span></h3><div className="cm-wear-title-actions"><small className={preview.equipped?"is-worn":""}>{preview.equipped?"已穿戴":"库存中"}{preview.quest?" · 任务装备":""}{preview.favorite?" · ★ 已收藏":""}</small><button className="primary" disabled={blocked(preview)} onClick={()=>toggle(preview)}>{preview.equipped?"卸下":"穿上"}</button></div></div>
+        <div className="cm-wear-title"><h3><i className={`cm-wear-icon is-${wearIcon(preview).tone}`} aria-hidden="true">{wearIcon(preview).glyph}</i><span className="cm-wear-title-name">{preview.name}</span></h3><div className="cm-wear-title-actions"><small className={preview.equipped?"is-worn":""}>{preview.equipped?"已穿戴":"库存中"}{preview.quest?" · 任务装备":""}{preview.favorite?" · ★ 已收藏":""}</small><button disabled={!enabled||pending||f.dead||f.unavailable} aria-pressed={preview.favorite} onClick={()=>command("favorite",{actorId:f.id,itemKey:preview.key,value:!preview.favorite})}>{preview.favorite?"取消收藏":"收藏服饰"}</button><button className="primary" disabled={blocked(preview)} onClick={()=>toggle(preview)}>{preview.equipped?"卸下":"穿上"}</button></div></div>
         <div className="cm-wear-stats">
           <div className={delta>0?"up":delta<0?"down":""}><small>{outcome.action==="wear"?"穿上后护甲":"卸下后护甲"}</small>
             <strong>{outcome.next}{delta!==0&&<span>{delta>0?` (+${delta})`:` (${delta})`}</span>}</strong></div>

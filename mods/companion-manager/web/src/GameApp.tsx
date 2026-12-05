@@ -16,12 +16,11 @@ import {OutfitBrowser} from "./OutfitBrowser";
 import type {OutfitTarget} from "./OutfitPanel";
 import {WearPanel} from "./WearPanel";
 
-type Section = Exclude<DemoSection, "nearby"> | "behavior" | "wardrobe" | "magic" | "outfits";
+type Section = Exclude<DemoSection, "nearby"> | "behavior" | "magic" | "outfits";
 const sections: [Section, string, string][] = [
   ["party", "我的队伍", "♧"],
   ["registry", "随从名册", "▤"],
   ["behavior", "行为管理", "⚙"],
-  ["wardrobe", "伙伴收藏", "◇"],
   ["outfits", "伙伴穿搭", "♧"],
   ["magic", "魔法管理", "✧"],
   ["settings", "全局设置", "⚙"],
@@ -79,7 +78,7 @@ export function GameApp() {
   const [managementActor,setManagementActor]=useState("");
   const [wardrobeEntry,setWardrobeEntry]=useState({mode:"inventory",sequence:0,actorId:"",session:""});
   useEffect(()=>{
-    const open=(e:Event)=>{const detail=(e as CustomEvent).detail;const id=typeof detail==="string"?detail:detail?.actorId;if(typeof id==="string"&&/^[0-9A-F]{8}$/.test(id)){const outfit=["part","save","wear","compact"].includes(detail?.mode);setManagementActor(id);setWardrobeEntry(old=>({mode:outfit?detail.mode:"inventory",sequence:old.sequence+1,actorId:id,session:typeof detail?.session==="string"?detail.session:""}));setSection(outfit?"outfits":"wardrobe");setConfirm(null);setRecruitOpen(false);}};
+    const open=(e:Event)=>{const detail=(e as CustomEvent).detail;const id=typeof detail==="string"?detail:detail?.actorId;if(typeof id==="string"&&/^[0-9A-F]{8}$/.test(id)){const outfit=["part","save","wear","compact"].includes(detail?.mode);setManagementActor(id);setWardrobeEntry(old=>({mode:outfit?detail.mode:"inventory",sequence:old.sequence+1,actorId:id,session:typeof detail?.session==="string"?detail.session:""}));setSection("outfits");setConfirm(null);setRecruitOpen(false);}};
     window.addEventListener("companion:wardrobe",open);return()=>window.removeEventListener("companion:wardrobe",open);
   },[]);
   const candidates = recruitmentCandidates(s, recruitQuery);
@@ -345,7 +344,7 @@ export function GameApp() {
               </button>
             </div>
           </header>
-          {section === "outfits" ? <section className="cm-management cm-management-outfits"><OutfitBrowser self={selfCard} followers={magicFollowers} session={s?.session} sequence={wardrobeEntry.sequence} selected={outfitTarget} onSelect={id=>{setManagementActor(id);setWardrobeEntry(old=>({...old,mode:"inventory",actorId:id}));}} onBack={()=>setManagementActor("")} enabled={enabled} chance={prefs.savedOutfitChance??70} mode={wardrobeEntry.actorId===(outfitTarget?.id??"")?wardrobeEntry.mode:"inventory"} onEntryConsumed={()=>setWardrobeEntry(old=>old.actorId===(outfitTarget?.id??"")?{...old,mode:"all"}:old)} notice={game.notice} command={game.command}/>{managementActor&&!outfitTarget&&<div className="cm-empty">等待目标伙伴的数据，请刷新或重新选择伙伴。</div>}</section> : section === "behavior" || section === "wardrobe" ? <Management key={`${section}-${wardrobeEntry.sequence}`} snapshot={s} enabled={enabled} wardrobe={section==="wardrobe"} initialActor={managementActor} command={game.command}/> : section === "magic" ? (
+          {section === "outfits" ? <section className="cm-management cm-management-outfits"><OutfitBrowser self={selfCard} followers={magicFollowers} session={s?.session} sequence={wardrobeEntry.sequence} selected={outfitTarget} onSelect={id=>{setManagementActor(id);setWardrobeEntry(old=>({...old,mode:"inventory",actorId:id}));}} onBack={()=>setManagementActor("")} enabled={enabled} chance={prefs.savedOutfitChance??70} mode={wardrobeEntry.actorId===(outfitTarget?.id??"")?wardrobeEntry.mode:"inventory"} onEntryConsumed={()=>setWardrobeEntry(old=>old.actorId===(outfitTarget?.id??"")?{...old,mode:"all"}:old)} notice={game.notice} command={game.command}/>{managementActor&&!outfitTarget&&<div className="cm-empty">等待目标伙伴的数据，请刷新或重新选择伙伴。</div>}</section> : section === "behavior" ? <Management key={`${section}-${wardrobeEntry.sequence}`} snapshot={s} enabled={enabled} initialActor={managementActor} command={game.command}/> : section === "magic" ? (
             <section className="cm-management cm-magic-page">
               <div className="cm-management-bar"><div><h2>管理伙伴的法术</h2><p>查看已知法术、调整使用权限，或传授背包中的法术书。</p></div>
                 <CompanionPicker key={s?.session} followers={magicFollowers} value={f?.id ?? ""} onChange={setManagementActor} label="选择魔法管理伙伴" />
@@ -359,6 +358,7 @@ export function GameApp() {
               <h2>按你的习惯同行</h2>
               <p>外观与行为偏好随当前游戏存档保存。</p>
               <div className="settings-grid">
+                <div className="panel"><h3>装备耐久</h3><Toggle label="随从装备耐久" description="当前在队伙伴的装备按玩家规则磨损与破损。需要装备工坊；关闭后保留已有耐久，可在装备养护中查看和修理。" value={prefs.followerDurability??true} disabled={!enabled} onChange={()=>change("followerDurability",!(prefs.followerDurability??true))}/></div>
                 <div className="panel"><h3>整套随机</h3><PreferenceRange key={`outfit-${prefs.savedOutfitChance??70}`} label="使用已保存套装的概率" value={prefs.savedOutfitChance??70} min={0} max={100} unit="%" disabled={!enabled} onSave={v=>change("savedOutfitChance",v)}/><p>其余 {100-(prefs.savedOutfitChance??70)}% 概率从收藏重新组合。随机整套与随机部位都只使用已收藏服饰；没有保存套装时始终重新组合；每名随从独立保存套装。</p></div>
                 <div className="panel">
                   <h3>界面外观</h3>

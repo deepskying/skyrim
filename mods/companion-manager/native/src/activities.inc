@@ -26,20 +26,20 @@ struct ActivityJob {
 std::optional<ActivityJob> activityJob;
 std::unordered_map<RE::FormID,double> activityCooldown, requestCooldown;
 std::unordered_map<RE::FormID,std::string> activityRequests;
-std::unordered_set<RE::FormID> battleEnemies, droppedReferences;
+std::unordered_set<RE::FormID> droppedReferences; // Kept only for legacy co-save compatibility.
 std::deque<std::string> activityHistory;
-// Block automatic sales until deferred gift identification has completed.
-std::unordered_map<RE::FormID,unsigned> pendingGiftLocks;
 RE::FormID wardrobeOpenRequest=0;
 RE::FormID dialogueOutfitRequest=0;
 int dialogueOutfitMode=0;
 double dialogueOutfitDeadline=0;
 bool battleSeen=false;
 bool activityCleanup=false;
-double lootUntil=0, quietSince=0;
+double quietSince=0;
 double ActivityTime() { return GetTickCount64()/1000.0; }
 json Behavior(const json& r) {
-    return r.contains("behavior") ? r["behavior"] : settings.value("behavior",activity::Defaults());
+    auto result = r.contains("behavior") ? r["behavior"] : settings.value("behavior",activity::Defaults());
+    result["loot"]=false; result["sell"]=false;
+    return result;
 }
 // "No helmets" is a per-companion rule with a team default, exactly like the other behaviour
 // settings. The player's own card and actors this mod does not manage are never governed by it, so
@@ -427,12 +427,12 @@ void CancelActivity() {
 }
 void ResetActivities() {
     activityJob.reset(); activityRequests.clear(); activityCooldown.clear(); requestCooldown.clear();
-    battleEnemies.clear(); activityHistory.clear(); pendingGiftLocks.clear(); outfitChecks.clear();
-    battleSeen=false; activityCleanup=false; wardrobeOpenRequest=0; lootUntil=quietSince=0;
+    activityHistory.clear(); outfitChecks.clear();
+    battleSeen=false; activityCleanup=false; wardrobeOpenRequest=0; quietSince=0;
     dialogueOutfitRequest=0; dialogueOutfitDeadline=0;
 }
 bool StartActivity(RE::Actor* actor,RE::TESObjectREFR* target,const std::string& kind) {
-    if(activityJob||activityCleanup||!members.contains(actor->GetFormID())) return false;
+    if((kind!="carry"&&kind!="outfit")||activityJob||activityCleanup||!members.contains(actor->GetFormID())) return false;
     const auto id=actor->GetFormID(); const int slot=members[id]["slot"];
     activityJob=ActivityJob{id,target->GetFormID(),kind,ActivityTime(),0,0};
     const auto stamp=epoch;
@@ -446,122 +446,6 @@ bool StartActivity(RE::Actor* actor,RE::TESObjectREFR* target,const std::string&
         activityJob->phase=1;
     },slot,target);
     return true;
-}
-RE::TESFaction* Merchant(RE::Actor* actor) {
-    if(!actor||actor->IsDead()||actor->IsInCombat()||actor->GetCurrentScene()||!actor->Is3DLoaded()) return nullptr;
-    auto* player=RE::PlayerCharacter::GetSingleton();
-    if(!Nearby(actor,player,1800)||actor->IsHostileToActor(player)) return nullptr;
-    auto* faction=actor->GetVendorFaction();
-    if(!faction||!faction->IsVendor()||!faction->vendorData.merchantContainer) return nullptr;
-    auto& v=faction->vendorData;
-    const float hour=RE::Calendar::GetSingleton()->GetHour();
-    const auto start=v.vendorValues.startHour,end=v.vendorValues.endHour;
-    const bool open=start==end||(start<end?(hour>=start&&hour<end):(hour>=start||hour<end));
-    if(!open||(v.vendorConditions&&!v.vendorConditions->IsTrue(actor,player))) return nullptr;
-    return faction;
-}
-bool Buys(RE::TESFaction* faction,const WardrobeItem& row) {
-    if(row.favorite||row.quest||row.equipped||row.item->GetFormID()==0xF||row.item->As<RE::AlchemyItem>()) return false;
-    auto& v=faction->vendorData;
-    if(row.stolen&&!v.vendorValues.buysStolen) return false;
-    if(!v.vendorSellBuyList) return false;
-    bool match=false;
-    auto* keywords=row.item->As<RE::BGSKeywordForm>();
-    v.vendorSellBuyList->ForEachForm([&](RE::TESForm* f){
-        if(f==row.item) match=true;
-        if(auto* keyword=f?f->As<RE::BGSKeyword>():nullptr)
-            if(keywords&&keywords->HasKeyword(keyword)) match=true;
-        return RE::BSContainer::ForEachResult::kContinue;
-    });
-    return v.vendorValues.notBuySell?!match:match;
-}
-int SalePrice(RE::Actor* actor,const WardrobeItem& row) {
-    // Companion speech determines a conservative barter rate; player-only barter perks do not apply.
-    const float speech=std::clamp(actor->AsActorValueOwner()->GetActorValue(RE::ActorValue::kSpeech),0.0f,100.0f);
-    return (std::max)(1,static_cast<int>(row.value/(3.3f-1.3f*speech/100.0f)));
-}
-bool HasSale(RE::Actor* actor,RE::TESFaction* faction,const json& r) {
-    if(pendingGiftLocks.contains(actor->GetFormID())) return false;
-    auto* gold=RE::TESForm::LookupByID<RE::TESBoundObject>(0xF);
-    const int budget=Count(faction->vendorData.merchantContainer,gold);
-    for(auto& item:Wardrobe(actor,r,true))
-        if(Buys(faction,item)&&item.count>0&&item.value>0&&SalePrice(actor,item)<=budget) return true;
-    return false;
-}
-void Sell(RE::Actor* actor,RE::Actor* merchant,json& r) {
-    if(pendingGiftLocks.contains(actor->GetFormID())) return;
-    auto* faction=Merchant(merchant);
-    if(!faction||!Nearby(actor,merchant,180)) return;
-    auto* chest=faction->vendorData.merchantContainer;
-    auto* gold=RE::TESForm::LookupByID<RE::TESBoundObject>(0xF);
-    int total=0,units=0;
-    for(auto& row:Wardrobe(actor,r,true)) {
-        if(!Buys(faction,row)||row.value<=0) continue;
-        const int price=SalePrice(actor,row);
-        const int count=activity::SaleCount(row.count,price,Count(chest,gold));
-        if(!count) continue;
-        // Reserve real merchant gold first; refund it if the item could not be moved.
-        const int payment=count*price, before=Count(actor,gold), budget=Count(chest,gold);
-        chest->RemoveItem(gold,payment,RE::ITEM_REMOVE_REASON::kStoreInContainer,nullptr,actor);
-        if(Count(actor,gold)!=before+payment||Count(chest,gold)!=budget-payment)
-            throw std::runtime_error("商家金币交接未确认，已停止出售，请检查金币");
-        const int stockBefore=Count(actor,row.item), chestBefore=Count(chest,row.item);
-        try { MoveChecked(actor,chest,row,count); }
-        catch(...) {
-            const int moved=stockBefore-Count(actor,row.item), received=Count(chest,row.item)-chestBefore;
-            if(moved==received&&moved>=0&&moved<=count) {
-                const int refund=(count-moved)*price;
-                if(refund) actor->RemoveItem(gold,refund,RE::ITEM_REMOVE_REASON::kStoreInContainer,nullptr,chest);
-                ActivityLog(std::format("{}交易中断：已确认 {} 件、{} 金币；请检查库存",actor->GetName(),moved,moved*price));
-            }
-            throw;
-        }
-        total+=payment; units+=count;
-        ActivityLog(std::format("{} → {}：{} ×{}，{} 金币",actor->GetName(),merchant->GetName(),row.name,count,payment),false);
-        if(units>=100) break;
-    }
-    if(total) ActivityLog(std::format("{}出售了 {} 件物品，获得 {} 金币",actor->GetName(),units,total));
-}
-bool LootTarget(RE::TESObjectREFR* target,const json& p) {
-    if(!target||target->IsDisabled()||target->IsDeleted()||target->IsCrimeToActivate()||droppedReferences.contains(target->GetFormID())) return false;
-    if(auto* actor=target->As<RE::Actor>())
-        return p["corpses"].get<bool>()&&actor->IsDead()&&!members.contains(actor->GetFormID())&&
-            !actor->IsPlayerTeammate()&&battleEnemies.contains(actor->GetFormID());
-    if(target->GetBaseObject()->As<RE::TESObjectCONT>())
-        return p["containers"].get<bool>()&&!target->GetOwner()&&!target->IsLocked();
-    return p["ground"].get<bool>()&&!target->GetOwner()&&Category(target->GetBaseObject())!=0;
-}
-bool HasLoot(RE::Actor* actor,RE::TESObjectREFR* target,const json& p) {
-    if(!LootTarget(target,p)) return false;
-    const float carried=Carried(actor),cap=Capacity(actor);
-    if(target->As<RE::Actor>()||target->GetBaseObject()->As<RE::TESObjectCONT>()) {
-        for(auto& row:Wardrobe(target,json::object()))
-            if(!row.quest&&!row.stolen&&activity::Worth(row.category,row.value,row.weight,p)&&
-                activity::Fits(cap,carried,row.weight,row.count)>0) return true;
-    } else {
-        auto* item=target->GetBaseObject();
-        RE::InventoryEntryData row(item,1); row.AddExtraList(&target->extraList);
-        return !row.IsQuestObject()&&item->GetPlayable()&&activity::Worth(Category(item),row.GetValue(),row.GetWeight(),p)&&
-            activity::Fits(cap,carried,row.GetWeight(),(std::max)(1,target->extraList.GetCount()))>0;
-    }
-    return false;
-}
-void Loot(RE::Actor* actor,RE::TESObjectREFR* target,const json& p) {
-    if(!Nearby(actor,target,180)||!LootTarget(target,p)) return;
-    int total=0;
-    if(target->As<RE::Actor>()||target->GetBaseObject()->As<RE::TESObjectCONT>()) {
-        for(auto& row:Wardrobe(target,json::object())) {
-            if(row.quest||row.stolen||!activity::Worth(row.category,row.value,row.weight,p)) continue;
-            const int count=activity::Fits(Capacity(actor),Carried(actor),row.weight,row.count);
-            total+=MoveChecked(target,actor,row,count);
-        }
-    } else {
-        auto* item=target->GetBaseObject(); RE::InventoryEntryData entry(item,1); entry.AddExtraList(&target->extraList);
-        if(entry.IsQuestObject()||!activity::Worth(Category(item),entry.GetValue(),entry.GetWeight(),p)) return;
-        const int count=activity::Fits(Capacity(actor),Carried(actor),entry.GetWeight(),(std::max)(1,target->extraList.GetCount()));
-        if(count>0) { const int before=Count(actor,item); actor->PickUpObject(target,count,false,true); total=Count(actor,item)-before; }
-    }
-    if(total>0) ActivityLog(std::format("{}拾取了 {} 件物品",actor->GetName(),total),false);
 }
 void CheckOutfits() {
     const auto now=ActivityTime();
@@ -755,16 +639,10 @@ void TickActivities() {
     for(auto& [id,r]:members) if(r["active"].get<bool>())
         if(auto* a=Actor(id);a&&Fighting(a)) combat=true;
     if(combat) {
-        if(!battleSeen) battleEnemies.clear();
-        CancelActivity(); quietSince=now; lootUntil=0; battleSeen=true;
-        RE::TES::GetSingleton()->ForEachReferenceInRange(player,6000,[&](RE::TESObjectREFR* ref){
-            if(auto* a=ref->As<RE::Actor>();a&&!a->IsDead()&&a->IsHostileToActor(player)&&battleEnemies.size()<1024)
-                battleEnemies.insert(a->GetFormID());
-            return RE::BSContainer::ForEachResult::kContinue;
-        });
+        CancelActivity(); quietSince=now; battleSeen=true;
         return;
     }
-    if(battleSeen) { quietSince=now;lootUntil=now+180;battleSeen=false; }
+    if(battleSeen) { quietSince=now;battleSeen=false; }
     const bool menu=ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)||ui->IsMenuOpen(RE::BarterMenu::MENU_NAME)||
         ui->IsMenuOpen(RE::ContainerMenu::MENU_NAME)||ui->IsMenuOpen(RE::InventoryMenu::MENU_NAME)||
         ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME)||ManagerViewOpen();
@@ -786,24 +664,20 @@ void TickActivities() {
                 std::scoped_lock guard(lock);
                 if(stamp!=epoch||!activityJob||activityJob->started!=job.started) return;
                 if(!ok) { CancelActivity();return; }
-                if(job.kind=="sell") if(auto* speaker=Actor(job.actor))
-                    ActivityLog(std::format("{}：{}",speaker->GetName(),"老板，看看这些货物，你这里收吗？"));
                 activityJob->phase=3;activityJob->arrived=ActivityTime();
-            },slot,job.kind=="loot",job.kind=="sell");
+            },slot,false,false);
             return;
         }
         if(job.phase==3&&now-job.arrived>=2) {
             if(!Nearby(actor,target,180)) { CancelActivity();return; }
             auto& r=members[job.actor]; const auto p=Behavior(r);
             try {
-                if(job.kind=="loot"&&p["loot"].get<bool>()) Loot(actor,target,p);
-                else if(job.kind=="sell"&&p["sell"].get<bool>())Sell(actor,target->As<RE::Actor>(),r);
-                else if((job.kind=="carry"||job.kind=="outfit")&&p["requests"].get<bool>()) {
+                if((job.kind=="carry"||job.kind=="outfit")&&p["requests"].get<bool>()) {
                     if(job.kind!="carry"||(Capacity(actor)-Carried(actor)<5&&Capacity(player)-Carried(player)>1)) AskPlayer(actor,job.kind);
                     else activityRequests.erase(job.actor);
                 }
             } catch(const std::exception& e) { ActivityLog(e.what()); activityCooldown[job.actor]=now+300; }
-            activityCooldown[job.target]=now+((job.kind=="sell")?60:30); CancelActivity();
+            activityCooldown[job.target]=now+30; CancelActivity();
         }
         return;
     }
@@ -821,26 +695,6 @@ void TickActivities() {
         if(p["requests"].get<bool>()&&activityRequests.contains(id)&&requestCooldown[id]<=now)
             if(StartActivity(actor,player,activityRequests[id])) return;
     }
-    // One global job serializes merchants and loot claims; actors compete by distance below.
-    std::vector<RE::TESObjectREFR*> targets;
-    RE::TES::GetSingleton()->ForEachReferenceInRange(player,4200,[&](RE::TESObjectREFR* ref){
-        if(targets.size()<256&&!ref->IsDisabled()&&!ref->IsDeleted()&&!activityCooldown.contains(ref->GetFormID())&&
-            (ref->As<RE::Actor>()||ref->GetBaseObject()->As<RE::TESObjectCONT>()||Category(ref->GetBaseObject()))) targets.push_back(ref);
-        return RE::BSContainer::ForEachResult::kContinue;
-    });
-    for(auto* target:targets) if(auto* merchant=target->As<RE::Actor>()) if(auto* vendor=Merchant(merchant))
-        for(auto* actor:active) if(actor!=merchant&&(Behavior(members[actor->GetFormID()])["sell"].get<bool>()&&HasSale(actor,vendor,members[actor->GetFormID()])))
-            if(StartActivity(actor,merchant,"sell")) return;
-    if(now>lootUntil) return;
-    float best=(std::numeric_limits<float>::max)(); RE::Actor* chosen=nullptr;RE::TESObjectREFR* target=nullptr;
-    for(auto* actor:active) {
-        const auto p=Behavior(members[actor->GetFormID()]); if(!p["loot"].get<bool>()) continue;
-        for(auto* ref:targets) if(Nearby(actor,ref,p["radius"].get<int>()*70.0f)&&HasLoot(actor,ref,p)) {
-            const float distance=(actor->GetPosition()-ref->GetPosition()).Length();
-            if(distance<best) { best=distance;chosen=actor;target=ref; }
-        }
-    }
-    if(chosen) StartActivity(chosen,target,"loot");
 }
 // Armor material keyword, so the wear page can label a piece without guessing from its name.
 const char* ArmorType(RE::TESObjectARMO* armor) {
@@ -962,42 +816,7 @@ bool ActivityCommand(const std::string& op,RE::Actor* actor,json& r,const json& 
     if(op=="deferRequest") { activityRequests.erase(actor->GetFormID());requestCooldown[actor->GetFormID()]=ActivityTime()+300;return true; }
     return false;
 }
-void LockPlayerGift(RE::FormID recipient,RE::FormID base,std::uint16_t uniqueID) {
-    auto* actor=Actor(recipient);
-    if(!actor||!members.contains(recipient)) return;
-    auto& r=members[recipient];
-    // Only this base form is resolved, and against the whole inventory: the panel's row list is
-    // capped, and a capped walk would both miss the delivered instance and fail the completeness
-    // check below on a wardrobe that is large for reasons that have nothing to do with this gift.
-    auto rows=Wardrobe(actor,r,true,rules::WardrobeResolveLimit,base);
-    // Some transfers have no instance ID. Protect all same-base copies rather than guess.
-    const auto exact=[&](const WardrobeItem& row){
-        auto* uid=row.extra?row.extra->GetByType<RE::ExtraUniqueID>():nullptr;
-        return row.item->GetFormID()==base&&uid&&uniqueID&&uid->uniqueID==uniqueID;
-    };
-    const bool hasExact=std::count_if(rows.begin(),rows.end(),exact)==1;
-    if(!hasExact) {
-        int represented=0;for(const auto& row:rows) if(row.item->GetFormID()==base) represented+=row.count;
-        auto* item=RE::TESForm::LookupByID<RE::TESBoundObject>(base);
-        if(item&&represented<Count(actor,item)) throw std::runtime_error("同伴库存过大，交付装备未能完整识别");
-    }
-    if(!r.contains("favorites")) r["favorites"]=json::array();
-    if(!r.contains("giftLocks")) r["giftLocks"]=json::array();
-    auto& favorites=r["favorites"];auto& giftLocks=r["giftLocks"];
-    unsigned added=0;
-    for(const auto& row:rows) {
-        if(!row.equipment||row.item->GetFormID()!=base||(hasExact&&!exact(row))) continue;
-        // Player-delivered gear is recorded as its own protection source, so the collection page
-        // can say why a piece is kept instead of only showing a lock.
-        if(std::find(giftLocks.begin(),giftLocks.end(),row.key)==giftLocks.end()&&giftLocks.size()<512)
-            giftLocks.push_back(row.key);
-        if(std::find(favorites.begin(),favorites.end(),row.key)!=favorites.end()) continue;
-        if(favorites.size()>=512) throw std::runtime_error("锁定数量已达上限，请整理同伴锁定物品后重试");
-        favorites.push_back(row.key);++added;
-    }
-    if(added) ActivityLog(std::format("{}：已自动锁定玩家交付的装备（{} 项）",actor->GetName(),added),false);
-}
-class ActivityEvents final:public RE::BSTEventSink<RE::TESContainerChangedEvent>,public RE::BSTEventSink<RE::TESCombatEvent>,public RE::BSTEventSink<RE::TESEquipEvent> {
+class ActivityEvents final:public RE::BSTEventSink<RE::TESCombatEvent>,public RE::BSTEventSink<RE::TESEquipEvent> {
 public:
     // The engine equips the best head piece a follower owns by itself, and looting is what gives it
     // one, so the headwear rule is enforced on the equip event: the piece goes back off in a task -
@@ -1027,50 +846,17 @@ public:
                 if(!ready) return;
                 const auto ally=[](RE::FormID id){return id==0x14||(members.contains(id)&&members[id]["active"].get<bool>());};
                 if(ally(source)||ally(target)) {
-                    if(!battleSeen) battleEnemies.clear();
-                    battleSeen=true;quietSince=ActivityTime();lootUntil=0;CancelActivity();
-                    const auto enemy=ally(source)?target:source;
-                    if(enemy&&!ally(enemy)&&battleEnemies.size()<1024) battleEnemies.insert(enemy);
+                    battleSeen=true;quietSince=ActivityTime();CancelActivity();
                 }
             });
         }
         return RE::BSEventNotifyControl::kContinue;
     }
-    RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* e,RE::BSTEventSource<RE::TESContainerChangedEvent>*) override {
-        if(e&&e->oldContainer==0x14&&e->newContainer&&e->itemCount>0) {
-            std::scoped_lock guard(lock);
-            auto* item=RE::TESForm::LookupByID<RE::TESBoundObject>(e->baseObj);
-            if(ready&&members.contains(e->newContainer)&&item&&(item->As<RE::TESObjectWEAP>()||item->As<RE::TESObjectARMO>())) {
-                const auto recipient=e->newContainer,base=e->baseObj;
-                const auto uid=e->uniqueID;const auto stamp=epoch;
-                ++pendingGiftLocks[recipient];
-                if(auto* tasks=SKSE::GetTaskInterface()) tasks->AddTask([recipient,base,uid,stamp]{
-                    std::scoped_lock guard(lock);
-                    if(stamp!=epoch||!ready) return;
-                    try {
-                        LockPlayerGift(recipient,base,uid);
-                        auto it=pendingGiftLocks.find(recipient);
-                        if(it!=pendingGiftLocks.end()&&!--it->second) pendingGiftLocks.erase(it);
-                    } catch(const std::exception& error) {
-                        // Fail closed: don't sell this actor's inventory after an incomplete lock.
-                        logger::error("Gift auto-lock failed actor={:08X}: {}",recipient,error.what());
-                        RE::DebugNotification("交付装备自动锁定未完成，该同伴自动出售已暂停");
-                    }
-                });
-            }
-        }
-        if(e&&e->oldContainer==0x14&&e->newContainer==0)
-            if(auto ref=e->reference.get()) {
-                std::scoped_lock guard(lock);
-                if(droppedReferences.size()<4096) droppedReferences.insert(ref->GetFormID());
-            }
-        return RE::BSEventNotifyControl::kContinue;
-    }
+
 };
 void RegisterActivityEvents() {
     static ActivityEvents sink;
     if(auto* events=RE::ScriptEventSourceHolder::GetSingleton()) {
-        events->AddEventSink<RE::TESContainerChangedEvent>(&sink);
         events->AddEventSink<RE::TESCombatEvent>(&sink);
         events->AddEventSink<RE::TESEquipEvent>(&sink);
     }

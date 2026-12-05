@@ -32,6 +32,10 @@ int main() {
     CHECK(!ForeignPackagesBlockRecruitment(true, false));
     CHECK(ForeignPackagesBlockRecruitment(false, true));
     CHECK(!ForeignPackagesBlockRecruitment(false, false));
+    CHECK(ValidSetting("followerDurability",true));
+    CHECK(ValidSetting("followerDurability",false));
+    CHECK(!ValidSetting("followerDurability",1));
+    CHECK(!ValidSetting("followerDurability","true"));
     json prefs={{"opacity",82},{"font",15},{"distance",1},{"sandbox",true},{"notifications",true}};
     ValidateSettings(prefs);
     CHECK(!ValidSetting("font",15.5));CHECK(!ValidSetting("opacity",97));CHECK(!ValidSetting("sandbox",1));CHECK(!ValidSetting("unknown",true));

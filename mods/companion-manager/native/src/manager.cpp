@@ -9,6 +9,7 @@
 #include "wardrobe_identity.h"
 #include "combat_rules.h"
 #include "helmet_rules.h"
+#include "../../../../shared/companion-equipment.h"
 #include <deque>
 #include <random>
 #include <limits>
@@ -479,9 +480,20 @@ RE::Actor* DialogueSpeaker()
     auto speaker=manager?manager->speaker.get():RE::NiPointer<RE::TESObjectREFR>{};
     return speaker?speaker->As<RE::Actor>():nullptr;
 }
+void PublishEquipmentState() {
+    companion_equipment::State state;
+    state.enabled = ready && settings.value("followerDurability", true);
+    if (ready) for (const auto& [id, row] : members) {
+        if (state.count >= state.members.size()) break;
+        state.members[state.count++] = {id, row.value("active", false) ? 1U : 0U};
+    }
+    if (auto* messaging = SKSE::GetMessagingInterface())
+        messaging->Dispatch(companion_equipment::MessageType, &state, sizeof(state), "EquipmentWorkshop");
+}
 void Tick()
 {
     std::scoped_lock guard(lock);
+    PublishEquipmentState();
     if (!ready || commandPending)
         return;
     auto *ui = RE::UI::GetSingleton();
@@ -623,7 +635,7 @@ std::string SessionToken()
 json ManagerSettings()
 {
     std::scoped_lock guard(lock);
-    auto result=settings;result["savedOutfitChance"]=settings.value("savedOutfitChance",70);return result;
+    auto result=settings;result["followerDurability"]=settings.value("followerDurability",true);result["savedOutfitChance"]=settings.value("savedOutfitChance",70);return result;
 }
 json ActivityOverview()
 {
@@ -686,6 +698,7 @@ void SetGameReady(bool value)
 {
     std::scoped_lock guard(lock);
     ready = value;
+    PublishEquipmentState();
     ResetActivities();
     staleCombatSince.clear();
     guardCooldown.clear();
@@ -911,7 +924,7 @@ void DescribeActor(RE::Actor *actor, json &row)
     // built for the companion an item panel is currently showing.
     if(!wardrobeFocus||wardrobeFocus==actor->GetFormID()) {
         row["wardrobe"] = WardrobeSnapshot(actor,r);
-        row["collect"] = ProtectedItems(actor,r);
+        // Legacy protection records remain in the co-save; the retired collection page has no payload.
         row["outfits"] = OutfitSnapshot(actor,r);
     }
     row["carried"] = Carried(actor);
@@ -1018,6 +1031,7 @@ void ExecuteCommand(const json &request, Completion complete)
             if (!rules::ValidSetting(key, value))
                 throw std::runtime_error("设置项或数值无效");
             settings[key] = value;
+            PublishEquipmentState();
             if (key == "distance")
                 for (auto &[id, r] : members)
                     if (auto *a = Actor(id))
@@ -1059,7 +1073,7 @@ void ExecuteCommand(const json &request, Completion complete)
         // AI package: only the outfit commands apply, and they run against the player's own record.
         if (actor && actor == RE::PlayerCharacter::GetSingleton())
         {
-            if (op != "saveNamedOutfit" && op != "removeNamedOutfit" && op != "applyNamedOutfit")
+            if (op != "saveNamedOutfit" && op != "removeNamedOutfit" && op != "applyNamedOutfit" && op != "favorite")
                 throw std::runtime_error("该操作只适用于同伴");
             if (!ActivityCommand(op, actor, playerOutfits, request))
                 throw std::runtime_error("玩家穿搭操作未能执行");

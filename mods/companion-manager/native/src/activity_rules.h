@@ -6,9 +6,9 @@
 namespace companion::activity {
 using json = nlohmann::json;
 inline json Defaults() {
-    return {{"loot",true},{"corpses",true},{"ground",true},{"containers",false},
+    return {{"loot",false},{"corpses",true},{"ground",true},{"containers",false},
             {"radius",40},{"minValue",20},{"minRatio",5},{"categories",255},
-            {"sell",true},{"outfits",true},{"outfitHours",12},{"requests",true},
+            {"sell",false},{"outfits",true},{"outfitHours",12},{"requests",true},
             {"helmet",false}};
 }
 // A save written before a key existed would fail the exact-shape check below and take the whole

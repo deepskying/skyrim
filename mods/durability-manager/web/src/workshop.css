@@ -54,3 +54,6 @@ body { min-width: 0; }
 .action-card.enhance button{border-color:#7f6bb0;background:linear-gradient(180deg,#463a6e,#2a2145);color:#efe6ff}
 .action-card.enhance button:disabled{border-color:#43545a;background:#26363b;color:#7d9298}
 @media(max-width:1100px){.action-cards{grid-template-columns:1fr}}
+.maintenance-actor{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);border-radius:8px}.maintenance-actor label{font-weight:600}.maintenance-actor select{min-width:150px;color:inherit;background:#202634;border:1px solid #586070;border-radius:5px;padding:8px}.maintenance-actor span{font-size:.85em;opacity:.8;flex:1}
+
+.maintenance-actor button{padding:8px 16px;border:1px solid rgba(153,218,206,.25);border-radius:5px;color:inherit;background:rgba(153,218,206,.08);cursor:pointer}.maintenance-actor button:hover{background:rgba(153,218,206,.16)}

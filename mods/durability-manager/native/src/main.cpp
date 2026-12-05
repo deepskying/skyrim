@@ -1,3 +1,5 @@
+#include "../../../../shared/companion-equipment.h"
+#include "equipment_identity.h"
 #include "recycling_keys.h"
 #include "recycling_rules.h"
 #include "../../../../shared/panel-power/panel_power.h"
@@ -139,21 +141,30 @@ namespace
     // A base FormID identifies an item definition, not a specific copy.  The
     // ExtraUniqueID is persisted with the item by Skyrim and keeps two steel
     // swords from ever sharing enhancement or durability state.
-    struct ItemKey
-    {
-        RE::FormID baseFormID = 0;
-        std::uint16_t uniqueID = 0;
-
-        [[nodiscard]] bool operator==(const ItemKey&) const = default;
-    };
-
-    struct ItemKeyHash
-    {
-        [[nodiscard]] std::size_t operator()(const ItemKey& a_key) const noexcept
-        {
-            return (static_cast<std::size_t>(a_key.baseFormID) << 16U) ^ a_key.uniqueID;
-        }
-    };
+    using equipment_identity::ItemKey;
+    using equipment_identity::ItemKeyHash;
+    using equipment_identity::ItemID;
+    companion_equipment::State g_companionEquipment;
+    RE::FormID g_maintenanceActor = 0x14;
+    bool IsPartyEquipmentActor(RE::Actor* actor) {
+        return actor && !actor->IsDead() && !actor->IsDisabled() && actor->Is3DLoaded() &&
+            actor->IsPlayerTeammate() && companion_equipment::Contains(g_companionEquipment, actor->GetFormID(), true);
+    }
+    bool WearsDurability(RE::Actor* actor) {
+        return actor && (actor == RE::PlayerCharacter::GetSingleton() || (g_companionEquipment.enabled && IsPartyEquipmentActor(actor)));
+    }
+    std::vector<RE::Actor*> EquipmentOwners() {
+        std::vector<RE::Actor*> actors;
+        if (auto* player = RE::PlayerCharacter::GetSingleton()) actors.push_back(player);
+        for (std::uint32_t i = 0; i < g_companionEquipment.count; ++i)
+            if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(g_companionEquipment.members[i].id)) actors.push_back(actor);
+        return actors;
+    }
+    RE::Actor* MaintenanceActor(RE::FormID id) {
+        auto* actor = RE::TESForm::LookupByID<RE::Actor>(id);
+        return actor && (actor == RE::PlayerCharacter::GetSingleton() || IsPartyEquipmentActor(actor)) ? actor : nullptr;
+    }
+    void RefreshFollowerRuntime();
 
     enum class EnhancementCardType : std::uint8_t { Performance, Weight, Speed, Durability, Wear, Charge, Enchantment };
     enum class EnhancementTier : std::uint8_t { Weak, Standard, Strong, Extreme };
@@ -208,11 +219,11 @@ namespace
 
     constexpr std::uint32_t kSerializationID = 0x4455524DU;  // "DURM"
     constexpr std::uint32_t kDurabilityRecordType = 0x44555241U;  // "DURA"
-    constexpr std::uint32_t kDurabilityRecordVersion = 3;
+    constexpr std::uint32_t kDurabilityRecordVersion = equipment_identity::RecordVersion;
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.5.8";
+    constexpr std::string_view kPluginVersion = "2.6.1";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
@@ -571,14 +582,14 @@ namespace
         if (!a_entry || !a_entry->extraLists) return nullptr;
         for (auto* extraList : *a_entry->extraLists) {
             const auto* uniqueID = extraList ? extraList->GetByType<RE::ExtraUniqueID>() : nullptr;
-            if (uniqueID && uniqueID->uniqueID == a_key.uniqueID) return extraList;
+            if (uniqueID && uniqueID->uniqueID == a_key.uniqueID && (!a_key.originFormID || uniqueID->baseID == a_key.originFormID)) return extraList;
         }
         return nullptr;
     }
 
-    [[nodiscard]] bool IsUniqueIDInPlayerInventory(const RE::FormID a_baseFormID, const std::uint16_t a_uniqueID)
+    [[nodiscard]] bool IsUniqueIDInPlayerInventory(const RE::FormID a_baseFormID, const std::uint16_t a_uniqueID, RE::Actor* owner = nullptr)
     {
-        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* player = owner ? owner : RE::PlayerCharacter::GetSingleton();
         if (!player) return false;
         for (const auto& [item, entry] : player->GetInventory()) {
             if (!item || item->GetFormID() != a_baseFormID || !entry.second || !entry.second->extraLists) continue;
@@ -604,8 +615,8 @@ namespace
             do {
                 generatedID = g_nextGeneratedUniqueID++;
                 if (g_nextGeneratedUniqueID == 0) g_nextGeneratedUniqueID = 0x8000U;
-                if (!g_durability.contains(ItemKey{ a_item->GetFormID(), generatedID }) &&
-                    !IsUniqueIDInPlayerInventory(a_item->GetFormID(), generatedID)) {
+                if (std::none_of(g_durability.begin(),g_durability.end(),[&](const auto& record){return record.first.baseFormID==a_item->GetFormID() && record.first.uniqueID==generatedID;}) &&
+                    [&] { for(auto* owner:EquipmentOwners()) if(IsUniqueIDInPlayerInventory(a_item->GetFormID(),generatedID,owner)) return false; return true; }()) {
                     foundAvailableID = true;
                     break;
                 }
@@ -618,14 +629,31 @@ namespace
     {
         if (!a_extraList || !a_item) return std::nullopt;
         if (const auto* existing = a_extraList->GetByType<RE::ExtraUniqueID>()) {
-            return ItemKey{ a_item->GetFormID(), existing->uniqueID };
+            const ItemKey key{ a_item->GetFormID(), existing->uniqueID, existing->baseID };
+            // v1-v3 records only tracked the player's unique number. Claim the old record once,
+            // without allowing a different companion's identically numbered copy to share it.
+            const ItemKey legacy{key.baseFormID,key.uniqueID};
+            if (key.originFormID) {
+                std::scoped_lock guard(g_durabilityLock);
+                if (auto old = g_durability.find(legacy); old != g_durability.end()) {
+                    auto* player = RE::PlayerCharacter::GetSingleton();
+                    const auto inventory = player ? player->GetInventory() : RE::TESObjectREFR::InventoryItemMap{};
+                    const auto found = inventory.find(const_cast<RE::TESBoundObject*>(a_item));
+                    auto* other = found != inventory.end() ? FindExtraListByKey(found->second.second.get(),legacy) : nullptr;
+                    if (!other || other == a_extraList) {
+                        const auto stored=old->second; g_durability.erase(old); g_durability.try_emplace(key,stored);
+                        g_pendingBreaks.erase(legacy); g_lowDurabilityWarnings.erase(legacy);
+                    }
+                }
+            }
+            return key;
         }
         const auto generatedID = AllocateUniqueID(a_item);
         if (!generatedID) return std::nullopt;
 
         a_extraList->Add(new RE::ExtraUniqueID(a_item->GetFormID(), *generatedID));
         logger::debug("Assigned durability instance {:08X}:{:04X}.", a_item->GetFormID(), *generatedID);
-        return ItemKey{ a_item->GetFormID(), *generatedID };
+        return ItemKey{ a_item->GetFormID(), *generatedID, a_item->GetFormID() };
     }
 
     [[nodiscard]] std::optional<ItemKey> EnsureItemKey(RE::InventoryEntryData* a_entry, const RE::TESBoundObject* a_item)
@@ -647,9 +675,9 @@ namespace
         return {};
     }
 
-    [[nodiscard]] RE::InventoryEntryData* FindEquippedWeaponEntry(const RE::TESObjectWEAP* a_weapon)
+    [[nodiscard]] RE::InventoryEntryData* FindEquippedWeaponEntry(const RE::TESObjectWEAP* a_weapon, RE::Actor* owner = nullptr)
     {
-        const auto* player = RE::PlayerCharacter::GetSingleton();
+        const auto* player = owner ? owner : RE::PlayerCharacter::GetSingleton();
         if (!player || !a_weapon) return nullptr;
         for (const bool leftHand : { false, true }) {
             auto* entry = player->GetEquippedEntryData(leftHand);
@@ -996,18 +1024,7 @@ namespace
 
     [[nodiscard]] std::optional<ItemKey> ParseItemKey(std::string_view a_value)
     {
-        const auto separator = a_value.find(':');
-        if (separator == std::string_view::npos || separator == 0 || separator + 1 >= a_value.size()) return std::nullopt;
-        std::uint64_t baseFormID = 0;
-        std::uint64_t uniqueID = 0;
-        const auto baseResult = std::from_chars(a_value.data(), a_value.data() + separator, baseFormID);
-        const auto uniqueResult = std::from_chars(a_value.data() + separator + 1, a_value.data() + a_value.size(), uniqueID);
-        if (baseResult.ec != std::errc{} || baseResult.ptr != a_value.data() + separator ||
-            uniqueResult.ec != std::errc{} || uniqueResult.ptr != a_value.data() + a_value.size() ||
-            baseFormID > (std::numeric_limits<RE::FormID>::max)() || uniqueID > (std::numeric_limits<std::uint16_t>::max)()) {
-            return std::nullopt;
-        }
-        return ItemKey{ static_cast<RE::FormID>(baseFormID), static_cast<std::uint16_t>(uniqueID) };
+        return equipment_identity::Parse(a_value);
     }
 
     void PlayWorkshopSound(const std::string& a_editorID)
@@ -1032,9 +1049,13 @@ namespace
         ~WorkshopFeedback() { PlayWorkshopSound(resultSound); }
     };
 
-    void RepairEquipment(const std::string_view a_equipmentID)
+    void RepairEquipment(const std::string_view a_equipmentID, RE::FormID actorID, std::uint64_t epoch)
     {
         WorkshopFeedback feedback;
+        auto* owner = MaintenanceActor(actorID);
+        if (!g_panelVisible || epoch != g_stateEpoch || actorID != g_maintenanceActor || !owner) {
+            SendState("修复已取消：角色、队伍或存档已变化，请重新选择。"); return;
+        }
         if (!GetForgeContext().active) {
             SendState("修复失败：请靠近锻造熔炉、冶炼熔炉、砂轮或护甲工作台。");
             return;
@@ -1051,10 +1072,10 @@ namespace
             SendState("修复失败：找不到该装备。");
             return;
         }
-        const auto inventory = player->GetInventory();
+        const auto inventory = owner->GetInventory();
         const auto found = inventory.find(item);
         auto* entry = found != inventory.end() && found->second.second ? found->second.second.get() : nullptr;
-        if (!entry || !FindExtraListByKey(entry, *key)) {
+        if (!entry || found->second.first<=0 || !FindExtraListByKey(entry, *key)) {
             SendState("修复失败：该装备实例已不在背包中。");
             return;
         }
@@ -1088,7 +1109,7 @@ namespace
         }
         logger::info("Repaired item {:08X}:{:04X} to full durability using {} material types.", key->baseFormID, key->uniqueID, materials.size());
         feedback.resultSound = item->As<RE::TESObjectWEAP>() ? g_settings.soundRepairWeapon : g_settings.soundRepairArmor;
-        SendState(DisplayName(item) + "已修复至满耐久。");
+        SendState(std::string(owner->GetName()) + "的" + DisplayName(item) + "已修复至满耐久。");
     }
 
     struct ResolvedEquipmentInstance
@@ -1809,7 +1830,7 @@ namespace
             for (auto* extraList : *entry.second->extraLists) {
                 const auto* uniqueID = extraList ? extraList->GetByType<RE::ExtraUniqueID>() : nullptr;
                 if (!uniqueID) continue;
-                const auto found = reductions.find(ItemKey{ item->GetFormID(), uniqueID->uniqueID });
+                const auto found = reductions.find(ItemKey{ item->GetFormID(), uniqueID->uniqueID, uniqueID->baseID });
                 if (found == reductions.end()) continue;
                 const auto count = static_cast<float>((std::max)(1, extraList->GetCount()));
                 const auto reduction = (std::min)(itemWeight - 0.1F, (std::max)(0.0F, found->second)) * count;
@@ -2228,7 +2249,7 @@ namespace
             }
             auto item = json{
                 { "id", card.id },
-                { "equipmentId", selected ? std::to_string(selected->baseFormID) + ":" + std::to_string(selected->uniqueID) : "" },
+                { "equipmentId", selected ? ItemID(*selected) : "" },
                 { "type", CardTypeID(card.type) },
                 { "tier", CardTierName(card.tier) },
                 { "title", CardTitle(card.type) },
@@ -2747,7 +2768,7 @@ namespace
         SendState(itemName + "强化失败，装备已分解。" + (salvage.empty() ? "" : SalvageDescription(salvage)));
     }
 
-    void ResolveZeroDurability(const ItemKey a_key, const std::uint64_t a_epoch)
+    void ResolveZeroDurability(const ItemKey a_key, const std::uint64_t a_epoch, const bool a_notifyFollower)
     {
         {
             std::scoped_lock lock(g_durabilityLock);
@@ -2762,7 +2783,14 @@ namespace
             std::scoped_lock lock(g_durabilityLock);
             g_pendingBreaks.erase(a_key);
         };
-        auto* player = RE::PlayerCharacter::GetSingleton();
+        RE::Actor* player = nullptr;
+        auto* candidateItem = RE::TESForm::LookupByID<RE::TESBoundObject>(a_key.baseFormID);
+        for (auto* owner : EquipmentOwners()) {
+            if(!a_key.originFormID && owner!=RE::PlayerCharacter::GetSingleton()) continue;
+            const auto inventory = owner->GetInventory();
+            const auto found = inventory.find(candidateItem);
+            if (found != inventory.end() && FindExtraListByKey(found->second.second.get(),a_key)) { player=owner;break; }
+        }
         auto* item = RE::TESForm::LookupByID<RE::TESBoundObject>(a_key.baseFormID);
         if (!player || !item) {
             finish();
@@ -2775,13 +2803,13 @@ namespace
         auto* extraList = FindExtraListByKey(entry, a_key);
         if (!entry || !extraList) {
             std::scoped_lock lock(g_durabilityLock);
-            g_durability.erase(a_key);
             g_lowDurabilityWarnings.erase(a_key);
             g_pendingBreaks.erase(a_key);
             return;
         }
 
-        const auto brokenItemName = InstanceDisplayName(item, extraList);
+        const auto brokenItemName = std::string(player->GetName()) + "的" + InstanceDisplayName(item, extraList);
+        const auto followerOwned = player != RE::PlayerCharacter::GetSingleton();
         const auto questItem = extraList->HasQuestObjectAlias();
         const auto uniqueItem = IsProtectedUniqueItem(item);
         const auto preserveEnchanted = IsInstanceEnchanted(item, extraList) && !g_settings.allowEnchantedItemsToBreak;
@@ -2790,17 +2818,27 @@ namespace
         if (preserve) {
             if (auto* equipManager = RE::ActorEquipManager::GetSingleton()) equipManager->UnequipObject(player, item, extraList);
             const auto reason = questItem || uniqueItem ? "受保护物品已损坏，需要在装备工坊修复。" : preserveEnchanted ? "附魔物品已损坏，需要在装备工坊修复。" : "未找到可用的锻造配方，物品已保留为损坏状态。";
-            ShowHUD("warning", DisplayName(item), reason, g_settings.weaponDisplaySeconds, 0.0F, GetDurability(a_key).maximum);
+            ShowHUD("warning", brokenItemName, reason, g_settings.weaponDisplaySeconds, 0.0F, GetDurability(a_key).maximum);
+            if (followerOwned && a_notifyFollower) {
+                const auto notification = "「" + brokenItemName + "」耐久耗尽。" + reason;
+                RE::DebugNotification(notification.c_str());
+            }
             logger::info("Preserved broken item {:08X}:{:04X} (quest={}, unique={}, enchanted-protected={}, recipe-missing={}).", a_key.baseFormID, a_key.uniqueID, questItem, uniqueItem, preserveEnchanted, materials.empty());
         } else {
             player->RemoveItem(item, 1, RE::ITEM_REMOVE_REASON::kRemove, extraList, nullptr);
-            if (IsUniqueIDInPlayerInventory(a_key.baseFormID, a_key.uniqueID)) {
+            const auto remaining = player->GetInventory();
+            const auto remainingItem = remaining.find(item);
+            if (remainingItem != remaining.end() && FindExtraListByKey(remainingItem->second.second.get(),a_key)) {
                 const auto refreshedInventory = player->GetInventory();
                 const auto refreshed = refreshedInventory.find(item);
                 auto* refreshedEntry = refreshed != refreshedInventory.end() && refreshed->second.second ? refreshed->second.second.get() : nullptr;
                 auto* refreshedExtraList = FindExtraListByKey(refreshedEntry, a_key);
                 if (auto* equipManager = RE::ActorEquipManager::GetSingleton(); equipManager && refreshedExtraList) equipManager->UnequipObject(player, item, refreshedExtraList);
-                ShowHUD("warning", DisplayName(item), "物品移除失败，已保留为损坏状态。", g_settings.weaponDisplaySeconds, 0.0F, GetDurability(a_key).maximum);
+                ShowHUD("warning", brokenItemName, "物品移除失败，已保留为损坏状态。", g_settings.weaponDisplaySeconds, 0.0F, GetDurability(a_key).maximum);
+                if (followerOwned && a_notifyFollower) {
+                    const auto notification = "「" + brokenItemName + "」耐久耗尽，已损坏并保留，请在装备工坊修复。";
+                    RE::DebugNotification(notification.c_str());
+                }
                 logger::error("Could not remove destroyed item {:08X}:{:04X}; preserved it as broken.", a_key.baseFormID, a_key.uniqueID);
             } else {
                 for (const auto& [material, count] : materials) player->AddObjectToContainer(material, nullptr, count, nullptr);
@@ -2813,7 +2851,7 @@ namespace
                 const auto salvageMessage = SalvageDescription(materials);
                 const auto brokenMessage = "「" + brokenItemName + "」耐久耗尽，已损坏并分解。";
                 ShowHUD("warning", brokenMessage, salvageMessage, (std::max)(5.0F, g_settings.weaponDisplaySeconds));
-                if (item->As<RE::TESObjectWEAP>()) {
+                if (followerOwned ? a_notifyFollower : item->As<RE::TESObjectWEAP>() != nullptr) {
                     const auto notification = brokenMessage + salvageMessage;
                     RE::DebugNotification(notification.c_str());
                 }
@@ -2825,7 +2863,7 @@ namespace
         if (g_panelVisible) SendState();
     }
 
-    void QueueZeroDurabilityResolution(const ItemKey& a_key)
+    void QueueZeroDurabilityResolution(const ItemKey& a_key, const bool a_notifyFollower = false)
     {
         std::uint64_t epoch = 0;
         {
@@ -2833,8 +2871,8 @@ namespace
             if (!g_pendingBreaks.insert(a_key).second) return;
             epoch = g_stateEpoch;
         }
-        if (const auto* tasks = SKSE::GetTaskInterface()) tasks->AddTask([a_key, epoch] { ResolveZeroDurability(a_key, epoch); });
-        else ResolveZeroDurability(a_key, epoch);
+        if (const auto* tasks = SKSE::GetTaskInterface()) tasks->AddTask([a_key, epoch, a_notifyFollower] { ResolveZeroDurability(a_key, epoch, a_notifyFollower); });
+        else ResolveZeroDurability(a_key, epoch, a_notifyFollower);
     }
 
     void QueueStoredZeroDurabilityResolutions()
@@ -2914,7 +2952,7 @@ namespace
             durability.current,
             durability.maximum);
         UpdateLowDurabilityWarning(a_item, a_key, durability);
-        if (durability.current <= 0.0F) QueueZeroDurabilityResolution(a_key);
+        if (durability.current <= 0.0F) QueueZeroDurabilityResolution(a_key, true);
         if (g_panelVisible) SendState();
     }
 
@@ -2953,10 +2991,10 @@ namespace
         return slots != 0 ? 0.75F : 0.0F;
     }
 
-    [[nodiscard]] std::vector<WornArmorInstance> CollectWornArmorInstances()
+    [[nodiscard]] std::vector<WornArmorInstance> CollectWornArmorInstances(RE::Actor* owner = nullptr)
     {
         std::vector<WornArmorInstance> result;
-        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* player = owner ? owner : RE::PlayerCharacter::GetSingleton();
         if (!player) return result;
         const auto inventory = player->GetInventory();
         for (const auto& [item, entry] : inventory) {
@@ -2978,6 +3016,8 @@ namespace
 
     wear_rules::Travel g_movementTravel;
     wear_rules::ImpactThrottle g_impactThrottle;
+    std::unordered_map<RE::FormID,wear_rules::Travel> g_followerTravel;
+    std::unordered_map<RE::FormID,wear_rules::ImpactThrottle> g_followerImpacts;
     bool g_environmentWearReady = false;
 
     // Snapshot on the game thread: never retain engine inventory pointers between ticks.
@@ -3028,7 +3068,7 @@ namespace
             const auto durability = GetDurability(*key);
             if (!durability_hud::ShouldDisplay(extra->GetWorn(), weapon, durability.current, durability.maximum, g_settings.lowDurabilityThreshold)) return;
             const bool low = durability.current * 100.0F / durability.maximum < g_settings.lowDurabilityThreshold;
-            items.push_back({ {"id", std::to_string(key->baseFormID) + ":" + std::to_string(key->uniqueID)},
+            items.push_back({ {"id", ItemID(*key)},
                 {"kind", low ? "warning" : "weapon"}, {"title", DisplayName(item)}, {"detail", slot},
                 {"current", durability.current}, {"maximum", durability.maximum} });
         };
@@ -3101,7 +3141,7 @@ namespace
                 if (stop.stop_requested()) break;
                 if (auto* tasks = SKSE::GetTaskInterface(); tasks && !pending.exchange(true)) {
                     tasks->AddTask([] {
-                        try { RefreshEquippedHUD(); }
+                        try { RefreshFollowerRuntime(); RefreshEquippedHUD(); }
                         catch (const std::exception& error) { logger::warn("Equipped HUD refresh failed: {}", error.what()); }
                         pending = false;
                     });
@@ -3117,20 +3157,22 @@ namespace
     void ResetEnvironmentWear() {
         g_movementTravel.Reset();
         g_impactThrottle.Reset();
+        g_followerTravel.clear(); g_followerImpacts.clear();
     }
 
-    void ApplyMovementWear() {
-        auto* player = RE::PlayerCharacter::GetSingleton();
+    void ApplyMovementWear(RE::Actor* owner = nullptr) {
+        auto* player = owner ? owner : RE::PlayerCharacter::GetSingleton();
+        auto& travel = owner ? g_followerTravel[player->GetFormID()] : g_movementTravel;
         auto* cell = player ? player->GetParentCell() : nullptr;
         auto* ui = RE::UI::GetSingleton();
-        const bool walking = g_environmentWearReady && player && cell && !player->IsDead() && ui && !ui->GameIsPaused() &&
+        const bool walking = g_environmentWearReady && WearsDurability(player) && player && cell && !player->IsDead() && ui && !ui->GameIsPaused() &&
             !player->IsOnMount() && !player->AsActorState()->IsSwimming() && !player->IsInMidair() && !player->AsActorState()->IsFlying() && !player->AsActorState()->IsSitting();
-        if (!walking) { g_movementTravel.Reset(); return; }
+        if (!walking) { travel.Reset(); return; }
         const auto position = player->GetPosition();
-        const auto units = g_movementTravel.Sample({position.x,position.y,position.z},cell->GetFormID(),WearClockSeconds(),true);
+        const auto units = travel.Sample({position.x,position.y,position.z},cell->GetFormID(),WearClockSeconds(),true);
         if (units <= 0) return;
         using Slot = RE::BIPED_MODEL::BipedObjectSlot;
-        for (const auto& worn : CollectWornArmorInstances()) {
+        for (const auto& worn : CollectWornArmorInstances(player)) {
             if (!worn.armor || worn.armor->IsShield()) continue;
             const auto slots = std::to_underlying(worn.armor->GetSlotMask());
             const bool boots = (slots & (std::to_underlying(Slot::kFeet)|std::to_underlying(Slot::kCalves))) != 0;
@@ -3143,8 +3185,10 @@ namespace
 
     void ApplyIncomingArmorWear(const RE::TESHitEvent& a_event)
     {
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!g_environmentWearReady || !player || player->IsDead() || a_event.target.get() != player || a_event.cause.get() == player) return;
+        RE::Actor* player = nullptr;
+        const auto target=a_event.target.get();
+        player = target ? target->As<RE::Actor>() : nullptr;
+        if (!g_environmentWearReady || !WearsDurability(player) || player->IsDead() || a_event.cause.get() == player) return;
 
         const auto* source = a_event.source != 0 ? RE::TESForm::LookupByID(a_event.source) : nullptr;
         const auto* sourceWeapon = source ? source->As<RE::TESObjectWEAP>() : nullptr;
@@ -3168,10 +3212,10 @@ namespace
         if (environmentalMultiplier<=0) return;
         if (impact!=wear_rules::Impact::physical) {
             const auto key = (static_cast<std::uint64_t>(cause ? cause->GetFormID() : 0)<<32U)|a_event.source;
-            if (!g_impactThrottle.Accept(key,WearClockSeconds(),g_settings.continuousHitIntervalSeconds)) return;
+            if (!(player==RE::PlayerCharacter::GetSingleton()?g_impactThrottle:g_followerImpacts[player->GetFormID()]).Accept(key,WearClockSeconds(),g_settings.continuousHitIntervalSeconds)) return;
         }
 
-        auto wornArmor = CollectWornArmorInstances();
+        auto wornArmor = CollectWornArmorInstances(player);
         if (wornArmor.empty()) return;
         WornArmorInstance* selected = nullptr;
         const auto blocked = !magic && a_event.flags.any(RE::TESHitEvent::Flag::kHitBlocked);
@@ -3206,6 +3250,15 @@ namespace
             blocked ? "Blocked physical hit" : "Incoming physical hit");
     }
 
+    void QueueEquipmentSnapshot() {
+        static bool pending=false;
+        if(!g_panelVisible||pending) return;
+        if(auto* tasks=SKSE::GetTaskInterface()) {
+            pending=true;
+            tasks->AddTask([epoch=g_stateEpoch]{pending=false;if(g_panelVisible&&epoch==g_stateEpoch) SendState();});
+        }
+    }
+
     class EquipmentEventSink final : public RE::BSTEventSink<RE::TESEquipEvent>, public RE::BSTEventSink<RE::BSAnimationGraphEvent>, public RE::BSTEventSink<RE::TESHitEvent>, public RE::BSTEventSink<RE::TESPlayerBowShotEvent>, public RE::BSTEventSink<RE::TESContainerChangedEvent>, public RE::BSTEventSink<SKSE::ActionEvent>, public RE::BSTEventSink<RE::BGSFootstepEvent>
     {
     public:
@@ -3231,6 +3284,7 @@ namespace
         RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
+            if(a_event && a_event->actor && (a_event->actor.get()==player || companion_equipment::Contains(g_companionEquipment,a_event->actor->GetFormID()))) QueueEquipmentSnapshot();
             if (!a_event || !player || a_event->actor.get() != player) return RE::BSEventNotifyControl::kContinue;
             if (RE::TESForm::LookupByID<RE::TESObjectARMO>(a_event->baseObject)) g_movementTravel.Reset();
             QueuePlayerRuntimeEffectsSync();
@@ -3256,8 +3310,9 @@ namespace
             std::optional<ItemKey> key;
             RE::ExtraDataList* extraList = nullptr;
             if (a_event->uniqueID != 0) {
-                key = ItemKey{ a_event->baseObject, a_event->uniqueID };
-                if (const auto instance = ResolveEquipmentInstance(*key)) extraList = instance->extraList;
+                const ItemKey reported{ a_event->baseObject, a_event->uniqueID };
+                if (const auto instance = ResolveEquipmentInstance(reported)) extraList = instance->extraList;
+                key=EnsureItemKeyForExtraList(extraList,armor);
             }
             if (!extraList) {
                 const auto inventory = player->GetInventory();
@@ -3279,6 +3334,7 @@ namespace
             const auto* player = RE::PlayerCharacter::GetSingleton();
             if (!a_event || !player) return RE::BSEventNotifyControl::kContinue;
             const auto playerID = player->GetFormID();
+            if(a_event->oldContainer==playerID||a_event->newContainer==playerID||companion_equipment::Contains(g_companionEquipment,a_event->oldContainer)||companion_equipment::Contains(g_companionEquipment,a_event->newContainer)) QueueEquipmentSnapshot();
             if (a_event->oldContainer == playerID || a_event->newContainer == playerID) QueuePlayerRuntimeEffectsSync();
             return RE::BSEventNotifyControl::kContinue;
         }
@@ -3322,12 +3378,14 @@ namespace
         {
             const auto* player = RE::PlayerCharacter::GetSingleton();
             if (!a_event || !player) return RE::BSEventNotifyControl::kContinue;
-            if (a_event->target.get() == player) ApplyIncomingArmorWear(*a_event);
-            if (a_event->cause.get() != player || a_event->source == 0 || a_event->flags.any(RE::TESHitEvent::Flag::kBashAttack)) return RE::BSEventNotifyControl::kContinue;
+            ApplyIncomingArmorWear(*a_event);
+            const auto cause=a_event->cause.get();
+            auto* attacker=cause ? cause->As<RE::Actor>() : nullptr;
+            if (!g_environmentWearReady || !WearsDurability(attacker) || a_event->source == 0 || a_event->flags.any(RE::TESHitEvent::Flag::kBashAttack)) return RE::BSEventNotifyControl::kContinue;
             const auto* weapon = RE::TESForm::LookupByID<RE::TESObjectWEAP>(a_event->source);
             const auto baseWear = BaseWeaponWear(weapon);
             if (!weapon || !weapon->IsMelee() || weapon->IsHandToHandMelee() || !baseWear) return RE::BSEventNotifyControl::kContinue;
-            auto* entry = FindEquippedWeaponEntry(weapon);
+            auto* entry = FindEquippedWeaponEntry(weapon,attacker);
             if (!entry) return RE::BSEventNotifyControl::kContinue;
             const auto multiplier = a_event->flags.any(RE::TESHitEvent::Flag::kPowerAttack) ? g_settings.powerAttackWearMultiplier : 1.0F;
             ApplyWeaponWear(entry, weapon, *baseWear, multiplier, a_event->flags.any(RE::TESHitEvent::Flag::kPowerAttack) ? "Melee power hit" : "Melee hit");
@@ -3337,7 +3395,33 @@ namespace
         RE::BSEventNotifyControl ProcessEvent(const RE::BSAnimationGraphEvent* a_event, RE::BSTEventSource<RE::BSAnimationGraphEvent>*) override
         {
             const auto* player = RE::PlayerCharacter::GetSingleton();
-            if (!a_event || !player || a_event->holder != player || Normalize(a_event->tag.c_str()) != "WEAPONDRAW") return RE::BSEventNotifyControl::kContinue;
+            if (!a_event || !player || !a_event->holder) return RE::BSEventNotifyControl::kContinue;
+            if(a_event->holder!=player) {
+                const auto tag=Normalize(a_event->tag.c_str());
+                if(tag=="ARROWRELEASE"||tag=="MLH_SPELLFIRE_EVENT"||tag=="MRH_SPELLFIRE_EVENT") {
+                    const auto id=a_event->holder->GetFormID();
+                    const auto epoch=g_stateEpoch;
+                    if(auto* tasks=SKSE::GetTaskInterface()) tasks->AddTask([id,tag,epoch]{
+                        if(epoch!=g_stateEpoch||!g_environmentWearReady) return;
+                        auto* actor=RE::TESForm::LookupByID<RE::Actor>(id);
+                        if(!WearsDurability(actor)) return;
+                        const bool left=tag=="MLH_SPELLFIRE_EVENT";
+                        auto* entry=actor->GetEquippedEntryData(left);
+                        const auto* weapon=entry&&entry->object ? entry->object->As<RE::TESObjectWEAP>() : nullptr;
+                        if(!weapon||weapon->IsBound()) return;
+                        const bool release=tag=="ARROWRELEASE";
+                        if(release && !weapon->IsBow() && !weapon->IsCrossbow()) return;
+                        if(!release && !weapon->IsStaff()) return;
+                        auto* extra=FindWornExtraListForHand(entry,left);
+                        const auto* charge=extra?extra->GetByType<RE::ExtraCharge>():nullptr;
+                        if(!release && charge && (!std::isfinite(charge->charge)||charge->charge<=0)) return;
+                        const auto key=EnsureItemKeyForExtraList(extra,weapon);
+                        if(key) ApplyEquipmentWear(weapon,*key,release?(weapon->IsCrossbow()?g_settings.crossbowShotWear:g_settings.bowShotWear):g_settings.staffCastWear,1.0F,"Follower release");
+                    });
+                }
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            if(Normalize(a_event->tag.c_str())!="WEAPONDRAW") return RE::BSEventNotifyControl::kContinue;
             QueuePlayerRuntimeEffectsSync();
             return RE::BSEventNotifyControl::kContinue;
         }
@@ -3357,6 +3441,35 @@ namespace
     private:
         bool registered_ = false;
     };
+
+    void RefreshFollowerRuntime() {
+        if(!g_environmentWearReady) return;
+        auto* ui=RE::UI::GetSingleton();
+        if(!ui || ui->GameIsPaused()) return;
+        auto* sink=EquipmentEventSink::GetSingleton();
+        for(auto* actor:EquipmentOwners()) {
+            if(actor==RE::PlayerCharacter::GetSingleton() || !actor->Is3DLoaded()) continue;
+            actor->RemoveAnimationGraphEventSink(sink);
+            if(!WearsDurability(actor)) continue;
+            actor->AddAnimationGraphEventSink(sink);
+            ApplyMovementWear(actor);
+            const auto inventory=actor->GetInventory();
+            for(const auto& [item,entry]:inventory) {
+                if(!item || entry.first<=0 || !entry.second || !entry.second->extraLists ||
+                   (!item->As<RE::TESObjectWEAP>()&&!item->As<RE::TESObjectARMO>())) continue;
+                for(auto* extra:*entry.second->extraLists) {
+                    if(!extra||!extra->GetWorn()) continue;
+                    const bool identified=extra->HasType<RE::ExtraUniqueID>();
+                    if(const auto key=EnsureItemKeyForExtraList(extra,item)) {
+                        if(!identified) {actor->AddChange(RE::TESObjectREFR::ChangeFlags::kInventory);if(auto* changes=actor->GetInventoryChanges()) changes->changed=true;}
+                        if(GetDurability(*key).current<=0) QueueZeroDurabilityResolution(*key);
+                    }
+                }
+            }
+        }
+        std::erase_if(g_followerTravel,[](const auto& entry){return !companion_equipment::Contains(g_companionEquipment,entry.first,true)||!g_companionEquipment.enabled;});
+        std::erase_if(g_followerImpacts,[](const auto& entry){return !companion_equipment::Contains(g_companionEquipment,entry.first,true)||!g_companionEquipment.enabled;});
+    }
 
     [[nodiscard]] json EnhancementPreview(RE::TESBoundObject* a_item, RE::ExtraDataList* a_extraList,
         const DurabilitySnapshot& a_before, const EnhancementCardState& a_card)
@@ -3471,7 +3584,7 @@ namespace
                                           a_durability.displayNameBaseline :
                                           InstanceDisplayName(a_item, a_extraList);
         auto equipmentItem = json{
-            { "id", std::to_string(a_key.baseFormID) + ":" + std::to_string(a_key.uniqueID) },
+            { "id", ItemID(a_key) },
             { "name", panelDisplayName },
             { "slot", EquipmentType(a_item) },
             { "category", EquipmentCategory(a_item) },
@@ -3516,10 +3629,10 @@ namespace
         return equipmentItem;
     }
 
-    [[nodiscard]] json CollectInventoryEquipment()
+    [[nodiscard]] json CollectInventoryEquipment(RE::Actor* owner = nullptr)
     {
         json equipment = json::array();
-        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* player = owner ? owner : RE::PlayerCharacter::GetSingleton();
         if (!player) return equipment;
         const auto inventory = player->GetInventory();
         for (const auto& [item, entry] : inventory) {
@@ -3529,7 +3642,9 @@ namespace
             if (entry.second->extraLists) for (auto* extraList : *entry.second->extraLists) {
                 if (!extraList) continue;
                 representedCount += (std::max)(1, extraList->GetCount());
+                const bool identified=extraList->HasType<RE::ExtraUniqueID>();
                 const auto key = EnsureItemKeyForExtraList(extraList, item);
+                if(key&&!identified) {player->AddChange(RE::TESObjectREFR::ChangeFlags::kInventory);if(auto* changes=player->GetInventoryChanges()) changes->changed=true;}
                 if (!key) continue;
                 SyncInstanceRuntimeEffects(*key, item, extraList);
                 const auto durability = GetDurability(*key);
@@ -3591,7 +3706,19 @@ namespace
             }
         }
         auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* owner = MaintenanceActor(g_maintenanceActor);
+        if(!owner) { g_maintenanceActor=0x14; owner=player; }
+        json actors=json::array();
+        if(player) actors.push_back({{"id",0x14},{"name","玩家"}});
+        for(std::uint32_t i=0;i<g_companionEquipment.count;++i)
+            if(auto* actor=MaintenanceActor(g_companionEquipment.members[i].id))
+                actors.push_back({{"id",actor->GetFormID()},{"name",actor->GetName()}});
         return {
+            { "equipmentActors", actors },
+            { "maintenanceActorId", g_maintenanceActor },
+            { "maintenanceEquipment", owner == player ? json(nullptr) : CollectInventoryEquipment(owner) },
+            { "equipmentEpoch", std::to_string(g_stateEpoch) },
+            { "followerDurability", g_companionEquipment.enabled != 0 },
             { "version", kPluginVersion },
 #ifdef UNIFIED_WORKSHOP
             { "unified", true },
@@ -3828,7 +3955,13 @@ namespace
             } else if (type == "playWorkshopClick") {
                 if (g_panelVisible) PlayWorkshopClick();
             } else if (type == "repair") {
-                RepairEquipment(request.value("id", ""));
+                const auto rawEpoch=request.value("equipmentEpoch",std::string{});
+                if(rawEpoch!=std::to_string(g_stateEpoch)) {SendState("修复已取消：存档已变化。");return;}
+                RepairEquipment(request.value("id", ""), request.value("actorId",0x14U),g_stateEpoch);
+            } else if (type == "selectMaintenanceActor") {
+                const auto id=request.value("actorId",0x14U);
+                if(MaintenanceActor(id)) g_maintenanceActor=id;
+                SendState();
             } else if (type == "selectEquipment") {
                 SelectEquipmentForForge(request.value("id", ""));
             } else if (type == "refreshEnhancements") {
@@ -3909,8 +4042,7 @@ namespace
             const auto performanceBridgeInitialized = static_cast<std::uint8_t>(durability.performanceBridgeInitialized);
             const auto chargeBridgeInitialized = static_cast<std::uint8_t>(durability.chargeBridgeInitialized);
             const auto displayNameBridgeInitialized = static_cast<std::uint8_t>(durability.displayNameBridgeInitialized);
-            if (!a_serialization->WriteRecordData(key.baseFormID) ||
-                !a_serialization->WriteRecordData(key.uniqueID) ||
+            if (!equipment_identity::WriteKey(a_serialization,key) ||
                 !a_serialization->WriteRecordData(durability.current) ||
                 !a_serialization->WriteRecordData(durability.maximum) ||
                 !a_serialization->WriteRecordData(durability.enhancementLevel) ||
@@ -3949,7 +4081,7 @@ namespace
             if (unified_workshop::LoadArrowRecord(a_serialization, type, version, length)) continue;
 #endif
             if (type != kDurabilityRecordType ||
-                (version != 1 && version != 2 && version != kDurabilityRecordVersion)) {
+                (version < 1 || version > kDurabilityRecordVersion)) {
                 std::vector<std::byte> ignored(length);
                 a_serialization->ReadRecordData(ignored.data(), length);
                 continue;
@@ -3958,11 +4090,12 @@ namespace
             std::uint32_t count = 0;
             if (a_serialization->ReadRecordData(count) != sizeof(count) || count > kMaxDurabilityRecords) break;
             for (std::uint32_t index = 0; index < count; ++index) {
-                RE::FormID savedBaseFormID = 0;
-                std::uint16_t uniqueID = 0;
+                const auto savedIdentity=equipment_identity::ReadKey(a_serialization,version);
+                const RE::FormID savedBaseFormID=savedIdentity?savedIdentity->baseFormID:0;
+                const RE::FormID savedOriginFormID=savedIdentity?savedIdentity->originFormID:0;
+                const std::uint16_t uniqueID=savedIdentity?savedIdentity->uniqueID:0;
                 DurabilitySnapshot durability{};
-                if (a_serialization->ReadRecordData(savedBaseFormID) != sizeof(savedBaseFormID) ||
-                    a_serialization->ReadRecordData(uniqueID) != sizeof(uniqueID) ||
+                if (!savedIdentity ||
                     a_serialization->ReadRecordData(durability.current) != sizeof(durability.current) ||
                     a_serialization->ReadRecordData(durability.maximum) != sizeof(durability.maximum) ||
                     a_serialization->ReadRecordData(durability.enhancementLevel) != sizeof(durability.enhancementLevel) ||
@@ -4038,7 +4171,9 @@ namespace
                     durability.displayNameBaseline.clear();
                     durability.displayNameApplied.clear();
                 }
-                restored[ItemKey{ resolvedBaseFormID, uniqueID }] = durability;
+                RE::FormID resolvedOriginFormID = 0;
+                if(savedOriginFormID && !a_serialization->ResolveFormID(savedOriginFormID,resolvedOriginFormID)) continue;
+                restored[ItemKey{ resolvedBaseFormID, uniqueID, resolvedOriginFormID }] = durability;
             }
         }
         std::size_t restoredCount = 0;
@@ -4086,8 +4221,20 @@ namespace
         unified_workshop::ArrowMessage(a_message);
 #endif
         g_panelPower.OnMessage(a_message);
+        if (a_message->type == SKSE::MessagingInterface::kPostLoad) {
+            SKSE::GetMessagingInterface()->RegisterListener("CompanionManager", [](SKSE::MessagingInterface::Message* message) {
+                if (!message || message->type != companion_equipment::MessageType || message->dataLen != sizeof(companion_equipment::State) || !message->data) return;
+                companion_equipment::State state;
+                std::memcpy(&state,message->data,sizeof(state));
+                if(companion_equipment::Valid(state) && state!=g_companionEquipment) {
+                    g_companionEquipment=state;
+                    if(g_panelVisible) SendState();
+                }
+            });
+        }
         if (a_message->type == SKSE::MessagingInterface::kPreLoadGame) {
             g_environmentWearReady = false;
+            g_companionEquipment={}; g_maintenanceActor=0x14;
             ResetEnvironmentWear();
             ResetViewForLoad();
             PreparePlayerRuntimeEffectsForStateChange();

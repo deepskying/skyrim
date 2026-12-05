@@ -42,6 +42,7 @@ export type GameFollower = Omit<Follower, "gear"> & {
   })[];
 };
 export type Settings = {
+  followerDurability?:boolean;
   savedOutfitChance?:number;
   opacity: number;
   font: number;
@@ -108,6 +109,7 @@ const stats = (v: unknown) =>
 function validSettings(v: unknown) {
   return (
     record(v) &&
+    (v.followerDurability===undefined||typeof v.followerDurability==="boolean")&&
     (v.savedOutfitChance===undefined||(Number.isInteger(v.savedOutfitChance)&&Number(v.savedOutfitChance)>=0&&Number(v.savedOutfitChance)<=100))&&
     [
       ["opacity", 55, 96],
@@ -580,6 +582,7 @@ function repairSnapshot(value: unknown, note: (text: string) => void): unknown {
           ? chance
           : (note("整套随机概率异常，已恢复默认值。"), 70);
     out.settings = {
+      followerDurability: typeof raw.followerDurability==="boolean" ? raw.followerDurability : undefined,
       savedOutfitChance,
       opacity: bounded("opacity", 55, 96, 82),
       font: bounded("font", 14, 18, 16),
