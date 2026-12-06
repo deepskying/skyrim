@@ -70,7 +70,10 @@ inline std::string Denial(RE::SpellItem* spell){
         if(b->data.flags.any(F::kHostile,F::kDetrimental))return "含敌对或负面效果";
         if(DescriptionOnly(spell,e)!=bottle_rules::Description::none)continue;
         if (!bottle_rules::Supported(static_cast<int>(b->GetArchetype()))) {
-            if (b->GetArchetype() != RE::EffectArchetype::kScript || (!timedScriptValidated && !SupportsTimedScript(spell)))
+            const bool collection = spell == bottle_collection::recipe && b == bottle_collection::effect &&
+                spell->effects.size() == 1 && !sustained;
+            if (b->GetArchetype() != RE::EffectArchetype::kScript ||
+                (!collection && !timedScriptValidated && !SupportsTimedScript(spell)))
                 return "含未经适配的脚本、召唤、变身或其他不受支持效果";
             timedScriptValidated = true;
         }
@@ -135,6 +138,10 @@ inline bool Bind(int index){
     item->effects.clear();item->avEffectSetting=nullptr;item->hostileCount=0;
     // MagicItem owns effect objects once attached. No duplicate global owner at shutdown.
     for(auto& effect:next)item->effects.push_back(effect.release());
+    if (valid && spell == bottle_collection::recipe) {
+        item->InitItemImpl();
+        item->avEffectSetting = bottle_collection::effect;
+    }
     item->fullName=valid?("魔法瓶·"+crafting::Name(spell)).c_str():"魔法瓶〔来源缺失或不兼容〕";
     return valid;
 }
@@ -166,7 +173,7 @@ inline void Start(RE::PlayerCharacter* p,const json& q){
     CheckRequest(q);
     if(!p||p->IsDead()||!crafting_access::Nearby(p).alchemy)throw std::runtime_error("请靠近炼金台后制作魔法瓶");
     auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(q.at("spell").get<RE::FormID>());
-    if(!spell||!p->HasSpell(spell))throw std::runtime_error("尚未掌握该法术");
+    if(!spell||(spell!=bottle_collection::recipe&&!p->HasSpell(spell)))throw std::runtime_error("尚未掌握该法术");
     if(auto reason=Denial(spell);!reason.empty())throw std::runtime_error(reason);
     if(!q.at("quantity").is_number_integer())throw std::runtime_error("数量必须为整数");
     const auto count=q.at("quantity").get<std::int64_t>();
@@ -212,10 +219,11 @@ inline json State(RE::PlayerCharacter* p,bool catalogue){
         auto add=[&](RE::SpellItem* s){if(!s||!seen.insert(s->GetFormID()).second||s->GetDelivery()!=RE::MagicSystem::Delivery::kSelf||s->GetSpellType()!=RE::MagicSystem::SpellType::kSpell)return;
             const auto reason=Denial(s);const auto cost=Costs(s,p);json details=json::array();
             for(auto* e:s->effects)if(e&&e->baseEffect&&DescriptionOnly(s,e)==bottle_rules::Description::none)details.push_back({{"name",crafting::Name(e->baseEffect)},{"magnitude",e->effectItem.magnitude},{"duration",Concentration(s)?bottle_rules::concentrationSeconds:e->effectItem.duration},{"perSecond",Concentration(s)&&(e->baseEffect->GetArchetype()==RE::EffectArchetype::kValueModifier||e->baseEffect->GetArchetype()==RE::EffectArchetype::kDualValueModifier)&&!e->baseEffect->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kRecover)}});
-            spells.push_back({{"id",s->GetFormID()},{"name",crafting::Name(s)},{"reason",reason},{"mana",cost.mana},{"charge",cost.charge},{"effects",details},{"concentration",Concentration(s)},{"seconds",Concentration(s)?bottle_rules::concentrationSeconds:0}});
+            spells.push_back({{"id",s->GetFormID()},{"name",crafting::Name(s)},{"reason",reason},{"mana",cost.mana},{"charge",cost.charge},{"effects",details},{"concentration",Concentration(s)},{"seconds",Concentration(s)?bottle_rules::concentrationSeconds:0},{"collection",s==bottle_collection::recipe}});
         };
         if(auto* base=p->GetActorBase())if(auto* list=base->GetSpellList())for(std::uint32_t i=0;list->spells&&i<list->numSpells;++i)add(list->spells[i]);
         for(auto* s:p->GetActorRuntimeData().addedSpells)add(s);
+        add(bottle_collection::recipe);
         std::sort(spells.begin(),spells.end(),[](const json& a,const json& b){return a["name"].get<std::string>()<b["name"].get<std::string>();});
         if(!seen.contains(selectedSpell)){selectedSpell=0;for(const auto& s:spells)if(s["reason"]==""){selectedSpell=s["id"];break;}}
         auto* selected=RE::TESForm::LookupByID<RE::SpellItem>(selectedSpell);

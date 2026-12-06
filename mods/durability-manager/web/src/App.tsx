@@ -1,4 +1,5 @@
 import { MagicBottlesPage } from './arrows/MagicBottles';
+import { BottleCollectionSettings } from './arrows/BottleCollectionSettings';
 import { createRecyclingCapture, recyclingKeyLabel } from './recycling-hotkey';
 import { send } from './bridge';
 import { GeneralSettings } from './GeneralSettings';
@@ -59,7 +60,7 @@ declare global {
 }
 
 const emptyState: PanelState = {
-  version: '2.9.5',
+  version: '2.9.6',
   equipped: [], repairQueue: [], capturingHotkey: false,
   forge: { active: false, station: '', gold: 0, refreshCost: 0, refreshes: 0, cards: [] },
   settings: { hotkey: { key: 'A', keyCode: 0x1E, shift: true, ctrl: false, alt: false }, lowDurabilityThreshold: 30, weaponDisplaySeconds: 3, enableLowDurabilityWarning: true, enableWorkshopSounds: true, allowEnchantedItemsToBreak: true },
@@ -470,10 +471,14 @@ export function App() {
     </section>}
     </div>
     <section className="settings-page" hidden={tab !== 'settings'}>
-      <div className="workshop-tabs settings-tabs" role="tablist" aria-label="设置分类"><button role="tab" aria-selected={settingsTab === 'general'} className={settingsTab === 'general' ? 'active' : ''} onClick={() => { setSettingsTab('general'); send('cancelHotkeyCapture'); }}>通用设置</button><button role="tab" aria-selected={settingsTab === 'equipment'} className={settingsTab === 'equipment' ? 'active' : ''} onClick={() => { setSettingsTab('equipment'); send('cancelHotkeyCapture'); }}>装备养护</button>{(state.unified || import.meta.env.DEV) && <button role="tab" aria-selected={settingsTab === 'arrows'} className={settingsTab === 'arrows' ? 'active' : ''} onClick={() => { setSettingsTab('arrows'); send('cancelHotkeyCapture'); }}>魔法箭</button>}</div>
+      <div className="workshop-tabs settings-tabs" role="tablist" aria-label="设置分类"><button role="tab" aria-selected={settingsTab === 'general'} className={settingsTab === 'general' ? 'active' : ''} onClick={() => { setSettingsTab('general'); send('cancelHotkeyCapture'); }}>通用设置</button><button role="tab" aria-selected={settingsTab === 'equipment'} className={settingsTab === 'equipment' ? 'active' : ''} onClick={() => { setSettingsTab('equipment'); send('cancelHotkeyCapture'); }}>装备养护</button>{(state.unified || import.meta.env.DEV) && <>
+        <button role="tab" aria-selected={settingsTab === 'arrows'} className={settingsTab === 'arrows' ? 'active' : ''} onClick={() => { setSettingsTab('arrows'); send('cancelHotkeyCapture'); }}>魔法箭</button>
+        <button role="tab" aria-selected={settingsTab === 'bottleCollection'} className={settingsTab === 'bottleCollection' ? 'active' : ''} onClick={() => { setSettingsTab('bottleCollection'); send('cancelHotkeyCapture'); }}>魔法瓶采集</button>
+      </>}</div>
       <div hidden={settingsTab !== 'general'}><GeneralSettings state={state} draft={draft} setDraft={setDraft} send={send} /></div>
       <div hidden={settingsTab !== 'equipment'}><EquipmentSettings state={state} draft={draft} setDraft={setDraft} send={send} /></div>
       <ArrowSettings state={arrows.state} action={arrows.action} active={panelVisible && tab === 'settings' && settingsTab === 'arrows'} />
+      {settingsTab === 'bottleCollection' && <BottleCollectionSettings collection={arrows.state.bottleCollection} action={arrows.action} message={arrows.state.message} />}
     </section>
     <footer className="panel-footer"><span>{tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' || tab === 'settings' && settingsTab === 'arrows' ? `按 ${hotkeyLabel(state.settings)} 打开或关闭工坊。` : state.message || `按 ${hotkeyLabel(state.settings)} 可随时打开工坊。`}</span><small>{state.unified ? 'Adventure Workshop' : 'Durability Manager'} · v{state.version}</small></footer>
   </div></main>}</>;

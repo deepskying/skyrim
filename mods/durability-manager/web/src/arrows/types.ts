@@ -1,4 +1,4 @@
-import type { Bottles } from './bottle-types';
+import type { BottleCollection, Bottles } from './bottle-types';
 import type { SurvivalState } from '../Survival';
 export type Stack = { id: number; count: number };
 export type Adapter = { runtime?: boolean; family?: string; material?: string; charge?: number; mana?: number; gold?: number; releaseMode?: string; castRoute?: string };
@@ -33,6 +33,7 @@ export type ArrowState = {
   survival?: SurvivalState | null;
   divineBlood?: DivineBlood;
   bottles?: Bottles;
+  bottleCollection?: BottleCollection;
   quote?: Quote | null; normalQuote?: NormalQuote | null;
   workshopReply?: { type: string; requestID: number; ok: boolean; error?: string } | null;
 };

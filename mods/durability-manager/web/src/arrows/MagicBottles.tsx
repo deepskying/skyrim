@@ -66,8 +66,8 @@ export function MagicBottlesPage({ state, action, active }: { state: ArrowState;
   return <section className="bottle-page" aria-label="魔法瓶工坊">
     {!bottles?.available && <p role="alert" className="bottle-notice">魔法瓶组件尚未就绪，请启用 MagicBottles.esp 后重新读档。</p>}
     <div className="bottle-workbench">
-      <section className="bottle-panel"><h2>1 · 选择增益魔法</h2>
-        <input aria-label="搜索增益魔法" placeholder="搜索已学会的自身增益…" value={search} onChange={e => setSearch(e.target.value)} />
+      <section className="bottle-panel"><h2>1 · 选择魔法瓶配方</h2>
+        <input aria-label="搜索魔法瓶配方" placeholder="搜索配方或已学会的自身增益…" value={search} onChange={e => setSearch(e.target.value)} />
         <label className="bottle-filter"><input type="checkbox" checked={showUnsupported} onChange={e => setShowUnsupported(e.target.checked)} />显示不支持的法术</label>
         <div className="bottle-spells">{visible.map(s => {
           const isSelected = s.id === bottles?.selectedSpell;
@@ -93,6 +93,7 @@ export function MagicBottlesPage({ state, action, active }: { state: ArrowState;
           <p role="status">{plan.craftQuantity > 0 ? '当前充能不足以达到目标，可先制作本批。' : '所选材料的充能不足以制作一瓶。'}</p>}
         {!plan.materialsValid && <p role="alert">请检查所选材料的持有量与数量，最多可选 128 种，每种最多 999 份。</p>}
         {plan.spell?.concentration && <p className="bottle-muted">饮用后持续 {plan.spell.seconds ?? 60} 秒，无需维持施法。法力与充能已按该时长计算。</p>}
+        {plan.spell?.collection && <p className="bottle-muted">饮用后自动采集附近物品，脱离战斗后才搜刮敌人尸体。采集类别可在设置中调整。</p>}
         <ResourceMeter name="充能" kind="charge" current={plan.charge} cost={plan.ready ? plan.craftCharge : plan.needed} />
         <ResourceMeter name="单瓶法力" kind="mana" current={state.resources?.magicka} cost={plan.spell?.mana ?? 0} />
         <p className="bottle-muted">本批总法力：{plan.mana}。当前法力不足也可加入队列，轮到本任务时逐瓶扣除。</p>

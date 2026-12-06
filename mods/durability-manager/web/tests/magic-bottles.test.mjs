@@ -33,10 +33,21 @@ test('unsupported summons cannot become bottles even with enough materials',()=>
 
 test('unsupported bottle spells are hidden by default and can be inspected explicitly',()=>{
   const {visibleBottleSpells}=load('bottle-types');
-  assert.equal(visibleBottleSpells(bottleDemo.spells,'').length,4);
-  assert.equal(visibleBottleSpells(bottleDemo.spells,'',true).length,5);
+  assert.equal(visibleBottleSpells(bottleDemo.spells,'').length,5);
+  assert.equal(visibleBottleSpells(bottleDemo.spells,'',true).length,6);
   assert.equal(visibleBottleSpells(bottleDemo.spells,'召唤').length,0);
   assert.equal(visibleBottleSpells(bottleDemo.spells,' 召唤 ',true).length,1);
+});
+
+test('collection is a searchable recipe that uses the regular bottle queue', () => {
+  const {visibleBottleSpells}=load('bottle-types');
+  const [recipe] = visibleBottleSpells(bottleDemo.spells, '采集');
+  assert.equal(recipe.collection, true);
+  assert.equal(recipe.effects[0].duration, 120);
+  const plan = bottlePlan({...bottleDemo, selectedSpell: recipe.id}, {911: 3}, 2,
+    {entries: [{kind: 'bottle', spell: recipe.id, remaining: 1}]});
+  assert.equal(plan.craftQuantity, 2);
+  assert.equal(plan.remaining, bottleDemo.limit - 1);
 });
 
 test('a minute of concentration reserves a full bottle cost without needing current mana',()=>{

@@ -21,6 +21,7 @@
 #include "workshop_ui.h"
 #include "legacy_queue.h"
 #include "../../../divine-blood/native/src/divine_blood.h"
+#include "bottle_collection.h"
 #include "magic_bottles.h"
 #include "survival.h"
 namespace { std::string legacySaveName; }
@@ -149,6 +150,7 @@ json State(std::string message={}) {
 #ifdef UNIFIED_WORKSHOP
         {"divineBlood",divine_blood::State(p&&loaded?p:nullptr,activePage=="divine")},
         {"bottles",magic_bottles::State(p&&loaded?p:nullptr,activePage=="bottles")},
+        {"bottleCollection",bottle_collection::State()},
         {"survival",activePage=="survival"?workshop_survival::State(p):json(nullptr)},
 #endif
         {"materialGenericPercent",crafting::GenericPercent},
@@ -227,6 +229,13 @@ void EquipFrame(){
     if(auto* tasks=SKSE::GetTaskInterface())tasks->AddTask([]{equipTickQueued=false;
 #ifdef UNIFIED_WORKSHOP
         workshop_survival::Tick();
+        auto* collectionUI=RE::UI::GetSingleton();
+        if(loaded&&!panelVisible&&collectionUI&&!collectionUI->GameIsPaused()&&
+            !collectionUI->IsMenuOpen("Loading Menu")&&!collectionUI->IsMenuOpen("Main Menu")&&
+            (!api||!api->HasAnyActiveFocus())){
+            try{bottle_collection::Tick(RE::PlayerCharacter::GetSingleton());}
+            catch(const std::exception& e){logger::warn("Bottle collection: {}",e.what());}
+        }
 #endif
         RefreshRestoredArrowVisual();
         if(pendingEquip){EquipTick();return;}
@@ -297,6 +306,7 @@ void Action(const char* raw){
                 }
             }
 #ifdef UNIFIED_WORKSHOP
+            if(type=="bottleCollectionSetting"){bottle_collection::Change(q,ConfigPath());Send("魔法瓶采集设置已保存");return;}
             if(type=="survivalUpgrade"||type=="survivalRefresh"){
                 Send(workshop_survival::Apply(player,q,type=="survivalRefresh"));return;
             }
@@ -401,7 +411,7 @@ void Message(SKSE::MessagingInterface::Message* m){
 #endif
     if(m->type==SKSE::MessagingInterface::kPreLoadGame){loaded=false;++generation;CancelEquip();ammo_queue::Suspend();
 #ifdef UNIFIED_WORKSHOP
-        panelVisible=false;crafting::Reset();normal_crafting::Reset();runtime_binding::Reset();
+        panelVisible=false;crafting::Reset();normal_crafting::Reset();runtime_binding::Reset();bottle_collection::Reset();
 #else
         Close();
 #endif
@@ -412,6 +422,7 @@ void Message(SKSE::MessagingInterface::Message* m){
 #endif
     }if(loaded){runtime_sustained::AfterLoad();runtime_binding::Restore();ammo_queue::Normalize();pendingArrowVisualRefresh=true;
 #ifdef UNIFIED_WORKSHOP
+    bottle_collection::Reset();
     magic_bottles::Restore();magic_bottles::MigrateLegacy();workshop_survival::Resume();
 #endif
     }}
@@ -420,7 +431,7 @@ void Message(SKSE::MessagingInterface::Message* m){
     runtime_sustained::afterUpdate=EquipFrame;crafting::Sync();runtime_binding::Init();runtime_impact::Install();runtime_sustained::Install();soul_capture::Install();follower_ammo::Install();normal_crafting::Init();
     LoadConfig();
 #ifdef UNIFIED_WORKSHOP
-    divine_blood::Init();magic_bottles::Init();workshop_survival::Init();
+    divine_blood::Init();bottle_collection::Init(ConfigPath());magic_bottles::Init();workshop_survival::Init();
 #endif
 #ifdef UNIFIED_WORKSHOP
     api=unified_workshop::GetWorkshopUI();

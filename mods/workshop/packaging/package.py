@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ROOT.parent
-VERSION = '2.9.5'
+VERSION = '2.9.6'
 RELEASE = f'AdventureWorkshop-{VERSION}'
 OUT = ROOT / 'packaging/release' / RELEASE
 PANEL_POWER = 'AdventureWorkshop.esp'
@@ -50,7 +50,7 @@ def package():
     shutil.copy2(ROOT / 'native/vendor/MeridianUIAPI/LICENSE-MIT', OUT / 'Meridian-SDK-LICENSE.txt')
     shutil.copy2(ROOT / 'README.md', OUT / 'README.md')
     shutil.copy2(ROOT / 'docs/native-recycling-migration.md', OUT / 'NativeRecycling-migration.md')
-    (OUT / 'meta.ini').write_text(f'[General]\ngameName=Skyrim Special Edition\nversion={VERSION}\nnotes=Adventure Workshop with survival penalties and constitution upgrades.\n', encoding='utf-8')
+    (OUT / 'meta.ini').write_text(f'[General]\ngameName=Skyrim Special Edition\nversion={VERSION}\nnotes=Adventure Workshop with collection bottles.\n', encoding='utf-8')
     assert [p.name for p in plugins.glob('*.dll')] == ['EquipmentWorkshop.dll']
     assert {p.name for p in OUT.glob('*.esp')} == {PANEL_POWER, 'MagicArrows.esp', 'MagicBottles.esp', 'The Blood of Divines.esp'}
     assert len(list((OUT / 'meshes/DivineBlood').glob('*.nif'))) == 16

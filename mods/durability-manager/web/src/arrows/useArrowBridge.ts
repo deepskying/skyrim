@@ -9,6 +9,7 @@ declare global { interface Window { MagicArrows?: { receiveState: (state: ArrowS
 const empty: ArrowState = { loaded: false, arrows: [], spells: [], materials: [], recipes: [] };
 // Browser-only fixture for reviewing the out-of-range crafting messages.
 const bottleArrowDemo: ArrowState = { ...arrowDemo, bottles: bottleDemo,
+  bottleCollection: { available: true, corpses: true, ingredients: true, divineBlood: true, gold: true, soulGems: true, gems: true, arrows: true, bolts: false },
   ...(import.meta.env.DEV && new URLSearchParams(window.location.search).get('bottles') === 'queue' ? {
     resources: { ...arrowDemo.resources!, magicka: 12 },
     orders: { available: true, paused: false, reason: '等待法力恢复', entries: [
@@ -43,6 +44,8 @@ export function useArrowBridge() {
       if (type === 'bottleSelect' && prev.bottles) return { ...next, bottles: { ...prev.bottles, selectedSpell: Number(data.spell) } };
       if (type === 'cancelCraft') return { ...next, quote: null, normalQuote: null };
       if (type === 'followerSettings') return { ...next, followers: { available: true, consumeMagicArrows: !!data.consumeMagicArrows } };
+      if (type === 'bottleCollectionSetting' && prev.bottleCollection)
+        return { ...next, bottleCollection: { ...prev.bottleCollection, [String(data.key)]: !!data.enabled } };
       if (type === 'queueEdit') return { ...next, ammoQueue: { ...prev.ammoQueue!, ids: data.ids as number[], enabled: !!data.enabled } };
       if (type === 'equip' || type === 'queueStart') {
         const id = type === 'equip' ? Number(data.id) : prev.ammoQueue?.ids[0];

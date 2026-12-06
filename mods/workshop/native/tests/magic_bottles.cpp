@@ -1,4 +1,5 @@
 #include "../../../magic-arrows/native/src/bottle_rules.h"
+#include "../../../magic-arrows/native/src/bottle_collection_rules.h"
 #undef NDEBUG
 #include <array>
 #include <cassert>
@@ -55,4 +56,16 @@ int main(){
         assert(Refund(23,remaining,total)<=23);
         assert(Refund(23,remaining,total)*total<=23*remaining);
     }
+    using namespace bottle_collection;
+    auto collection = Defaults();
+    assert(CanLoot(collection, false) && !CanLoot(collection, true));
+    for (const auto& option : options) {
+        assert(Enabled(collection, option.category) == (option.category != Category::bolts));
+        auto toggled = collection;
+        toggled[static_cast<std::size_t>(option.category)] = !option.enabled;
+        for (const auto& other : options)
+            assert(Enabled(toggled, other.category) == (other.category == option.category ? !other.enabled : other.enabled));
+    }
+    collection[static_cast<std::size_t>(Category::corpses)] = false;
+    assert(!CanLoot(collection, false) && Enabled(collection, Category::ingredients));
 }
