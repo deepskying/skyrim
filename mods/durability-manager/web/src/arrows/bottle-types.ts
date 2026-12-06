@@ -17,14 +17,20 @@ export function bottlePlan(bottles: Bottles | undefined, selected: Record<number
   const charge = materials.reduce((sum, m) => sum + m.units * (selected[m.id] ?? 0), 0);
   const maximum = spell && !spell.reason && spell.charge > 0 ? Math.max(0, Math.min(Math.floor(charge / spell.charge), remaining)) : 0;
   const quantity = target ?? maximum;
-  const quantityValid = Number.isInteger(quantity) && quantity > 0 && quantity <= remaining;
+  const quantityValid = Number.isInteger(quantity) && quantity > 0 && quantity <= (bottles?.limit ?? 10000);
   const counts = Object.entries(selected);
   const materialsValid = counts.filter(([, count]) => count > 0).length <= materialTypeLimit
     && counts.every(([id, count]) => Number.isInteger(count) && count >= 0 && count <= materialStackLimit
       && (count === 0 || materials.some(m => m.id === Number(id) && count <= m.count)));
   const valid = quantityValid && materialsValid;
-  return { spell, quantity, materialsValid, remaining, valid, charge, maximum, needed: quantity * (spell?.charge ?? 0), mana: quantity * (spell?.mana ?? 0),
-    ready: valid && !!spell && !spell.reason && charge >= quantity * spell.charge };
+  const craftQuantity = valid ? Math.min(quantity, maximum) : 0;
+  const needed = Math.min(quantity, remaining) * (spell?.charge ?? 0);
+  return {
+    spell, quantity, craftQuantity, materialsValid, remaining, valid, charge, maximum, needed,
+    craftCharge: craftQuantity * (spell?.charge ?? 0),
+    mana: craftQuantity * (spell?.mana ?? 0),
+    ready: craftQuantity > 0,
+  };
 }
 
 export function fillBottleCharge(materials: Bottles['materials'], selected: Record<number, number>, missing: number) {

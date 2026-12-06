@@ -15,17 +15,43 @@ inline bool available=false,restored=false;
 inline std::uint64_t Epoch(){return epoch+craft_order::revision;}
 inline RE::AlchemyItem* Item(int i){auto* d=RE::TESDataHandler::GetSingleton();return d?d->LookupForm<RE::AlchemyItem>(0x800+i,"MagicBottles.esp"):nullptr;}
 inline RE::SpellItem* Spell(int i){return RE::TESForm::LookupByID<RE::SpellItem>(slots[i].spell);}
-inline bool DescriptionOnly(RE::SpellItem* spell,RE::Effect* effect){
+inline bottle_rules::Description DescriptionOnly(RE::SpellItem* spell, RE::Effect* effect) {
+    using bottle_rules::Description;
     auto* d=RE::TESDataHandler::GetSingleton();auto* base=effect?effect->baseEffect:nullptr;
-    if(!d||!spell||!base)return false;
-    if(spell!=d->LookupForm<RE::SpellItem>(0x9F8524,"MysticismMagic.esp")||
-        base!=d->LookupForm<RE::EffectSetting>(0xD91ECB,"MysticismMagic.esp"))return false;
+    if (!d || !spell || !base || base->GetArchetype() != RE::EffectArchetype::kScript) return Description::none;
     const auto* winner=base->GetFile();
-    return bottle_rules::SoulHarvestDescription(0x9F8524,0xD91ECB,winner?winner->GetFilename():"",
-        static_cast<int>(base->GetArchetype()),base->data.associatedForm!=nullptr,
-        effect->effectItem.magnitude,effect->effectItem.area,effect->effectItem.duration);
+    for (const auto& source : bottle_rules::mysticismDescriptions) {
+        if (spell != d->LookupForm<RE::SpellItem>(source.spell, bottle_rules::mysticismPlugin) ||
+            base != d->LookupForm<RE::EffectSetting>(source.effect, bottle_rules::mysticismPlugin)) continue;
+        return bottle_rules::MysticismDescription(source.spell, source.effect, winner ? winner->GetFilename() : "",
+            static_cast<int>(base->GetArchetype()), base->data.associatedForm != nullptr,
+            effect->effectItem.magnitude, effect->effectItem.area, effect->effectItem.duration);
+    }
+    return Description::none;
 }
 inline bool Concentration(RE::SpellItem* spell){return spell&&spell->GetCastingType()==RE::MagicSystem::CastingType::kConcentration;}
+inline RE::FormID OriginalMysticismID(const RE::TESForm* form) {
+    const auto* origin = form->GetFile(0);
+    if (!origin || origin != form->GetFile() || origin->GetFilename() != std::string_view{bottle_rules::mysticismPlugin})
+        return 0;
+    return form->GetLocalFormID();
+}
+inline bool SupportsTimedScript(RE::SpellItem* spell) {
+    namespace M = RE::MagicSystem;
+    std::array<bottle_rules::TimedEffect, std::size(bottle_rules::ghostwalkEffects)> effects{};
+    if (spell->GetCastingType() != M::CastingType::kFireAndForget || spell->effects.size() > effects.size()) return false;
+    const auto spellID = OriginalMysticismID(spell);
+    if (!spellID) return false;
+    std::size_t index = 0;
+    for (const auto* effect : spell->effects) {
+        const auto* base = effect ? effect->baseEffect : nullptr;
+        if (!base || base->data.castingType != M::CastingType::kFireAndForget ||
+            base->data.delivery != M::Delivery::kSelf || base->data.associatedForm) return false;
+        effects[index++] = {OriginalMysticismID(base), static_cast<int>(base->GetArchetype()),
+            effect->effectItem.magnitude, effect->effectItem.area, effect->effectItem.duration};
+    }
+    return bottle_rules::MysticismTimedScript(spellID, std::span{effects}.first(index));
+}
 inline RE::EffectSetting* Proxy(int slot,int effect){auto* d=RE::TESDataHandler::GetSingleton();return d?d->LookupForm<RE::EffectSetting>(bottle_rules::ProxyID(slot,effect),"MagicBottles.esp"):nullptr;}
 inline std::string Denial(RE::SpellItem* spell){
     namespace M=RE::MagicSystem;using F=RE::EffectSetting::EffectSettingData::Flag;
@@ -36,13 +62,18 @@ inline std::string Denial(RE::SpellItem* spell){
     if(sustained&&spell->effects.size()>bottle_rules::proxyEffects)return "引导法术最多支持 8 个效果";
     if(spell->effects.empty()||spell->effects.size()>32)return "法术效果数量不受支持";
     int useful=0;
+    bool timedScriptValidated = false;
     for(auto* e:spell->effects){
         auto* b=e?e->baseEffect:nullptr;
         if(!b)return "法术效果缺失";
         int conditions=0;for(auto* c=e->conditions.head;c;c=c->next)if(++conditions>128)return "效果条件过于复杂";
         if(b->data.flags.any(F::kHostile,F::kDetrimental))return "含敌对或负面效果";
-        if(DescriptionOnly(spell,e))continue;
-        if(!bottle_rules::Supported(static_cast<int>(b->GetArchetype())))return "含脚本、召唤、变身或其他不受支持效果";
+        if(DescriptionOnly(spell,e)!=bottle_rules::Description::none)continue;
+        if (!bottle_rules::Supported(static_cast<int>(b->GetArchetype()))) {
+            if (b->GetArchetype() != RE::EffectArchetype::kScript || (!timedScriptValidated && !SupportsTimedScript(spell)))
+                return "含未经适配的脚本、召唤、变身或其他不受支持效果";
+            timedScriptValidated = true;
+        }
         if(!sustained&&(!e->effectItem.duration||b->data.flags.any(F::kNoDuration)))return "仅支持具有持续时间的增益";
         if(!std::isfinite(e->effectItem.magnitude)||e->effectItem.magnitude<0||e->effectItem.area)return "效果数值或范围不受支持";
         ++useful;
@@ -57,7 +88,7 @@ inline int Units(RE::IngredientItem* ingredient,RE::SpellItem* spell){
         auto* e=ingredient->effects[i];
         if(!(ingredient->gamedata.knownEffectFlags&(1u<<i))||!e||!e->baseEffect)continue;
         for(auto* target:spell->effects){
-            if(DescriptionOnly(spell,target))continue;
+            if(DescriptionOnly(spell,target)!=bottle_rules::Description::none)continue;
             auto* a=e->baseEffect;auto* b=target->baseEffect;
             const bool numeric=static_cast<int>(a->GetArchetype())==0||static_cast<int>(a->GetArchetype())==5||static_cast<int>(a->GetArchetype())==34;
             if(a!=b&&!(a->GetArchetype()==b->GetArchetype()&&(!numeric||a->data.primaryAV==b->data.primaryAV)))continue;
@@ -77,8 +108,9 @@ inline bool Bind(int index){
         int proxyIndex=0;
         next.reserve(spell->effects.size());
         for(auto* source:spell->effects){
-            if(DescriptionOnly(spell,source))continue;
+            if(DescriptionOnly(spell,source)!=bottle_rules::Description::none)continue;
             auto effect=std::unique_ptr<RE::Effect>(new RE::Effect());
+            // Timed scripts use the original MGEF so Papyrus keeps its attached properties.
             effect->baseEffect=source->baseEffect;effect->effectItem=source->effectItem;effect->cost=source->cost;
             if(Concentration(spell)){
                 auto* proxy=Proxy(index,proxyIndex++);if(!proxy)return false;
@@ -179,7 +211,7 @@ inline json State(RE::PlayerCharacter* p,bool catalogue){
         std::unordered_set<RE::FormID> seen;
         auto add=[&](RE::SpellItem* s){if(!s||!seen.insert(s->GetFormID()).second||s->GetDelivery()!=RE::MagicSystem::Delivery::kSelf||s->GetSpellType()!=RE::MagicSystem::SpellType::kSpell)return;
             const auto reason=Denial(s);const auto cost=Costs(s,p);json details=json::array();
-            for(auto* e:s->effects)if(e&&e->baseEffect&&!DescriptionOnly(s,e))details.push_back({{"name",crafting::Name(e->baseEffect)},{"magnitude",e->effectItem.magnitude},{"duration",Concentration(s)?bottle_rules::concentrationSeconds:e->effectItem.duration},{"perSecond",Concentration(s)&&(e->baseEffect->GetArchetype()==RE::EffectArchetype::kValueModifier||e->baseEffect->GetArchetype()==RE::EffectArchetype::kDualValueModifier)&&!e->baseEffect->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kRecover)}});
+            for(auto* e:s->effects)if(e&&e->baseEffect&&DescriptionOnly(s,e)==bottle_rules::Description::none)details.push_back({{"name",crafting::Name(e->baseEffect)},{"magnitude",e->effectItem.magnitude},{"duration",Concentration(s)?bottle_rules::concentrationSeconds:e->effectItem.duration},{"perSecond",Concentration(s)&&(e->baseEffect->GetArchetype()==RE::EffectArchetype::kValueModifier||e->baseEffect->GetArchetype()==RE::EffectArchetype::kDualValueModifier)&&!e->baseEffect->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kRecover)}});
             spells.push_back({{"id",s->GetFormID()},{"name",crafting::Name(s)},{"reason",reason},{"mana",cost.mana},{"charge",cost.charge},{"effects",details},{"concentration",Concentration(s)},{"seconds",Concentration(s)?bottle_rules::concentrationSeconds:0}});
         };
         if(auto* base=p->GetActorBase())if(auto* list=base->GetSpellList())for(std::uint32_t i=0;list->spells&&i<list->numSpells;++i)add(list->spells[i]);

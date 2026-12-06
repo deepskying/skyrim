@@ -8,9 +8,18 @@ function load(name) {
   const exports={};new Function('exports',compiled)(exports);return exports;
 }
 const {bottlePlan,fillBottleCharge}=load('bottle-types'),{bottleDemo}=load('bottle-demo');
-test('bottles require enough charge, while mana may recover in the queue',()=>{
-  assert.equal(bottlePlan(bottleDemo,{911:1},2).ready,false);
+test('short charge crafts as many whole bottles as possible up to the target',()=>{
+  const partial=bottlePlan(bottleDemo,{911:1},2);
+  assert.equal(partial.ready,true);
+  assert.equal(partial.quantity,2);
+  assert.equal(partial.craftQuantity,1);
+  assert.equal(partial.craftCharge,28);
+  assert.equal(partial.mana,48);
+  const empty=bottlePlan(bottleDemo,{912:1},2);
+  assert.equal(empty.ready,false);
+  assert.equal(empty.craftQuantity,0);
   const plan=bottlePlan(bottleDemo,{911:2},2);
+  assert.equal(plan.craftQuantity,2);
   assert.equal(plan.ready,true);assert.equal(plan.needed,56);assert.equal(plan.mana,96);
 });
 test('bottle selection rejects fractions, missing materials and excessive quantities',()=>{
@@ -34,14 +43,17 @@ test('a minute of concentration reserves a full bottle cost without needing curr
   const state={...bottleDemo,selectedSpell:905};
   assert.equal(bottlePlan(state,{911:12,912:9,913:20},1).ready,false);
   const plan=bottlePlan(state,{911:12,912:9,913:20},1);
-  assert.equal(plan.spell.seconds,60);assert.equal(plan.mana,720);assert.equal(plan.needed,1663);
-  assert.equal(bottlePlan({...state,materials:[{id:911,name:'测试材料',count:30,units:100}]},{911:17},1).ready,true);
+  assert.equal(plan.spell.seconds,60);assert.equal(plan.mana,0);assert.equal(plan.needed,1663);
+  const funded=bottlePlan({...state,materials:[{id:911,name:'测试材料',count:30,units:100}]},{911:17},1);
+  assert.equal(funded.ready,true);assert.equal(funded.mana,720);
 });
 
 test("automatic bottle quantity rounds down and respects shared queue capacity",()=>{
   assert.equal(bottlePlan(bottleDemo,{},0).maximum,0);
   assert.equal(bottlePlan(bottleDemo,{911:2},1).maximum,3);
-  assert.equal(bottlePlan({...bottleDemo,limit:5},{911:12},1,{entries:[{kind:"bottle",spell:901,remaining:4}]}).maximum,1);
+  const capped=bottlePlan({...bottleDemo,limit:5},{911:12},5,{entries:[{kind:"bottle",spell:901,remaining:4}]});
+  assert.equal(capped.maximum,1);
+  assert.equal(capped.craftQuantity,1);
   assert.equal(bottlePlan({...bottleDemo,selectedSpell:904},{911:12},1).maximum,0);
 });
 
@@ -66,7 +78,8 @@ test('partial fill respects inventory and submission caps while leaving the targ
   assert.equal(Object.keys(filled).length, 128);
   assert.equal(plan.charge, 1126);
   assert.equal(plan.quantity, 50);
-  assert.equal(plan.ready, false);
+  assert.equal(plan.ready, true);
+  assert.equal(plan.craftQuantity, 40);
   assert.equal(fillBottleCharge(materials, filled, plan.needed - plan.charge), filled);
   assert.equal(bottlePlan(state, { ...filled, 129: 1 }, 1).valid, false);
 });

@@ -1,5 +1,6 @@
 #include "../../../magic-arrows/native/src/bottle_rules.h"
 #undef NDEBUG
+#include <array>
 #include <cassert>
 #include <limits>
 int main(){
@@ -10,11 +11,33 @@ int main(){
     assert(Supported(35)); // Cloak effects retain their associated damage spell.
     assert(Supported(0));  // Water breathing and armor actor values.
     for(int archetype:{1,17,18,22,36,37,43,46})assert(!Supported(archetype));
-    assert(SoulHarvestDescription(0x9F8524,0xD91ECB,"MysticismMagic.esp",1,false,0,0,120));
-    assert(!SoulHarvestDescription(0x9F8524,0xD91ECB,"patch.esp",1,false,0,0,120));
-    assert(!SoulHarvestDescription(0x9F8524,0xD91ECB,"MysticismMagic.esp",1,true,0,0,120));
-    assert(!SoulHarvestDescription(0x9F8524,0xD91ECB,"MysticismMagic.esp",1,false,1,0,120));
-    assert(!SoulHarvestDescription(0x9F8524,0xD91ECC,"MysticismMagic.esp",1,false,0,0,120));
+    assert(MysticismDescription(0x9F8524,0xD91ECB,mysticismPlugin,1,false,0,0,120)==Description::soulHarvest);
+    assert(MysticismDescription(0x7D0721,0x7D0722,mysticismPlugin,1,false,0,0,120)==Description::swiftSwim);
+    assert(MysticismDescription(0x7D0721,0x7D0722,"patch.esp",1,false,0,0,120)==Description::none);
+    assert(MysticismDescription(0x7D0721,0x7D0722,mysticismPlugin,1,true,0,0,120)==Description::none);
+    assert(MysticismDescription(0x7D0721,0x7D0722,mysticismPlugin,1,false,1,0,120)==Description::none);
+    assert(MysticismDescription(0x7D0721,0x7D0722,mysticismPlugin,1,false,0,0,90)==Description::none);
+    assert(MysticismDescription(0x7D0721,0x7D0720,mysticismPlugin,1,false,0,0,120)==Description::none);
+    assert(MysticismDescription(0x9F8524,0x7D0722,mysticismPlugin,1,false,0,0,120)==Description::none);
+    const TimedEffect chameleon[]{{0x2CA221, 1, 0.f, 0, 30}};
+    const TimedEffect nightEye[]{{0x2CF32F, 1, 0.f, 0, 300}};
+    const std::array ghostwalk{
+        TimedEffect{0xB64E08, 11, 1.f, 0, 30},
+        TimedEffect{0x20A50B, 1, 0.f, 0, 30},
+        TimedEffect{0x20A50C, 1, 0.f, 0, 30},
+    };
+    assert(MysticismTimedScript(0x2CA222, chameleon));
+    assert(MysticismTimedScript(0x2CF331, nightEye));
+    assert(MysticismTimedScript(0x2CA226, ghostwalk));
+    assert(!MysticismTimedScript(0x2CA226, std::span{ghostwalk}.first(2)));
+    assert(!MysticismTimedScript(0x2CA222, nightEye));
+    assert(!MysticismTimedScript(0x2CA223, chameleon));
+    auto changed = ghostwalk;
+    changed.back().id = 0; // A replaced or missing original record.
+    assert(!MysticismTimedScript(0x2CA226, changed));
+    changed = ghostwalk;
+    changed.back().duration = 15;
+    assert(!MysticismTimedScript(0x2CA226, changed));
     auto ordinary=Price(100,0,0),skilled=Price(100,100,100);
     assert(ordinary.mana==100&&ordinary.charge==80);
     assert(skilled.mana==50&&skilled.charge==40);
