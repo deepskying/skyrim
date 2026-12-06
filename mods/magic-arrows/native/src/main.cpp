@@ -235,7 +235,7 @@ void EquipFrame(){
             (!api||!api->HasAnyActiveFocus())){
             try{bottle_collection::Tick(RE::PlayerCharacter::GetSingleton());}
             catch(const std::exception& e){logger::warn("Bottle collection: {}",e.what());}
-        }
+        }else bottle_collection::Suspend();
 #endif
         RefreshRestoredArrowVisual();
         if(pendingEquip){EquipTick();return;}
@@ -418,11 +418,10 @@ void Message(SKSE::MessagingInterface::Message* m){
         pendingArrowVisualRefresh=false;runtime_sustained::Clear("preload");runtime_binding::Suspend();}
     if(m->type==SKSE::MessagingInterface::kNewGame||m->type==SKSE::MessagingInterface::kPostLoadGame){loaded=m->type==SKSE::MessagingInterface::kNewGame||m->data!=nullptr;++generation;CancelEquip();runtime_binding::Reset();crafting::Reset();normal_crafting::Reset();ammo_queue::Suspend();if(m->type==SKSE::MessagingInterface::kNewGame){ammo_queue::Revert(nullptr);
 #ifdef UNIFIED_WORKSHOP
-    divine_blood::Reset();magic_bottles::Reset();workshop_survival::Reset();
+    divine_blood::Reset();magic_bottles::Reset();bottle_collection::Reset();workshop_survival::Reset();
 #endif
     }if(loaded){runtime_sustained::AfterLoad();runtime_binding::Restore();ammo_queue::Normalize();pendingArrowVisualRefresh=true;
 #ifdef UNIFIED_WORKSHOP
-    bottle_collection::Reset();
     magic_bottles::Restore();magic_bottles::MigrateLegacy();workshop_survival::Resume();
 #endif
     }}
@@ -459,8 +458,8 @@ void unified_workshop::SetArrowsVisible(bool visible){
     else{crafting::Reset();normal_crafting::Reset();runtime_binding::Reset();divine_blood::handled.clear();++divine_blood::epoch;magic_bottles::handled.clear();++magic_bottles::epoch;}
 }
 void unified_workshop::ArrowAction(const char* json){Action(json);}
-void unified_workshop::SaveArrows(SKSE::SerializationInterface* serial){ammo_queue::Save(serial);divine_blood::Save(serial);magic_bottles::Save(serial);workshop_survival::Save(serial);}
-void unified_workshop::RevertArrows(SKSE::SerializationInterface* serial){ammo_queue::Revert(serial);divine_blood::Reset();magic_bottles::Reset();workshop_survival::Reset();}
+void unified_workshop::SaveArrows(SKSE::SerializationInterface* serial){ammo_queue::Save(serial);divine_blood::Save(serial);magic_bottles::Save(serial);bottle_collection::Save(serial);workshop_survival::Save(serial);}
+void unified_workshop::RevertArrows(SKSE::SerializationInterface* serial){ammo_queue::Revert(serial);divine_blood::Reset();magic_bottles::Reset();bottle_collection::Reset();workshop_survival::Reset();}
 namespace {
 void RestoreQueueWords(SKSE::SerializationInterface* serial,const std::vector<std::uint32_t>& words,std::uint32_t version=1){
     if(!ammo_queue_rules::ValidRecord(words,version))return;
@@ -470,7 +469,7 @@ void RestoreQueueWords(SKSE::SerializationInterface* serial,const std::vector<st
 }
 }
 void unified_workshop::BeginLoadArrows(SKSE::SerializationInterface* serial){
-    ammo_queue::Revert(serial);divine_blood::Reset();magic_bottles::Reset();workshop_survival::Reset();
+    ammo_queue::Revert(serial);divine_blood::Reset();magic_bottles::Reset();bottle_collection::Reset();workshop_survival::Reset();
     // Import the legacy UID without changing the old co-save. The next save writes
     // both modules under the retained durability UID. A current queue record wins.
     if(legacySaveName.empty())return;
@@ -487,6 +486,7 @@ void unified_workshop::BeginLoadArrows(SKSE::SerializationInterface* serial){
 bool unified_workshop::LoadArrowRecord(SKSE::SerializationInterface* serial,std::uint32_t type,std::uint32_t version,std::uint32_t length){
     if(workshop_survival::Load(serial,type,version,length))return true;
     if(magic_bottles::Load(serial,type,version,length))return true;
+    if(bottle_collection::Load(serial,type,version,length))return true;
     if(divine_blood::Load(serial,type,version,length))return true;
     if(craft_order::LoadRecord(serial,type,version,length))return true;
     if(soul_pool::LoadRecord(serial,type,version,length))return true;

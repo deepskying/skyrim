@@ -30,4 +30,8 @@ constexpr bool CanLoot(const Settings& settings, bool inCombat) {
 constexpr bool CanUseRecipe(bool builtInCollection, bool learned) {
     return builtInCollection || learned;
 }
+inline constexpr float duration = 120.f;
+constexpr float Remaining(float seconds, float elapsed) {
+    return elapsed > 0.f ? (elapsed < seconds ? seconds - elapsed : 0.f) : seconds;
+}
 }

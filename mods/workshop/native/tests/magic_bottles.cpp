@@ -60,6 +60,9 @@ int main(){
     assert(CanUseRecipe(true, false));
     assert(CanUseRecipe(false, true));
     assert(!CanUseRecipe(false, false));
+    assert(Remaining(duration, 0.f) == duration);
+    assert(Remaining(duration, 20.f) == 100.f);
+    assert(Remaining(1.f, 2.f) == 0.f);
     auto collection = Defaults();
     assert(CanLoot(collection, false) && !CanLoot(collection, true));
     for (const auto& option : options) {

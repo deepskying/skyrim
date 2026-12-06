@@ -5,22 +5,51 @@ namespace bottle_collection {
 using json = nlohmann::json;
 inline constexpr auto plugin = "MagicBottles.esp";
 inline constexpr RE::FormID effectID = 0xD00, recipeID = 0xD01;
+inline constexpr std::uint32_t record = 0x42434F4C;
 inline constexpr float radius = 500.f;
 inline Settings settings = Defaults();
 inline RE::EffectSetting* effect = nullptr;
 inline RE::SpellItem* recipe = nullptr;
 inline std::array<RE::AlchemyItem*, divine_blood::recipes.size()> blood{};
 inline ULONGLONG nextScan = 0;
+inline ULONGLONG lastTick = 0;
+inline float seconds = 0.f;
+inline std::atomic<bool> drank{false};
+inline bool showVisual = false;
 inline std::unordered_map<RE::FormID, RE::ObjectRefHandle> combatants;
+inline REL::Relocation<bool (*)(RE::Actor*, RE::AlchemyItem*, RE::ExtraDataList*)> originalDrink;
+
+inline void Suspend() { lastTick = 0; }
+
+inline bool IsCollectionBottle(RE::AlchemyItem* potion) {
+    return potion && effect && std::ranges::any_of(potion->effects, [](const auto* entry) {
+        return entry && entry->baseEffect == effect;
+    });
+}
+
+inline void RecordDrink(const RE::AlchemyItem& potion) {
+    if (!drank.exchange(true)) logger::info("Collection bottle used form={:08X}", potion.GetFormID());
+}
+
+inline bool Drink(RE::Actor* actor, RE::AlchemyItem* potion, RE::ExtraDataList* extra) {
+    const bool collected = actor == RE::PlayerCharacter::GetSingleton() && IsCollectionBottle(potion);
+    const bool accepted = originalDrink(actor, potion, extra);
+    if (collected && accepted) RecordDrink(*potion);
+    return accepted;
+}
 
 inline void Reset() {
+    Suspend();
     nextScan = 0;
+    seconds = 0.f;
+    drank = false;
+    showVisual = false;
     combatants.clear();
 }
 
 // Faction hostility can change when an actor dies. Remember actors that entered
 // combat against the player or a teammate, including combat before drinking.
-struct CombatSink final : RE::BSTEventSink<RE::TESCombatEvent> {
+struct Events final : RE::BSTEventSink<RE::TESCombatEvent>, RE::BSTEventSink<RE::TESEquipEvent> {
     RE::BSEventNotifyControl ProcessEvent(const RE::TESCombatEvent* event,
                                          RE::BSTEventSource<RE::TESCombatEvent>*) override {
         if (event && event->newState == RE::ACTOR_COMBAT_STATE::kCombat && event->actor && event->targetActor) {
@@ -37,6 +66,15 @@ struct CombatSink final : RE::BSTEventSink<RE::TESCombatEvent> {
         }
         return RE::BSEventNotifyControl::kContinue;
     }
+
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* event,
+                                         RE::BSTEventSource<RE::TESEquipEvent>*) override {
+        if (!event || !event->equipped || event->actor.get() != RE::PlayerCharacter::GetSingleton())
+            return RE::BSEventNotifyControl::kContinue;
+        auto* potion = RE::TESForm::LookupByID<RE::AlchemyItem>(event->baseObject);
+        if (IsCollectionBottle(potion)) RecordDrink(*potion);
+        return RE::BSEventNotifyControl::kContinue;
+    }
 };
 
 inline void Init(const std::filesystem::path& path) {
@@ -49,9 +87,33 @@ inline void Init(const std::filesystem::path& path) {
     effect = data ? data->LookupForm<RE::EffectSetting>(effectID, plugin) : nullptr;
     recipe = data ? data->LookupForm<RE::SpellItem>(recipeID, plugin) : nullptr;
     for (std::size_t i = 0; i < blood.size(); ++i) blood[i] = divine_blood::Item(i);
-    static CombatSink sink;
-    if (effect && recipe)
-        if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink(&sink);
+    static Events events;
+    if (effect && recipe) {
+        REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
+        originalDrink = table.write_vfunc(REL::Module::IsVR() ? 0x111 : 0x10F, Drink);
+        if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) {
+            source->AddEventSink<RE::TESCombatEvent>(&events);
+            source->AddEventSink<RE::TESEquipEvent>(&events);
+        }
+    }
+}
+
+inline void Save(SKSE::SerializationInterface* serial) {
+    const float remaining = drank ? duration : seconds;
+    if (remaining > 0.f && !serial->WriteRecord(record, 1, &remaining, sizeof(remaining)))
+        logger::error("Collection bottle duration save failed");
+}
+
+inline bool Load(SKSE::SerializationInterface* serial, std::uint32_t type, std::uint32_t version, std::uint32_t length) {
+    if (type != record) return false;
+    float remaining = 0.f;
+    if (version == 1 && length == sizeof(remaining) &&
+        serial->ReadRecordData(&remaining, sizeof(remaining)) == sizeof(remaining) &&
+        std::isfinite(remaining) && remaining > 0.f && remaining <= duration) {
+        seconds = remaining;
+        showVisual = true;
+    }
+    return true;
 }
 
 inline json State() {
@@ -110,7 +172,7 @@ inline RE::TESBoundObject* Produce(RE::TESBoundObject* base) {
 }
 
 inline bool CanCollect(RE::TESObjectREFR& ref, RE::PlayerCharacter& player) {
-    if (ref.IsDisabled() || ref.IsDeleted() || !ref.Is3DLoaded() || ref.IsActivationBlocked()) return false;
+    if (ref.IsDisabled() || ref.IsDeleted() || ref.IsActivationBlocked()) return false;
     if (auto* actor = ref.As<RE::Actor>()) return CanLoot(settings, player.IsInCombat()) && IsEnemyCorpse(*actor, player);
     if (!Enabled(settings, Category::ingredients) || ref.GetOwner() || ref.IsOffLimits() ||
         ref.HasQuestObject() || ref.extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) return false;
@@ -123,27 +185,66 @@ inline bool CanCollect(RE::TESObjectREFR& ref, RE::PlayerCharacter& player) {
 }
 
 inline void Tick(RE::PlayerCharacter* player) {
-    if (!effect || !player || player->IsDead() || !player->Is3DLoaded()) return;
+    if (!effect || !recipe || !player) { Suspend(); return; }
+    if (player->IsDead()) {
+        seconds = 0.f;
+        drank = false;
+        showVisual = false;
+        Suspend();
+        return;
+    }
+    if (!player->Is3DLoaded()) { Suspend(); return; }
     const auto now = GetTickCount64();
+    const bool started = drank.exchange(false);
+    if (started) {
+        seconds = duration;
+        showVisual = true;
+        nextScan = now;
+        lastTick = now;
+        RE::DebugNotification("采集魔法瓶已生效");
+    }
+    if (lastTick) seconds = Remaining(seconds, static_cast<float>(now - lastTick) / 1000.f);
+    lastTick = now;
     if (now < nextScan) return;
     nextScan = now + 1000;
-    if (!player->AsMagicTarget()->HasMagicEffect(effect)) return;
+    auto* target = player->AsMagicTarget();
+    bool engineEffect = target->HasMagicEffect(effect);
+    if (seconds <= 0.f && !engineEffect) return;
+    if (showVisual) {
+        showVisual = false;
+        if (started && !engineEffect) {
+            if (auto* caster = player->GetMagicCaster(RE::MagicSystem::CastingSource::kInstant))
+                caster->CastSpellImmediate(recipe, false, player, 1.f, false, 0.f, player);
+            engineEffect = target->HasMagicEffect(effect);
+        }
+        if (!engineEffect && seconds > 0.f) {
+            // The native collection timer also works when the magic effect was not applied.
+            if (auto* shader = effect->data.effectShader) player->ApplyEffectShader(shader, std::min(seconds, 3.f));
+        }
+        logger::info("Collection active remaining={} engineEffect={}", seconds, engineEffect);
+    }
     auto* tes = RE::TES::GetSingleton();
     if (!tes) return;
     // Keep a snapshot of handles. Harvesting or picking up a reference can
     // alter the cell's reference list, so do it after the traversal.
     std::vector<RE::ObjectRefHandle> nearby;
     tes->ForEachReferenceInRange(player, radius, [&](RE::TESObjectREFR* ref) {
-        if (ref && CanCollect(*ref, *player)) nearby.push_back(ref->GetHandle());
+        auto* base = ref ? ref->GetBaseObject() : nullptr;
+        if (ref && (ref->As<RE::Actor>() ||
+            (base && base->Is(RE::FormType::Ingredient, RE::FormType::Flora, RE::FormType::Tree))))
+            nearby.push_back(ref->GetHandle());
         return RE::BSContainer::ForEachResult::kContinue;
     });
+    std::size_t plantsActivated = 0;
     for (const auto& handle : nearby) {
         const auto ref = handle.get();
         if (!ref || !CanCollect(*ref, *player)) continue;
         if (auto* actor = ref->As<RE::Actor>()) Loot(*actor, *player);
         else if (ref->GetBaseObject()->Is(RE::FormType::Ingredient))
             player->PickUpObject(ref.get(), std::max(1, ref->extraList.GetCount()), false, false);
-        else ref->ActivateRef(player, 0, nullptr, 1, true);
+        else if (ref->ActivateRef(player, 0, nullptr, 1, false)) ++plantsActivated;
     }
+    if (started || plantsActivated)
+        logger::info("Collection scan candidates={} plantActivations={}", nearby.size(), plantsActivated);
 }
 }

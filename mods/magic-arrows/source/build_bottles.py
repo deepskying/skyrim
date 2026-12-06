@@ -4,16 +4,18 @@ from paths import GAME, ROOT
 from plugin_records import records, subrecords, edid, sub, encode, group
 
 
-def collection_recipe():
+def collection_recipe(game_records):
     effect, spell = 0x01000D00, 0x01000D01
     name = '采集'.encode() + b'\0'
     data = bytearray(152)
-    struct.pack_into('<I', data, 0, 0xC00)  # No Magnitude, No Area
+    shader = next(r['form'] for r in game_records if edid(r) == 'MagicArmorOakFleshFXS')
+    struct.pack_into('<I', data, 0, 0x1C02)  # Recover, No Magnitude, No Area, Persist FX
     for offset in (12, 16, 68, 88):
         struct.pack_into('<i', data, offset, -1)
+    struct.pack_into('<I', data, 32, shader)
     struct.pack_into('<I', data, 64, 1)  # Script archetype, used as a timed native marker
     struct.pack_into('<I', data, 80, 1)  # Fire and Forget, Self
-    description = '自动采集周围物品；敌人尸体仅在战斗结束后搜刮。'.encode() + b'\0'
+    description = '微光环绕身体，自动采集周围物品；敌人尸体仅在战斗结束后搜刮。'.encode() + b'\0'
     effect_data = sub(b'EDID', b'MBCollectionEffect\0') + sub(b'FULL', name)
     effect_data += sub(b'DATA', data) + sub(b'DNAM', description)
     spell_data = sub(b'EDID', b'MBCollectionRecipe\0') + sub(b'OBND', bytes(12))
@@ -50,7 +52,7 @@ def build():
         payload += b''.join(sub(k, v) for k, v in effect_parts)
         payload += sub(b'DNAM', b'\0')
         proxies.append(dict(sig=b'MGEF', form=0x01000900 + index, data=payload))
-    collection_effect, collection_spell = collection_recipe()
+    collection_effect, collection_spell = collection_recipe(records(GAME / 'Data/Skyrim.esm', {b'EFSH'}))
     header = sub(b'HEDR', struct.pack('<fII', 1.7, len(slots) + len(proxies) + 5, 0xD02))
     header += sub(b'CNAM', b'linos\0') + sub(b'MAST', b'Skyrim.esm\0') + sub(b'DATA', bytes(8))
     output = ROOT / 'bottles/data/MagicBottles.esp'
@@ -67,6 +69,9 @@ def build():
     fields = dict(subrecords(spell['data']))
     assert struct.unpack('<I', fields[b'EFID'])[0] == collection_effect['form']
     assert struct.unpack('<fII', fields[b'EFIT']) == (0, 0, 120)
+    effect = next(r for r in actual if r['form'] == collection_effect['form'])
+    flags, = struct.unpack_from('<I', dict(subrecords(effect['data']))[b'DATA'])
+    assert flags & 0x1000
     print(output)
 
 
