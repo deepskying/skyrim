@@ -17,6 +17,7 @@ inline float seconds = 0.f;
 inline std::atomic<bool> drank{false};
 inline bool showVisual = false;
 inline std::unordered_map<RE::FormID, RE::ObjectRefHandle> combatants;
+inline std::unordered_set<RE::FormID> diagnosed;
 inline REL::Relocation<bool (*)(RE::Actor*, RE::AlchemyItem*, RE::ExtraDataList*)> originalDrink;
 
 inline void Suspend() { lastTick = 0; }
@@ -45,6 +46,7 @@ inline void Reset() {
     drank = false;
     showVisual = false;
     combatants.clear();
+    diagnosed.clear();
 }
 
 // Faction hostility can change when an actor dies. Remember actors that entered
@@ -171,17 +173,36 @@ inline RE::TESBoundObject* Produce(RE::TESBoundObject* base) {
     return nullptr;
 }
 
-inline bool CanCollect(RE::TESObjectREFR& ref, RE::PlayerCharacter& player) {
-    if (ref.IsDisabled() || ref.IsDeleted() || ref.IsActivationBlocked()) return false;
-    if (auto* actor = ref.As<RE::Actor>()) return CanLoot(settings, player.IsInCombat()) && IsEnemyCorpse(*actor, player);
-    if (!Enabled(settings, Category::ingredients) || ref.GetOwner() || ref.IsOffLimits() ||
-        ref.HasQuestObject() || ref.extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) return false;
+inline bool IsIngredientProduce(const RE::TESForm* form, int& remaining, int depth = 0) {
+    if (!form || remaining <= 0 || depth > 16) return false;
+    --remaining;
+    if (form->Is(RE::FormType::Ingredient)) return true;
+    const auto* list = form->As<RE::TESLevItem>();
+    if (!list || list->entries.empty()) return false;
+    // Validate the tree only; the engine still chooses all rolls, counts and chance-none.
+    return std::ranges::all_of(list->entries, [&](const RE::LEVELED_OBJECT& entry) {
+        return IsIngredientProduce(entry.form, remaining, depth + 1);
+    });
+}
+
+inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& player) {
+    if (ref.IsDisabled() || ref.IsDeleted()) return "disabled or deleted";
+    if (ref.IsActivationBlocked()) return "activation blocked";
+    if (auto* actor = ref.As<RE::Actor>())
+        return CanLoot(settings, player.IsInCombat()) && IsEnemyCorpse(*actor, player) ? nullptr : "ineligible actor";
+    if (!Enabled(settings, Category::ingredients)) return "ingredients disabled";
+    if (ref.GetOwner()) return "has owner";
+    if (ref.IsOffLimits()) return "crime to activate";
+    if (ref.extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) return "quest alias";
+    if (ref.HasQuestObject()) return "quest object";
     auto* base = ref.GetBaseObject();
-    if (!base) return false;
-    if (base->Is(RE::FormType::Ingredient)) return base->GetPlayable();
+    if (!base) return "no base";
+    if (base->Is(RE::FormType::Ingredient)) return base->GetPlayable() ? nullptr : "ingredient not playable";
     const auto* produce = Produce(base);
-    return produce && produce->Is(RE::FormType::Ingredient) &&
-        !(ref.GetFormFlags() & RE::TESObjectREFR::RecordFlags::kHarvested);
+    if (!produce) return "no produce";
+    if (ref.GetFormFlags() & RE::TESObjectREFR::RecordFlags::kHarvested) return "already harvested";
+    int remaining = 512;
+    return IsIngredientProduce(produce, remaining) ? nullptr : "produce has no valid ingredient-only list";
 }
 
 inline void Tick(RE::PlayerCharacter* player) {
@@ -201,6 +222,7 @@ inline void Tick(RE::PlayerCharacter* player) {
         showVisual = true;
         nextScan = now;
         lastTick = now;
+        diagnosed.clear();
         RE::DebugNotification("采集魔法瓶已生效");
     }
     if (lastTick) seconds = Remaining(seconds, static_cast<float>(now - lastTick) / 1000.f);
@@ -227,22 +249,39 @@ inline void Tick(RE::PlayerCharacter* player) {
     if (!tes) return;
     // Keep a snapshot of handles. Harvesting or picking up a reference can
     // alter the cell's reference list, so do it after the traversal.
-    std::vector<RE::ObjectRefHandle> nearby;
+    std::vector<std::pair<RE::FormID, RE::ObjectRefHandle>> nearby;
     tes->ForEachReferenceInRange(player, radius, [&](RE::TESObjectREFR* ref) {
         auto* base = ref ? ref->GetBaseObject() : nullptr;
         if (ref && (ref->As<RE::Actor>() ||
             (base && base->Is(RE::FormType::Ingredient, RE::FormType::Flora, RE::FormType::Tree))))
-            nearby.push_back(ref->GetHandle());
+            nearby.emplace_back(ref->GetFormID(), ref->GetHandle());
         return RE::BSContainer::ForEachResult::kContinue;
     });
     std::size_t plantsActivated = 0;
-    for (const auto& handle : nearby) {
+    for (const auto& [id, handle] : nearby) {
+        const bool trace = diagnosed.size() < 64 && diagnosed.insert(id).second;
         const auto ref = handle.get();
-        if (!ref || !CanCollect(*ref, *player)) continue;
+        if (!ref) {
+            if (trace) logger::info("Collection candidate ref={:08X} invalid handle", id);
+            continue;
+        }
+        const auto* block = CollectionBlock(*ref, *player);
+        if (trace) {
+            auto* base = ref->GetBaseObject();
+            auto* produce = base ? Produce(base) : nullptr;
+            logger::info("Collection candidate ref={:08X} base={:08X} type={} produce={:08X} flags={:08X} result={}",
+                id, base ? base->GetFormID() : 0, base ? static_cast<int>(base->GetFormType()) : -1,
+                produce ? produce->GetFormID() : 0, ref->GetFormFlags(), block ? block : "eligible");
+        }
+        if (block) continue;
         if (auto* actor = ref->As<RE::Actor>()) Loot(*actor, *player);
         else if (ref->GetBaseObject()->Is(RE::FormType::Ingredient))
             player->PickUpObject(ref.get(), std::max(1, ref->extraList.GetCount()), false, false);
-        else if (ref->ActivateRef(player, 0, nullptr, 1, false)) ++plantsActivated;
+        else {
+            const bool accepted = ref->ActivateRef(player, 0, nullptr, 1, false);
+            if (accepted) ++plantsActivated;
+            if (trace) logger::info("Collection plant activation ref={:08X} accepted={} flags={:08X}", id, accepted, ref->GetFormFlags());
+        }
     }
     if (started || plantsActivated)
         logger::info("Collection scan candidates={} plantActivations={}", nearby.size(), plantsActivated);
