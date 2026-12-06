@@ -4,8 +4,8 @@ import './survival.css';
 
 const meters = [
   { name: '饱食', icon: '◈', recovery: '进食补充饱食', affected: '体力' },
-  { name: '水分', icon: '◆', recovery: '饮品和汤补充水分', affected: '魔力' },
-  { name: '精神', icon: '☾', recovery: '每睡一小时恢复 15 点', affected: '生命' },
+  { name: '水分', icon: '◆', recovery: '饮品和汤补充水分', affected: '生命' },
+  { name: '精神', icon: '☾', recovery: '每睡一小时恢复 15 点', affected: '魔力' },
 ] as const;
 
 export type SurvivalMeter = { id: number; current: number; maximum: number; tier: number; penaltyPercent?: number };

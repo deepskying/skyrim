@@ -3,7 +3,7 @@
 #include <mutex>
 
 namespace workshop_survival_penalties {
-inline constexpr std::array values{RE::ActorValue::kStamina, RE::ActorValue::kMagicka, RE::ActorValue::kHealth};
+inline constexpr std::array values{RE::ActorValue::kStamina, RE::ActorValue::kHealth, RE::ActorValue::kMagicka};
 
 inline std::mutex lock;
 inline std::array<float, survival_rules::meterCount> applied{};
