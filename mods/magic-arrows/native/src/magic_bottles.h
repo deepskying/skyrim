@@ -147,8 +147,19 @@ inline bool Bind(int index){
 }
 inline void Reset(){slots.fill({});legacyOrders.clear();handled.clear();selectedSpell=0;restored=false;++epoch;}
 inline void Restore(){if(restored)return;for(int i=0;i<bottle_rules::capacity;++i)Bind(i);restored=true;++epoch;handled.clear();}
+inline bool CanUseRecipe(RE::PlayerCharacter* player, RE::SpellItem* spell) {
+    return spell && bottle_collection::CanUseRecipe(spell == bottle_collection::recipe, player->HasSpell(spell));
+}
 inline void Init(){
-    craft_order::bottleValid=[](RE::PlayerCharacter*,const craft_order_rules::Entry& e){auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(e.spell);if(!spell||!Denial(spell).empty())return false;for(int i=0;i<bottle_rules::capacity;++i)if(slots[i].spell==e.spell&&Item(i)&&Item(i)->GetFormID()==e.arrow)return true;return false;};
+    craft_order::bottleValid=[](RE::PlayerCharacter* player, const craft_order_rules::Entry& entry) {
+        auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(entry.spell);
+        if (!CanUseRecipe(player, spell) || !Denial(spell).empty()) return false;
+        for (int i = 0; i < bottle_rules::capacity; ++i) {
+            auto* item = Item(i);
+            if (slots[i].reserved && slots[i].spell == entry.spell && item && item->GetFormID() == entry.arrow) return true;
+        }
+        return false;
+    };
     available=SKSE::GetSerializationInterface()!=nullptr;for(int i=0;i<bottle_rules::capacity;++i)available&=Item(i)!=nullptr;for(int i=0;i<bottle_rules::capacity;++i)for(int e=0;e<bottle_rules::proxyEffects;++e)available&=Proxy(i,e)!=nullptr;}
 inline int Find(RE::SpellItem* spell){for(int i=0;i<bottle_rules::capacity;++i)if(slots[i].reserved&&slots[i].spell==spell->GetFormID())return i;return -1;}
 inline int Queued(int slot){return craft_order_rules::Queued(craft_order::queue,slots[slot].spell,1);}
@@ -173,7 +184,7 @@ inline void Start(RE::PlayerCharacter* p,const json& q){
     CheckRequest(q);
     if(!p||p->IsDead()||!crafting_access::Nearby(p).alchemy)throw std::runtime_error("请靠近炼金台后制作魔法瓶");
     auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(q.at("spell").get<RE::FormID>());
-    if(!spell||(spell!=bottle_collection::recipe&&!p->HasSpell(spell)))throw std::runtime_error("尚未掌握该法术");
+    if(!CanUseRecipe(p,spell))throw std::runtime_error("尚未掌握该法术");
     if(auto reason=Denial(spell);!reason.empty())throw std::runtime_error(reason);
     if(!q.at("quantity").is_number_integer())throw std::runtime_error("数量必须为整数");
     const auto count=q.at("quantity").get<std::int64_t>();

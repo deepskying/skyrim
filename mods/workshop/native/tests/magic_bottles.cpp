@@ -57,6 +57,9 @@ int main(){
         assert(Refund(23,remaining,total)*total<=23*remaining);
     }
     using namespace bottle_collection;
+    assert(CanUseRecipe(true, false));
+    assert(CanUseRecipe(false, true));
+    assert(!CanUseRecipe(false, false));
     auto collection = Defaults();
     assert(CanLoot(collection, false) && !CanLoot(collection, true));
     for (const auto& option : options) {

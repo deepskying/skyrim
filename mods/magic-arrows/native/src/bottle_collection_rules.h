@@ -27,4 +27,7 @@ constexpr bool Enabled(const Settings& settings, Category category) {
 constexpr bool CanLoot(const Settings& settings, bool inCombat) {
     return !inCombat && Enabled(settings, Category::corpses);
 }
+constexpr bool CanUseRecipe(bool builtInCollection, bool learned) {
+    return builtInCollection || learned;
+}
 }

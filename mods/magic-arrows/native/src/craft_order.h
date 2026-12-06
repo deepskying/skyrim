@@ -132,10 +132,15 @@ inline void Tick(RE::PlayerCharacter* p,const std::string& pauseReason) {
     waitReason.clear();
     if(queue.empty()||!p||paused!=craft_order_rules::Pause::none)return;
     auto& entry=queue.front();
-    auto* spell=RE::TESForm::LookupByID<RE::SpellItem>(entry.spell);
     auto* product=Form(entry.arrow);
-    const bool valid=entry.kind==1?(bottleValid&&bottleValid(p,entry)):(product&&product->As<RE::TESAmmo>());
-    if(!spell||!p->HasSpell(spell)||!valid){Abort(entry,"法术或成品已不可用");queue.erase(queue.begin());++revision;return;}
+    bool valid = false;
+    if (entry.kind == 1) {
+        valid = product && bottleValid && bottleValid(p, entry);
+    } else {
+        auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(entry.spell);
+        valid = spell && p->HasSpell(spell) && product && product->As<RE::TESAmmo>();
+    }
+    if(!valid){Abort(entry,"法术或成品已不可用");queue.erase(queue.begin());++revision;return;}
     if(!craft_order_rules::CanProduce(queue,Magicka(p))){waitReason="等待法力恢复";return;}
     const int before=crafting::Count(p,product);
     if(before==INT_MAX){waitReason="库存数量已达上限";return;}
