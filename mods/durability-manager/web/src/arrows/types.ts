@@ -1,4 +1,5 @@
 import type { Bottles } from './bottle-types';
+import type { SurvivalState } from '../Survival';
 export type Stack = { id: number; count: number };
 export type Adapter = { runtime?: boolean; family?: string; material?: string; charge?: number; mana?: number; gold?: number; releaseMode?: string; castRoute?: string };
 export type Arrow = { id: number; name: string; count: number; damage: number; family: string; equipped?: boolean; usable?: boolean; bolt?: boolean; runtimeBase?: boolean; fireballBase?: boolean; spellBound?: boolean; adapter?: Adapter };
@@ -29,6 +30,7 @@ export type ArrowState = {
   ammoQueue?: { available: boolean; enabled: boolean; ids: number[]; items?: Arrow[]; limit: number; finished?: boolean };
   followers?: { available: boolean; consumeMagicArrows: boolean };
   soulPool?: SoulPool;
+  survival?: SurvivalState | null;
   divineBlood?: DivineBlood;
   bottles?: Bottles;
   quote?: Quote | null; normalQuote?: NormalQuote | null;

@@ -223,7 +223,7 @@ namespace
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.6.1";
+    constexpr std::string_view kPluginVersion = "2.9.0";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
@@ -3114,17 +3114,19 @@ namespace
         // Queued crafting progress rides the same snapshot, so it clears with the rest.
         const auto craftPayload = unified_workshop::CraftOrderJson();
         const auto soulPayload = unified_workshop::SoulPoolHudJson();
+        const auto survivalPayload = unified_workshop::SurvivalHudJson();
 #else
         const auto craftPayload = std::string(R"({"entries":[],"paused":false,"reason":""})");
         const auto soulPayload = std::string(R"({"enabled":false,"points":0,"capacity":0,"tier":0})");
+        const auto survivalPayload = std::string("null");
 #endif
-        const auto payload = itemsPayload + positionPayload + playerPayload + craftPayload + soulPayload;
+        const auto payload = itemsPayload + positionPayload + playerPayload + craftPayload + soulPayload + survivalPayload;
         if (payload != g_equippedHudPayload) {
             if (g_equippedHudPayload.empty())
                 logger::info("Equipped HUD snapshot: {} item(s).", items.size());
             g_equippedHudPayload = payload;
             g_equippedHudVisible = true; // Player stats remain visible even with empty hands.
-            const auto script = "window.DurabilityManager?.updateHudPosition?.(" + positionPayload + ");window.DurabilityManager?.updateEquippedHud(" + itemsPayload + ");window.DurabilityManager?.updatePlayerHud?.(" + playerPayload + ");window.DurabilityManager?.updateCraftOrders?.(" + craftPayload + ");window.DurabilityManager?.updateSoulPool?.(" + soulPayload + ");";
+            const auto script = "window.DurabilityManager?.updateHudPosition?.(" + positionPayload + ");window.DurabilityManager?.updateEquippedHud(" + itemsPayload + ");window.DurabilityManager?.updatePlayerHud?.(" + playerPayload + ");window.DurabilityManager?.updateCraftOrders?.(" + craftPayload + ");window.DurabilityManager?.updateSoulPool?.(" + soulPayload + ");window.DurabilityManager?.updateSurvival?.(" + survivalPayload + ");";
             g_prisma->Invoke(g_view, script.c_str());
             if (g_equippedHudVisible) g_prisma->Show(g_view);
         }
@@ -4211,9 +4213,14 @@ namespace
         PreparePlayerRuntimeEffectsForStateChange();
     }
 
-    panel_power::Power g_panelPower("DurabilityManager.esp", [] {
+    const auto openWorkshopPower = [] {
         if (g_prisma && g_view && !g_prisma->HasAnyActiveFocus()) TogglePanel();
-    });
+    };
+#ifdef UNIFIED_WORKSHOP
+    panel_power::Power g_panelPower("AdventureWorkshop.esp", openWorkshopPower, "DurabilityManager.esp");
+#else
+    panel_power::Power g_panelPower("DurabilityManager.esp", openWorkshopPower);
+#endif
 
     void OnSKSEMessage(SKSE::MessagingInterface::Message* a_message)
     {

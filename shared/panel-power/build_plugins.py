@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODULES = {
     "inventory-manager": ("InventoryManager", "打开物品管理"),
     "durability-manager": ("DurabilityManager", "打开装备维护"),
+    "workshop": ("AdventureWorkshop", "打开冒险工坊"),
     "follower-spellbook-manager": ("FollowerSpellbookManager", "打开随从法术"),
     "music-manager": ("MusicManager", "打开音乐管理"),
 }

@@ -1,0 +1,403 @@
+#pragma once
+#include "survival_rules.h"
+#include "survival_nutrition.h"
+#include "survival_penalties.h"
+#include "../../../magic-arrows/native/src/crafting.h"
+#include "../../../magic-arrows/native/src/crafting_access.h"
+#include "../../../magic-arrows/native/src/soul_pool_record.h"
+#include <bit>
+#include <charconv>
+#include <fstream>
+#include <limits>
+#include <optional>
+#include <ranges>
+#include <stdexcept>
+
+namespace workshop_survival {
+using json = nlohmann::json;
+using soul_pool_rules::Material;
+using soul_pool_rules::UpgradeOption;
+inline constexpr std::uint32_t record = 0x56525553; // SURV
+inline constexpr int maxTier = soul_pool_rules::maxTier;
+inline constexpr std::array names{"饱食", "水分", "精神"};
+
+struct Offer {
+    int gain = 0;
+    std::array<UpgradeOption, 2> options;
+    std::uint64_t revision = 0;
+};
+
+inline std::array<survival_rules::Status, survival_rules::meterCount> meters{};
+inline std::array<Offer, survival_rules::meterCount> offers{};
+inline survival_rules::Clock clock;
+inline std::uint64_t offerRevision = 0;
+inline bool ready = false;
+inline bool legacyNeeds = false;
+inline bool iNeedLoaded = false;
+inline RE::TESQuest* iNeedQuest = nullptr;
+inline RE::SpellItem* iNeedAbility = nullptr;
+inline std::unordered_map<RE::FormID, survival_nutrition::Override> nutritionOverrides;
+
+inline bool Enabled() { return ready && !legacyNeeds; }
+inline int RefreshGold(int tier) { return soul_pool_rules::UpgradeGold(tier) / 5; }
+inline bool LegacyNeedsActive()
+{
+    if (!iNeedLoaded) return false;
+    auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+    auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    if (!policy || !iNeedQuest || !iNeedAbility || !player) return true;
+    const auto handle = policy->GetHandleForObject(RE::FormType::Quest, iNeedQuest);
+    RE::BSTSmartPointer<RE::BSScript::Object> script;
+    if (!vm->FindBoundObject(handle, "_SNQuestScript", script) || !script) return true;
+    const auto* enabled = script->GetVariable("::EnableMod_var");
+    // Wait for iNeed's DisableMod routine to remove its needs ability as well.
+    return !enabled || !enabled->IsBool() || enabled->GetBool() || player->HasSpell(iNeedAbility);
+}
+inline float Hour()
+{
+    auto* calendar = RE::Calendar::GetSingleton();
+    return calendar ? calendar->GetHoursPassed() : std::numeric_limits<float>::quiet_NaN();
+}
+inline void Tick()
+{
+    if (!ready) return;
+    const bool legacyActive = LegacyNeedsActive();
+    if (legacyActive != legacyNeeds) {
+        legacyNeeds = legacyActive;
+        clock = {};
+    }
+    if (Enabled()) clock.Sample(meters, Hour());
+    workshop_survival_penalties::Sync(meters, Enabled());
+}
+inline void Reset()
+{
+    meters = {};
+    offers = {};
+    clock = {};
+    ready = false;
+    workshop_survival_penalties::Forget();
+}
+inline void Suspend()
+{
+    ready = false;
+    clock = {};
+    workshop_survival_penalties::BeforeLoad();
+}
+inline void Resume()
+{
+    clock = {};
+    ready = true;
+    Tick();
+}
+
+inline void LoadNutritionOverrides(RE::TESDataHandler* data)
+{
+    const auto path = std::filesystem::path(REL::Module::get().filePath().data()).parent_path() /
+        "Data" / "SKSE" / "Plugins" / "AdventureWorkshop.nutrition.json";
+    std::ifstream file(path);
+    if (!file) {
+        logger::warn("Adventure Workshop nutrition overrides missing; using keyword and name rules");
+        return;
+    }
+    const auto rules = json::parse(file, nullptr, false);
+    if (!rules.is_object() || !rules.contains("overrides") || !rules["overrides"].is_array()) {
+        logger::warn("Adventure Workshop nutrition overrides must contain an overrides array");
+        return;
+    }
+    for (const auto& row : rules["overrides"]) {
+        try {
+            const auto plugin = row.at("plugin").get<std::string>();
+            const auto kind = survival_nutrition::ParseKind(row.at("kind").get<std::string>());
+            if (!kind) throw std::runtime_error("unknown nutrition category");
+            const auto ids = row.at("forms").get<std::vector<std::string>>();
+            survival_nutrition::Override rule{*kind, {}};
+            if (row.contains("small")) rule.halfPortion = row["small"].get<bool>();
+            for (const auto& id : ids) {
+                RE::FormID local = 0;
+                const auto [end, error] = std::from_chars(id.data(), id.data() + id.size(), local, 16);
+                if (error != std::errc{} || end != id.data() + id.size() || !local || local > 0xFFFFFF) {
+                    logger::warn("Invalid nutrition override FormID {} in {}", id, plugin);
+                    continue;
+                }
+                if (auto* item = data->LookupForm<RE::AlchemyItem>(local, plugin))
+                    nutritionOverrides.insert_or_assign(item->GetFormID(), rule);
+            }
+        } catch (const std::exception& error) {
+            logger::warn("Skipping invalid nutrition override: {}", error.what());
+        }
+    }
+}
+
+inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item)
+{
+    // ALCH forms do not reliably expose EditorID in the unmodified game.
+    using EditorID = const char* (*)(RE::FormID);
+    static const auto getEditorID = []() -> EditorID {
+        const auto tweaks = GetModuleHandleW(L"po3_Tweaks.dll");
+        return tweaks ? reinterpret_cast<EditorID>(GetProcAddress(tweaks, "GetFormEditorID")) : nullptr;
+    }();
+    const auto* editor = getEditorID ? getEditorID(item->GetFormID()) : item->GetFormEditorID();
+    const auto* name = item->GetName();
+    std::vector<std::string_view> keywords;
+    for (const auto* keyword : item->GetKeywords())
+        if (keyword && keyword->GetFormEditorID()) keywords.emplace_back(keyword->GetFormEditorID());
+    const auto registered = nutritionOverrides.find(item->GetFormID());
+    const auto rule = registered != nutritionOverrides.end() ? std::optional{registered->second} : std::nullopt;
+    return survival_nutrition::Calculate({item->IsFood(), item->IsPoison() || item->IsMedicine(),
+        editor ? editor : "", name ? name : "", keywords, rule});
+}
+
+class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
+    public RE::BSTEventSink<RE::TESSleepStartEvent>, public RE::BSTEventSink<RE::TESSleepStopEvent> {
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* event,
+        RE::BSTEventSource<RE::TESEquipEvent>*) override
+    {
+        if (!ready || !event || !event->equipped || event->actor.get() != RE::PlayerCharacter::GetSingleton())
+            return RE::BSEventNotifyControl::kContinue;
+        auto* item = RE::TESForm::LookupByID<RE::AlchemyItem>(event->baseObject);
+        if (!item) return RE::BSEventNotifyControl::kContinue;
+        const auto restore = Nutrition(item);
+        if (restore.food > 0 || restore.water > 0) {
+            Tick();
+            if (!Enabled()) return RE::BSEventNotifyControl::kContinue;
+            survival_rules::Restore(meters[survival_rules::food], static_cast<float>(restore.food));
+            survival_rules::Restore(meters[survival_rules::water], static_cast<float>(restore.water));
+            workshop_survival_penalties::Sync(meters, Enabled());
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent* event,
+        RE::BSTEventSource<RE::TESSleepStartEvent>*) override
+    {
+        if (Enabled() && event) clock.Sleep(meters, Hour(), true);
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent* event,
+        RE::BSTEventSource<RE::TESSleepStopEvent>*) override
+    {
+        if (Enabled() && event) {
+            clock.Sleep(meters, Hour(), false);
+            workshop_survival_penalties::Sync(meters, true);
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+};
+
+inline void Init()
+{
+    static Events events;
+    if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) {
+        source->AddEventSink<RE::TESEquipEvent>(&events);
+        source->AddEventSink<RE::TESSleepStartEvent>(&events);
+        source->AddEventSink<RE::TESSleepStopEvent>(&events);
+    }
+    if (auto* data = RE::TESDataHandler::GetSingleton()) {
+        iNeedLoaded = data->LookupLoadedModByName("iNeed.esp") || data->LookupLoadedLightModByName("iNeed.esp");
+        iNeedQuest = data->LookupForm<RE::TESQuest>(0xD62, "iNeed.esp");
+        iNeedAbility = data->LookupForm<RE::SpellItem>(0xD63, "iNeed.esp");
+        legacyNeeds = iNeedLoaded;
+        LoadNutritionOverrides(data);
+    }
+}
+
+inline Offer Roll()
+{
+    static std::mt19937 rng{std::random_device{}()};
+    std::vector<RE::FormID> candidates;
+    if (auto* data = RE::TESDataHandler::GetSingleton()) {
+        for (auto* item : data->GetFormArray<RE::IngredientItem>()) {
+            if (item && !item->IsDeleted() && !item->IsIgnored() && item->GetGoldValue() >= 5)
+                candidates.push_back(item->GetFormID());
+        }
+    }
+    if (candidates.size() < 2) throw std::runtime_error("可用炼金材料不足，无法抽取甲乙方案");
+    Offer offer;
+    offer.gain = std::uniform_int_distribution<int>(soul_pool_rules::minUpgrade, soul_pool_rules::maxUpgrade)(rng);
+    const int kinds = (std::min)(soul_pool_rules::UpgradeKinds(offer.gain), static_cast<int>(candidates.size() / 2));
+    const auto counts = soul_pool_rules::RollUpgradeCounts(kinds, rng);
+    std::ranges::shuffle(candidates, rng);
+    std::size_t next = 0;
+    for (auto& plan : offer.options)
+        for (const int count : counts)
+            plan.materials.push_back({candidates[next++], count});
+    offer.revision = ++offerRevision;
+    return offer;
+}
+
+inline json Readouts()
+{
+    json snapshots = json::array();
+    for (std::size_t i = 0; i < meters.size(); ++i) {
+        const auto& meter = meters[i];
+        snapshots.push_back({{"id", i}, {"current", static_cast<int>(std::ceil(meter.current))},
+            {"maximum", meter.capacity}, {"tier", meter.tier},
+            {"penaltyPercent", survival_rules::PenaltyPercent(meter)}});
+    }
+    return snapshots;
+}
+
+inline json Hud()
+{
+    Tick();
+    if (!Enabled()) return nullptr;
+    return Readouts();
+}
+
+inline int Owned(const RE::TESObjectREFR::InventoryItemMap& inventory, RE::TESBoundObject* item)
+{
+    const auto it = inventory.find(item);
+    return item && it != inventory.end() && it->second.second && !it->second.second->IsQuestObject()
+        ? it->second.first : 0;
+}
+
+inline json State(RE::PlayerCharacter* player)
+{
+    Tick();
+    json status{{"enabled", Enabled()}, {"legacy", legacyNeeds},
+        {"meters", json::array()}, {"gold", 0}};
+    if (!Enabled() || !player) return status;
+    status["meters"] = Readouts();
+    const auto inventory = player->GetInventory();
+    status["gold"] = Owned(inventory, RE::TESForm::LookupByID<RE::TESBoundObject>(0xF));
+    for (std::size_t i = 0; i < meters.size(); ++i) {
+        const auto tier = meters[i].tier;
+        auto& entry = status["meters"][i];
+        if (tier >= maxTier) continue;
+        auto& offer = offers[i];
+        if (!offer.gain) {
+            try { offer = Roll(); }
+            catch (const std::runtime_error&) { continue; }
+        }
+        entry["offer"] = {{"revision", offer.revision}, {"gain", offer.gain},
+            {"cost", soul_pool_rules::UpgradeGold(tier)}, {"refresh", RefreshGold(tier)},
+            {"plans", json::array()}};
+        for (const auto& option : offer.options) {
+            json materials = json::array();
+            for (const auto& material : option.materials) {
+                auto* item = RE::TESForm::LookupByID<RE::IngredientItem>(material.form);
+                materials.push_back({{"id", material.form}, {"name", item ? crafting::Name(item) : "来源缺失的材料"},
+                    {"count", material.count}, {"owned", Owned(inventory, item)}});
+            }
+            entry["offer"]["plans"].push_back(std::move(materials));
+        }
+    }
+    return status;
+}
+
+inline std::string Apply(RE::PlayerCharacter* player, const json& request, bool refresh)
+{
+    Tick();
+    if (!Enabled()) throw std::runtime_error("生存状态尚未启用");
+    if (!player || !crafting_access::Nearby(player).alchemy) throw std::runtime_error("请靠近炼金台");
+    const int index = request.at("meter").get<int>();
+    if (index < 0 || index >= static_cast<int>(meters.size())) throw std::runtime_error("无效的强化项目");
+    auto& meter = meters[index];
+    auto& offer = offers[index];
+    if (!offer.gain || meter.tier >= maxTier || request.at("revision").get<std::uint64_t>() != offer.revision)
+        throw std::runtime_error("强化方案已变更，请重新选择");
+    const auto inventory = player->GetInventory();
+    auto* gold = RE::TESForm::LookupByID<RE::TESBoundObject>(0xF);
+    const int cost = refresh ? RefreshGold(meter.tier) : soul_pool_rules::UpgradeGold(meter.tier);
+    if (Owned(inventory, gold) < cost) throw std::runtime_error("金币不足");
+    if (refresh) {
+        auto next = Roll();
+        player->RemoveItem(gold, cost, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+        offer = std::move(next);
+        return "已刷新强化增幅和两套材料";
+    }
+    const int option = request.at("plan").get<int>();
+    if (option < 0 || option >= static_cast<int>(offer.options.size())) throw std::runtime_error("无效的材料方案");
+    std::vector<std::pair<RE::IngredientItem*, int>> costs;
+    for (const auto& material : offer.options[option].materials) {
+        auto* item = RE::TESForm::LookupByID<RE::IngredientItem>(material.form);
+        if (Owned(inventory, item) < material.count) throw std::runtime_error("材料不足");
+        costs.emplace_back(item, material.count);
+    }
+    if (costs.empty()) throw std::runtime_error("没有可用的材料方案");
+    Tick();
+    for (const auto& [item, count] : costs)
+        player->RemoveItem(item, count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+    player->RemoveItem(gold, cost, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+    const int gain = offer.gain;
+    meter.capacity += gain;
+    ++meter.tier;
+    offer = {};
+    workshop_survival_penalties::Sync(meters, true);
+    return std::string(names[index]) + "上限 +" + std::to_string(gain);
+}
+
+inline void Save(SKSE::SerializationInterface* api)
+{
+    if (Enabled()) clock.Sample(meters, Hour());
+    std::vector<std::uint32_t> words;
+    for (std::size_t i = 0; i < meters.size(); ++i) {
+        const auto& meter = meters[i];
+        const auto& offer = offers[i];
+        words.insert(words.end(), {std::bit_cast<std::uint32_t>(meter.current), static_cast<std::uint32_t>(meter.capacity),
+            static_cast<std::uint32_t>(meter.tier), static_cast<std::uint32_t>(offer.gain)});
+        for (const auto& option : offer.options) {
+            words.push_back(static_cast<std::uint32_t>(option.materials.size()));
+            for (const auto& [form, count] : option.materials)
+                words.insert(words.end(), {form, static_cast<std::uint32_t>(count)});
+        }
+    }
+    api->WriteRecord(record, 1, words.data(), static_cast<std::uint32_t>(words.size() * sizeof(words.front())));
+}
+
+inline bool Load(SKSE::SerializationInterface* api, std::uint32_t type, std::uint32_t version, std::uint32_t length)
+{
+    if (type != record) return false;
+    constexpr std::size_t minimum = survival_rules::meterCount * 6;
+    constexpr std::size_t maximum = survival_rules::meterCount * (6 + 4 * soul_pool_rules::maxMaterials);
+    if (version != 1 || length % 4 || length / 4 < minimum || length / 4 > maximum) return true;
+    std::vector<std::uint32_t> words(length / 4);
+    if (api->ReadRecordData(words.data(), length) != length) return true;
+    auto restored = decltype(meters){};
+    auto rolled = decltype(offers){};
+    std::size_t cursor = 0;
+    for (std::size_t i = 0; i < restored.size(); ++i) {
+        if (cursor + 4 > words.size()) return true;
+        const float current = std::bit_cast<float>(words[cursor++]);
+        const auto capacity = words[cursor++];
+        const auto tier = words[cursor++];
+        const auto gain = words[cursor++];
+        constexpr auto base = static_cast<std::uint32_t>(survival_rules::initial);
+        if (tier > maxTier || capacity < base + tier || capacity > base + tier * 100 ||
+            gain > 100 || !std::isfinite(current) || current < 0 || current > capacity) return true;
+        restored[i] = {current, static_cast<int>(capacity), static_cast<int>(tier)};
+        Offer offer;
+        offer.gain = static_cast<int>(gain);
+        bool valid = gain > 0;
+        std::unordered_set<RE::FormID> seen;
+        for (auto& plan : offer.options) {
+            if (cursor >= words.size()) return true;
+            const auto count = words[cursor++];
+            if (count > soul_pool_rules::maxMaterials || cursor + 2 * count > words.size()) return true;
+            if (!count) valid = false;
+            for (std::uint32_t j = 0; j < count; ++j) {
+                const auto from = words[cursor++];
+                const auto amount = words[cursor++];
+                RE::FormID form = 0;
+                if (amount < 1 || amount > soul_pool_rules::maxMaterialCount || !api->ResolveFormID(from, form) ||
+                    !RE::TESForm::LookupByID<RE::IngredientItem>(form) || !seen.insert(form).second) {
+                    valid = false;
+                } else {
+                    plan.materials.push_back({form, static_cast<int>(amount)});
+                }
+            }
+        }
+        if (valid) {
+            offer.revision = ++offerRevision;
+            rolled[i] = std::move(offer);
+        }
+    }
+    if (cursor == words.size()) {
+        meters = std::move(restored);
+        offers = std::move(rolled);
+    }
+    return true;
+}
+}

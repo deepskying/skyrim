@@ -11,7 +11,8 @@
 namespace panel_power {
 class Power final : public RE::BSTEventSink<RE::TESSpellCastEvent> {
 public:
-    Power(const char* plugin, std::function<void()> open) : plugin_(plugin), open_(std::move(open)) {}
+    Power(const char* plugin, std::function<void()> open, const char* legacyPlugin = nullptr) :
+        plugin_(plugin), open_(std::move(open)), legacyPlugin_(legacyPlugin ? legacyPlugin : "") {}
 
     void OnMessage(SKSE::MessagingInterface::Message* message)
     {
@@ -19,6 +20,8 @@ public:
         case SKSE::MessagingInterface::kDataLoaded: {
             auto* data = RE::TESDataHandler::GetSingleton();
             spell_ = data ? data->LookupForm<RE::SpellItem>(0x800, plugin_) : nullptr;
+            if (!spell_ && data && !legacyPlugin_.empty())
+                spell_ = data->LookupForm<RE::SpellItem>(0x800, legacyPlugin_);
             if (!spell_) {
                 SKSE::log::warn("Panel power unavailable: enable {} (hotkey remains available)", plugin_);
                 return;
@@ -44,7 +47,7 @@ public:
                 auto* player = RE::PlayerCharacter::GetSingleton();
                 if (!player) return;
                 auto ini = std::filesystem::path(REL::Module::get().filePath().data()).parent_path() /
-                    "Data" / "SKSE" / "Plugins" / std::filesystem::path(plugin_).replace_extension(".ini");
+                    "Data" / "SKSE" / "Plugins" / std::filesystem::path(legacyPlugin_.empty() ? plugin_ : legacyPlugin_).replace_extension(".ini");
                 enabled_ = GetPrivateProfileIntW(L"PanelPower", L"Enabled", 1, ini.c_str()) != 0;
                 if (enabled_ && !player->HasSpell(spell_)) player->AddSpell(spell_);
                 else if (!enabled_ && player->HasSpell(spell_)) player->RemoveSpell(spell_);
@@ -81,6 +84,7 @@ public:
 private:
     std::string plugin_;
     std::function<void()> open_;
+    std::string legacyPlugin_;
     RE::SpellItem* spell_ = nullptr;
     std::uint64_t generation_ = 0;
     bool registered_ = false;

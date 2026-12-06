@@ -1,4 +1,6 @@
 #include "../../../durability-manager/native/src/hud_rules.h"
+#include "../src/survival_rules.h"
+#include "../src/survival_nutrition.h"
 #include <cassert>
 #include <limits>
 
@@ -17,4 +19,81 @@ int main()
     assert(!ShouldDisplay(true, true, 10, 0, 30));
     assert(!ShouldDisplay(true, true, std::numeric_limits<float>::infinity(), 100, 30));
     assert(!ShouldDisplay(true, true, 10, std::numeric_limits<float>::quiet_NaN(), 30));
+
+    using namespace survival_rules;
+    assert(PenaltyPercent({25.0F, 100}) == 0);
+    assert(PenaltyPercent({24.99F, 100}) == 10);
+    assert(PenaltyPercent({10.01F, 100}) == 10);
+    assert(PenaltyPercent({10.0F, 100}) == 20);
+    assert(PenaltyPercent({0.0F, 100}) == 30);
+    assert(PenaltyPercent({50.0F, 200}) == 0);
+    assert(PenaltyPercent({20.0F, 200}) == 20);
+    const auto fromFull = PlanCapChange(100.0F, 100.0F, 0.0F, 30);
+    assert(fromFull.temporaryDelta == -30.0F && fromFull.currentAfter == 70.0F && fromFull.restoreBefore == 0.0F);
+    const auto fromLow = PlanCapChange(100.0F, 1.0F, 0.0F, 30);
+    assert(fromLow.temporaryDelta == -30.0F && fromLow.currentAfter == 1.0F && fromLow.restoreBefore == 30.0F);
+    const auto fromPartial = PlanCapChange(100.0F, 95.0F, 0.0F, 30);
+    assert(fromPartial.temporaryDelta == -30.0F && fromPartial.currentAfter == 70.0F && fromPartial.restoreBefore == 5.0F);
+    const auto resume = PlanCapChange(70.0F, 21.0F, 30.0F, 0);
+    assert(resume.temporaryDelta == 30.0F && resume.currentAfter == 21.0F && resume.restoreBefore == 0.0F);
+    const auto unchanged = PlanCapChange(70.0F, 30.0F, 30.0F, 30);
+    assert(unchanged.temporaryDelta == 0.0F && unchanged.currentAfter == 30.0F);
+    const auto otherBuff = PlanCapChange(90.0F, 50.0F, 30.0F, 30);
+    assert(otherBuff.temporaryDelta == -6.0F && otherBuff.currentAfter == 50.0F && otherBuff.restoreBefore == 6.0F);
+    const auto minimum = PlanCapChange(1.0F, 0.2F, 0.0F, 30);
+    assert(minimum.temporaryDelta == 0.0F && minimum.currentAfter == 0.2F);
+
+    std::array<Status, meterCount> meters{};
+    Clock clock;
+    clock.Sample(meters, 240.0F);
+    clock.Sample(meters, 245.0F); // Waiting or travel consumes all three values.
+    assert(meters[food].current == 80.0F && meters[water].current == 70.0F && meters[rest].current == 75.0F);
+    meters[rest].capacity = 145;
+    clock.Sleep(meters, 245.0F, true);
+    clock.Sample(meters, 246.0F);
+    clock.Sleep(meters, 247.0F, false); // Interrupted after two actual hours.
+    assert(meters[food].current == 72.0F && meters[water].current == 58.0F && meters[rest].current == 105.0F);
+    clock.Sample(meters, 247.0F);
+    assert(meters[rest].current == 105.0F); // No second charge for the same clock interval.
+    clock.Sleep(meters, 247.0F, true);
+    clock.Sleep(meters, 255.0F, false);
+    assert(meters[rest].current == 145.0F);
+    clock.Sample(meters, 230.0F); // A clock rollback does not generate recovery.
+    clock.Sample(meters, 231.0F);
+    assert(meters[rest].current == 140.0F);
+    Restore(meters[water], 30.0F);
+    assert(meters[water].current == 34.0F);
+
+    using survival_nutrition::Calculate;
+    using survival_nutrition::Kind;
+    using survival_nutrition::Override;
+    using Recovery = survival_nutrition::Restore;
+    const std::array<std::string_view, 0> noKeywords{};
+    const std::array<std::string_view, 1> stew{"VendorItemFoodStew"};
+    const std::array<std::string_view, 1> nonAlcohol{"VendorItemDrinkNonAlcohol"};
+    const std::array<std::string_view, 1> raw{"VendorItemFoodRaw"};
+    const std::array<std::string_view, 1> poison{"VendorItemPoison"};
+    const std::array<std::string_view, 1> waterKeyword{"VendorItemDrinkWater"};
+    assert((Calculate({true, false, "CACO_FoodIngrWater01", "一壶水", waterKeyword}) == Recovery{0, 35}));
+    assert((Calculate({true, false, "BYOHFoodMilk", "牛奶罐", raw}) == Recovery{8, 25}));
+    assert((Calculate({true, false, "CACO_FoodDrinkJuiceApple", "苹果汁", nonAlcohol}) == Recovery{0, 25}));
+    assert((Calculate({true, false, "CACO_FoodDrinkTeaLavenderHoney", "薰衣草蜂蜜茶", nonAlcohol}) == Recovery{0, 25}));
+    assert((Calculate({true, false, "CACO_FoodDrinkAppleCider_Nernie", "苹果酒", nonAlcohol}) == Recovery{0, 20}));
+    assert((Calculate({true, false, "FoodBlackBriarMeadPrivateReserve", "黑莓", noKeywords}) == Recovery{0, 15}));
+    assert((Calculate({true, false, "DLC2Shein", "烤肉", noKeywords, Override{Kind::wine, {}}}) == Recovery{0, 10}));
+    assert((Calculate({true, false, "DLC2Sujamma", "沙琪玛", noKeywords}) == Recovery{0, 5}));
+    assert((Calculate({true, false, "FoodBeefStew", "炖牛肉", stew}) == Recovery{30, 20}));
+    assert((Calculate({true, false, "CACO_Food4SoupClamChowder_BF", "海芬加蛤蜊切达汤", stew}) == Recovery{30, 20}));
+    assert((Calculate({true, false, "FoodTomatoSoup", "番茄汤", stew}) == Recovery{18, 25}));
+    assert((Calculate({true, false, "Alax_AppleBitten02", "被咬过的红苹果", noKeywords}) == Recovery{5, 5}));
+    assert((Calculate({true, false, "FoodHuntersPorkPieQuarter", "猎人派切片", noKeywords}) == Recovery{15, 0}));
+    assert((Calculate({true, false, "SliceOfCarrotSoup", "一小份胡萝卜汤", stew}) == Recovery{9, 13}));
+    assert((Calculate({true, false, "RawMeat", "生肉", raw}) == Recovery{8, 0}));
+    assert((Calculate({true, false, "FoodBakedApple", "烤苹果", noKeywords}) == Recovery{10, 10}));
+    assert((Calculate({true, false, "FoodSteak", "猪肉排", noKeywords}) == Recovery{30, 0}));
+    assert((Calculate({true, false, "FoodSteak", "猪肉排", poison}) == Recovery{}));
+    assert((Calculate({true, true, "FoodMilk", "牛奶", noKeywords}) == Recovery{}));
+    assert((Calculate({true, false, "MAG_DrugsSkooma", "斯库玛", noKeywords}) == Recovery{}));
+    assert((Calculate({false, false, "PotionBlackberry", "苹果", noKeywords}) == Recovery{}));
+    assert((Calculate({true, false, "MysteryMeal", "未知食物", noKeywords}) == Recovery{15, 0}));
 }

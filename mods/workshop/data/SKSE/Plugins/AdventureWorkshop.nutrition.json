@@ -1,0 +1,151 @@
+{
+  "overrides": [
+    {
+      "plugin": "Skyrim.esm",
+      "kind": "beerMead",
+      "forms": [
+        "107A8A",
+        "F693F",
+        "555E8",
+        "9380D",
+        "508CA",
+        "34C5E",
+        "34C5D",
+        "2C35A"
+      ]
+    },
+    {
+      "plugin": "Skyrim.esm",
+      "kind": "wine",
+      "forms": [
+        "F257E",
+        "85368",
+        "C5349",
+        "C5348",
+        "3133C",
+        "3133B",
+        "1895F"
+      ]
+    },
+    {
+      "plugin": "Skyrim.esm",
+      "kind": "spirits",
+      "forms": [
+        "D055E",
+        "B91D7",
+        "36D53"
+      ]
+    },
+    {
+      "plugin": "Skyrim.esm",
+      "kind": "exclude",
+      "forms": [
+        "A9661"
+      ]
+    },
+    {
+      "plugin": "Update.esm",
+      "kind": "water",
+      "forms": [
+        "CCA111"
+      ]
+    },
+    {
+      "plugin": "Update.esm",
+      "kind": "milk",
+      "forms": [
+        "CCA121"
+      ]
+    },
+    {
+      "plugin": "HearthFires.esm",
+      "kind": "milk",
+      "forms": [
+        "3534"
+      ]
+    },
+    {
+      "plugin": "HearthFires.esm",
+      "kind": "wine",
+      "forms": [
+        "3535",
+        "3536"
+      ]
+    },
+    {
+      "plugin": "HearthFires.esm",
+      "kind": "breadCheese",
+      "forms": [
+        "9DB"
+      ]
+    },
+    {
+      "plugin": "Dragonborn.esm",
+      "kind": "beerMead",
+      "forms": [
+      "3572F",
+      "248CE"
+      ]
+    },
+    {
+      "plugin": "Dragonborn.esm",
+      "kind": "wine",
+      "forms": [
+      "320DF",
+      "248CC"
+      ]
+    },
+    {
+      "plugin": "Dragonborn.esm",
+      "kind": "spirits",
+      "forms": [
+        "24E0B",
+        "207E6",
+        "207E5"
+      ]
+    },
+    {
+      "plugin": "Complete Alchemy & Cooking Overhaul.esp",
+      "kind": "ordinaryDrink",
+      "forms": [
+        "1FB171"
+      ]
+    },
+    {
+      "plugin": "Skyrim Food Expansion.esp",
+      "kind": "cookedMeat",
+      "small": true,
+      "forms": [
+        "53",
+        "71"
+      ]
+    },
+    {
+      "plugin": "Diverse Hunters Camps.esp",
+      "kind": "cookedMeat",
+      "small": true,
+      "forms": [
+        "14C"
+      ]
+    },
+    {
+      "plugin": "GomaPeroLand.esp",
+      "kind": "exclude",
+      "forms": [
+        "26D51C"
+      ]
+    },
+    {
+      "plugin": "iNeed.esp",
+      "kind": "water",
+      "forms": [
+        "4376",
+        "437D",
+        "437F",
+        "3B2C5",
+        "3B2C8",
+        "3B2CC"
+      ]
+    }
+  ]
+}

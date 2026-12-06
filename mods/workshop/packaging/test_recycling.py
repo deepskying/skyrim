@@ -1,6 +1,6 @@
 import json
 import unittest
-from package import OUT, ROOT
+from package import OUT, PANEL_POWER, ROOT
 
 class NativeRecyclingTests(unittest.TestCase):
     def test_reported_mod_armor_reaches_resolvable_category_fallback(self):
@@ -29,7 +29,8 @@ class NativeRecyclingTests(unittest.TestCase):
     def test_package_has_no_old_recycling_runtime(self):
         self.assertTrue((OUT / 'SKSE/Plugins/EquipmentWorkshop.dll').is_file())
         self.assertTrue((OUT / 'SKSE/Plugins/EquipmentWorkshop.recycling.rules.json').is_file())
-        self.assertEqual({'DurabilityManager.esp', 'MagicArrows.esp'}, {p.name for p in OUT.glob('*.esp')})
+        self.assertEqual({PANEL_POWER, 'MagicArrows.esp', 'MagicBottles.esp', 'The Blood of Divines.esp'},
+                         {p.name for p in OUT.glob('*.esp')})
         self.assertFalse(list(OUT.rglob('zsr*')))
         self.assertFalse(list(OUT.rglob('SimpleRecycling*')))
 

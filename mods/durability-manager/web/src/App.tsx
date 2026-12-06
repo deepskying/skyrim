@@ -23,6 +23,7 @@ import { CraftOrderHud } from './CraftOrderHud';
 import { normalizeCraftOrders, type CraftOrderSnapshot } from './craft-hud';
 import { normalizeSoulPoolHud, type SoulPoolHudSnapshot } from './soul-hud';
 import { SoulPoolHud } from './SoulPoolHud';
+import { normalizeSurvivalHud, SurvivalHud, SurvivalPage, survivalPreview, type SurvivalMeter } from './Survival';
 import { PlayerHud } from './PlayerHud';
 import { normalizePlayerHud, type PlayerHudSnapshot } from './player-hud';
 import './hud.css';
@@ -45,6 +46,7 @@ declare global {
       updatePlayerHud: (state: unknown) => void;
       updateCraftOrders: (orders: unknown) => void;
       updateSoulPool: (pool: unknown) => void;
+      updateSurvival: (readings: unknown) => void;
       clearHud: () => void;
       updateHudPosition: (position: unknown) => void;
       reportReady: () => void;
@@ -57,7 +59,7 @@ declare global {
 }
 
 const emptyState: PanelState = {
-  version: '2.6.0',
+  version: '2.9.0',
   equipped: [], repairQueue: [], capturingHotkey: false,
   forge: { active: false, station: '', gold: 0, refreshCost: 0, refreshes: 0, cards: [] },
   settings: { hotkey: { key: 'A', keyCode: 0x1E, shift: true, ctrl: false, alt: false }, lowDurabilityThreshold: 30, weaponDisplaySeconds: 3, enableLowDurabilityWarning: true, enableWorkshopSounds: true, allowEnchantedItemsToBreak: true },
@@ -228,6 +230,7 @@ export function App() {
   const [playerHud, setPlayerHud] = useState<PlayerHudSnapshot>();
   const [craftOrders, setCraftOrders] = useState<CraftOrderSnapshot>();
   const [soulPool, setSoulPool] = useState<SoulPoolHudSnapshot>();
+  const [survival, setSurvival] = useState<SurvivalMeter[]>([]);
   useEffect(() => {
     if (!import.meta.env.DEV || !new URLSearchParams(window.location.search).has('hud-preview')) return;
     setPanelVisible(false);
@@ -243,6 +246,7 @@ export function App() {
       { spell: 2, name: '奥术箭·冰锥术', family: 'ice', total: 4500, remaining: 1500, label: '1.5K' },
     ] }));
     setSoulPool(normalizeSoulPoolHud({ enabled: true, points: 12, capacity: 20, tier: 1 }));
+    setSurvival(survivalPreview.meters);
   }, []);
   const escapeAction = useRef<() => void>(() => {});
   const navigateAction = useRef<(direction: number) => boolean>(() => false);
@@ -277,7 +281,8 @@ export function App() {
       updatePlayerHud: value => { const next = normalizePlayerHud(value); if (next) setPlayerHud(next); },
       updateCraftOrders: value => { const next = normalizeCraftOrders(value); if (next) setCraftOrders(next); },
       updateSoulPool: value => { const next = normalizeSoulPoolHud(value); if (next) setSoulPool(next); },
-      clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); },
+      updateSurvival: value => setSurvival(normalizeSurvivalHud(value)),
+      clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); setSurvival([]); },
       reportReady: () => send('ready', { version: emptyState.version }),
       escape: () => escapeAction.current(),
       openArrows: () => { setTab('arrows'); setEnhancingId(undefined); },
@@ -427,15 +432,16 @@ export function App() {
       </>}
       {hud.detail && <span className="hud-detail">{hud.detail}</span>}
     </div>
-  </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
+  </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled || survival.length > 0) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SurvivalHud readings={survival} /><SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
     <WorkshopNavigation tab={tab} forge={state.forge.active} arrows={!!state.unified || import.meta.env.DEV} onChange={next => { setTab(next); setEnhancingId(undefined); send('cancelHotkeyCapture'); if(next !== 'arrows') arrows.action('page', {page: next === 'workshop' ? 'equipment' : next}); }} /><div className="workshop-workspace">
-    <header className="forge-header"><div><p className="workshop-eyebrow">{tab === 'bottles' ? 'MAGIC BOTTLES' : tab === 'divine' ? 'DIVINE BLOOD' : tab === 'soul' ? 'SOUL POOL' : tab === 'arrows' ? 'MAGIC ARROWS' : tab === 'settings' ? 'YOUR PREFERENCES' : 'YOUR EQUIPMENT'}</p><h1>{tab === 'bottles' ? '魔法瓶工坊' : tab === 'divine' ? '神之血' : tab === 'soul' ? '灵魂池' : tab === 'arrows' ? '魔法箭工坊' : tab === 'settings' ? '工坊设置' : '每一次冒险，都值得悉心准备。'}</h1><p className="workshop-subtitle">{tab === 'bottles' ? '封存增益，饮下魔法，为旅途留一份从容。' : tab === 'divine' ? '以灵魂与炼金材料，凝结诸神的馈赠。' : tab === 'settings' ? '按你的习惯，设置工坊操作与提示。' : tab === 'soul' ? '吸魂自动入池，兑换成灵魂石后照常交给附魔台。' : tab === 'arrows' ? '整理箭矢，封存法术，为下一次冒险做好准备。' : '查看装备状态，修复磨损，探索新的强化。'}</p></div><div className="workshop-header-actions"><span className={`forge-context ${((tab === 'divine' || tab === 'bottles') ? arrows.state.craftingAccess?.alchemy : enhancing ? canEnhance : state.forge.active) ? 'active' : ''}`}>{(tab === 'divine' || tab === 'bottles') ? (arrows.state.craftingAccess?.alchemy ? '炼金台可用' : '需靠近炼金台') : enhancing ? (canEnhance ? '附魔台／锻造设备可用' : '需靠近附魔台或锻造设备') : state.forge.active ? `⚒ ${state.forge.station}` : '附近无锻造设施'}</span><button className="close" onClick={() => send('close')} aria-label="关闭面板" type="button">×</button></div></header>
+    <header className="forge-header"><div><p className="workshop-eyebrow">{tab === 'survival' ? 'SURVIVAL' : tab === 'bottles' ? 'MAGIC BOTTLES' : tab === 'divine' ? 'DIVINE BLOOD' : tab === 'soul' ? 'SOUL POOL' : tab === 'arrows' ? 'MAGIC ARROWS' : tab === 'settings' ? 'YOUR PREFERENCES' : 'YOUR EQUIPMENT'}</p><h1>{tab === 'survival' ? '体质强化' : tab === 'bottles' ? '魔法瓶工坊' : tab === 'divine' ? '神之血' : tab === 'soul' ? '灵魂池' : tab === 'arrows' ? '魔法箭工坊' : tab === 'settings' ? '工坊设置' : '每一次冒险，都值得悉心准备。'}</h1><p className="workshop-subtitle">{tab === 'survival' ? '消耗炼金材料和金币，提升饱食、水分和精神上限。' : tab === 'bottles' ? '封存增益，饮下魔法，为旅途留一份从容。' : tab === 'divine' ? '以灵魂与炼金材料，凝结诸神的馈赠。' : tab === 'settings' ? '按你的习惯，设置工坊操作与提示。' : tab === 'soul' ? '吸魂自动入池，兑换成灵魂石后照常交给附魔台。' : tab === 'arrows' ? '整理箭矢，封存法术，为下一次冒险做好准备。' : '查看装备状态，修复磨损，探索新的强化。'}</p></div><div className="workshop-header-actions"><span className={`forge-context ${((tab === 'divine' || tab === 'bottles' || tab === 'survival') ? arrows.state.craftingAccess?.alchemy : enhancing ? canEnhance : state.forge.active) ? 'active' : ''}`}>{(tab === 'divine' || tab === 'bottles' || tab === 'survival') ? (arrows.state.craftingAccess?.alchemy ? '炼金台可用' : '需靠近炼金台') : enhancing ? (canEnhance ? '附魔台／锻造设备可用' : '需靠近附魔台或锻造设备') : state.forge.active ? `⚒ ${state.forge.station}` : '附近无锻造设施'}</span><button className="close" onClick={() => send('close')} aria-label="关闭面板" type="button">×</button></div></header>
 
     <ArrowWorkshop state={arrows.state} action={arrows.action} active={panelVisible && tab === 'arrows'} />
     <MagicBottlesPage state={arrows.state} action={arrows.action} active={panelVisible && tab === 'bottles'} />
     <DivineBloodPage state={arrows.state} action={arrows.action} active={panelVisible && tab === 'divine'} />
     <SoulPoolPage state={arrows.state} action={arrows.action} active={panelVisible && tab === 'soul'} />
-    <div className="equipment-pane" hidden={tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'settings'}>
+    <SurvivalPage state={arrows.state.survival ?? (import.meta.env.DEV ? survivalPreview : null)} action={arrows.action} alchemy={!!arrows.state.craftingAccess?.alchemy} message={arrows.state.message} active={panelVisible && tab === 'survival'} />
+    <div className="equipment-pane" hidden={tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' || tab === 'settings'}>
     <div className="maintenance-actor"><label htmlFor="maintenance-actor">养护角色</label><select id="maintenance-actor" value={state.maintenanceActorId??0x14} onChange={e=>{setEnhancingId(undefined);setSelectedId(undefined);send('selectMaintenanceActor',{actorId:Number(e.target.value)});}}>{(state.equipmentActors?.length?state.equipmentActors:[{id:0x14,name:'玩家'}]).map(actor=><option key={actor.id} value={actor.id}>{actor.name}</option>)}</select><span>{followerSelected?(state.followerDurability?'随从耐久已开启':'随从耐久已关闭，已有损伤仍可修理'):'查看玩家装备'} · 修复材料从玩家背包扣除</span><button onClick={()=>send('refresh')} type="button">刷新</button></div>
     {enhancing ? <EnhancementPage key={enhancing.id} item={enhancing} forge={state.forge} revision={revision} refreshResult={state.refreshResult} backLabel="返回装备详情" onBack={() => setEnhancingId(undefined)} onAction={send} /> : <section className="workshop-layout">
       <aside className="equipment-list"><div className="list-heading"><div><p>INVENTORY EQUIPMENT</p><h2>背包装备</h2></div><span>{visibleEquipment.length} 件</span></div>
@@ -469,6 +475,6 @@ export function App() {
       <div hidden={settingsTab !== 'equipment'}><EquipmentSettings state={state} draft={draft} setDraft={setDraft} send={send} /></div>
       <ArrowSettings state={arrows.state} action={arrows.action} active={panelVisible && tab === 'settings' && settingsTab === 'arrows'} />
     </section>
-    <footer className="panel-footer"><span>{tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'settings' && settingsTab === 'arrows' ? `按 ${hotkeyLabel(state.settings)} 打开或关闭工坊。` : state.message || `按 ${hotkeyLabel(state.settings)} 可随时打开工坊。`}</span><small>{state.unified ? 'Equipment Workshop' : 'Durability Manager'} · v{state.version}</small></footer>
+    <footer className="panel-footer"><span>{tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' || tab === 'settings' && settingsTab === 'arrows' ? `按 ${hotkeyLabel(state.settings)} 打开或关闭工坊。` : state.message || `按 ${hotkeyLabel(state.settings)} 可随时打开工坊。`}</span><small>{state.unified ? 'Adventure Workshop' : 'Durability Manager'} · v{state.version}</small></footer>
   </div></main>}</>;
 }

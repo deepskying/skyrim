@@ -24,4 +24,5 @@ void RevertArrows(SKSE::SerializationInterface*);
 std::string CraftOrderJson();
 // Soul pool readout for the equipment HUD: enabled, points, capacity and tier only.
 std::string SoulPoolHudJson();
+std::string SurvivalHudJson();
 }

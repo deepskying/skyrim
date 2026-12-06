@@ -90,16 +90,16 @@ export function SoulPoolPage({ state, action, active }: { state: ArrowState; act
                   const next = Math.max(0, Math.min(Number(event.target.value.replace(/[^0-9]/g, '')) || 0, Math.max(0, gem.can)));
                   setCounts(current => ({ ...current, [gem.level]: next }));
                 }} />
-            </article>;
-          })}
-        </div>
-        <div className="soul-gem-summary"><span>共 {totalGems} 颗 · 消耗 {totalPoints} 点灵魂</span><b>{totalGold} 金币</b></div>
-        <button className="arrow-primary soul-gem-action" disabled={totalGems < 1}
               <button className="soul-gem-withdraw-all" disabled={!pool.enabled || !pool.available || gem.can < 1}
                 title={`按当前点数与金币尽量兑换${gem.name}，实际数量以提取时为准`}
                 onClick={() => { action('soulConvert', { level: gem.level, all: true }); setCounts({}); }}>
                 全部提取（{Math.max(0, gem.can)}）
               </button>
+            </article>;
+          })}
+        </div>
+        <div className="soul-gem-summary"><span>共 {totalGems} 颗 · 消耗 {totalPoints} 点灵魂</span><b>{totalGold} 金币</b></div>
+        <button className="arrow-primary soul-gem-action" disabled={totalGems < 1}
           onClick={() => { action('soulConvert', { items: gems.map(gem => ({ level: gem.level, count: wanted(gem) })).filter(item => item.count > 0) }); setCounts({}); }}>
           {totalGems < 1 ? '请填写兑换数量' : `兑换 ${totalGems} 颗 · 消耗 ${totalGold} 金币`}
         </button>
