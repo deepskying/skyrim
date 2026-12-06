@@ -47,22 +47,29 @@ int main()
     Clock clock;
     clock.Sample(meters, 240.0F);
     clock.Sample(meters, 245.0F); // Waiting or travel consumes all three values.
-    assert(meters[food].current == 80.0F && meters[water].current == 70.0F && meters[rest].current == 75.0F);
+    assert(meters[food].current == 50.0F && meters[water].current == 50.0F && meters[rest].current == 50.0F);
     meters[rest].capacity = 145;
     clock.Sleep(meters, 245.0F, true);
     clock.Sample(meters, 246.0F);
+    assert(meters[rest].current == 70.0F);
     clock.Sleep(meters, 247.0F, false); // Interrupted after two actual hours.
-    assert(meters[food].current == 72.0F && meters[water].current == 58.0F && meters[rest].current == 105.0F);
+    assert(meters[food].current == 30.0F && meters[water].current == 30.0F && meters[rest].current == 90.0F);
     clock.Sample(meters, 247.0F);
-    assert(meters[rest].current == 105.0F); // No second charge for the same clock interval.
+    assert(meters[rest].current == 90.0F); // No second charge for the same clock interval.
     clock.Sleep(meters, 247.0F, true);
     clock.Sleep(meters, 255.0F, false);
     assert(meters[rest].current == 145.0F);
     clock.Sample(meters, 230.0F); // A clock rollback does not generate recovery.
     clock.Sample(meters, 231.0F);
-    assert(meters[rest].current == 140.0F);
+    assert(meters[rest].current == 135.0F);
     Restore(meters[water], 30.0F);
-    assert(meters[water].current == 34.0F);
+    assert(meters[water].current == 30.0F);
+
+    std::array<Status, meterCount> overnight{};
+    overnight[rest].current = 0.0F;
+    Advance(overnight, 8.0F, true);
+    assert(overnight[food].current == 20.0F && overnight[water].current == 20.0F && overnight[rest].current == 100.0F);
+    assert(PenaltyPercent(overnight[food]) == 10 && PenaltyPercent(overnight[water]) == 10);
 
     using survival_nutrition::Calculate;
     using survival_nutrition::Kind;
