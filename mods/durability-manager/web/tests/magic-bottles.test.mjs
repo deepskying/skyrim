@@ -7,7 +7,7 @@ function load(name) {
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
   const exports={};new Function('exports',compiled)(exports);return exports;
 }
-const {bottlePlan}=load('bottle-types'),{bottleDemo}=load('bottle-demo');
+const {bottlePlan,fillBottleCharge}=load('bottle-types'),{bottleDemo}=load('bottle-demo');
 test('bottles require enough charge, while mana may recover in the queue',()=>{
   assert.equal(bottlePlan(bottleDemo,{911:1},2).ready,false);
   const plan=bottlePlan(bottleDemo,{911:2},2);
@@ -43,4 +43,30 @@ test("automatic bottle quantity rounds down and respects shared queue capacity",
   assert.equal(bottlePlan(bottleDemo,{911:2},1).maximum,3);
   assert.equal(bottlePlan({...bottleDemo,limit:5},{911:12},1,{entries:[{kind:"bottle",spell:901,remaining:4}]}).maximum,1);
   assert.equal(bottlePlan({...bottleDemo,selectedSpell:904},{911:12},1).maximum,0);
+});
+
+test('one-click fill preserves chosen materials and the requested bottle quantity', () => {
+  const selected = { 912: 1 };
+  const before = bottlePlan(bottleDemo, selected, 5);
+  const filled = fillBottleCharge(bottleDemo.materials, selected, before.needed - before.charge);
+  assert.deepEqual(selected, { 912: 1 });
+  assert.deepEqual(filled, { 911: 3, 912: 1 });
+  const after = bottlePlan(bottleDemo, filled, 5);
+  assert.equal(after.ready, true);
+  assert.equal(after.quantity, 5);
+  assert.equal(bottlePlan(bottleDemo, filled, undefined).quantity, 6);
+});
+
+test('partial fill respects inventory and submission caps while leaving the target intact', () => {
+  const materials = Array.from({ length: 129 }, (_, i) => ({ id: i + 1, name: `Material ${i + 1}`, count: i === 0 ? 1200 : 1, units: 1 }));
+  const state = { ...bottleDemo, materials };
+  const filled = fillBottleCharge(materials, {}, 28 * 50);
+  const plan = bottlePlan(state, filled, 50);
+  assert.equal(filled[1], 999);
+  assert.equal(Object.keys(filled).length, 128);
+  assert.equal(plan.charge, 1126);
+  assert.equal(plan.quantity, 50);
+  assert.equal(plan.ready, false);
+  assert.equal(fillBottleCharge(materials, filled, plan.needed - plan.charge), filled);
+  assert.equal(bottlePlan(state, { ...filled, 129: 1 }, 1).valid, false);
 });
