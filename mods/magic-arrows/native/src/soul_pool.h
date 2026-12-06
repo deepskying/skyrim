@@ -38,7 +38,7 @@ inline bool Bank(RE::Actor* victim){
 inline std::vector<RE::TESBoundObject*> Candidates(){
     std::vector<RE::TESBoundObject*> list;auto* data=RE::TESDataHandler::GetSingleton();if(!data)return list;
     for(auto* item:data->GetFormArray<RE::IngredientItem>())
-        if(item&&!item->IsDeleted()&&!item->IsIgnored()&&item->GetGoldValue()>=5)list.push_back(item);
+        if(item&&!item->IsDeleted()&&!item->IsIgnored())list.push_back(item);
     if(pool.tier>=2)
         for(auto id:soul_pool_rules::emptyGems)if(auto* gem=RE::TESForm::LookupByID<RE::TESSoulGem>(id))list.push_back(gem);
     return list;

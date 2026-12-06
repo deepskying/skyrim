@@ -209,7 +209,7 @@ inline Offer Roll()
     std::vector<RE::FormID> candidates;
     if (auto* data = RE::TESDataHandler::GetSingleton()) {
         for (auto* item : data->GetFormArray<RE::IngredientItem>()) {
-            if (item && !item->IsDeleted() && !item->IsIgnored() && item->GetGoldValue() >= 5)
+            if (item && !item->IsDeleted() && !item->IsIgnored())
                 candidates.push_back(item->GetFormID());
         }
     }
