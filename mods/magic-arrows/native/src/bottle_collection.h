@@ -4,12 +4,13 @@
 namespace bottle_collection {
 using json = nlohmann::json;
 inline constexpr auto plugin = "MagicBottles.esp";
-inline constexpr RE::FormID effectID = 0xD00, recipeID = 0xD01;
+inline constexpr RE::FormID effectID = 0xD00, recipeID = 0xD01, particleShaderID = 0xD02;
 inline constexpr std::uint32_t record = 0x42434F4C;
 inline constexpr float radius = 500.f;
 inline Settings settings = Defaults();
 inline RE::EffectSetting* effect = nullptr;
 inline RE::SpellItem* recipe = nullptr;
+inline RE::TESEffectShader* particleShader = nullptr;
 inline std::array<RE::AlchemyItem*, divine_blood::recipes.size()> blood{};
 inline ULONGLONG nextScan = 0;
 inline ULONGLONG lastTick = 0;
@@ -88,6 +89,7 @@ inline void Init(const std::filesystem::path& path) {
     auto* data = RE::TESDataHandler::GetSingleton();
     effect = data ? data->LookupForm<RE::EffectSetting>(effectID, plugin) : nullptr;
     recipe = data ? data->LookupForm<RE::SpellItem>(recipeID, plugin) : nullptr;
+    particleShader = data ? data->LookupForm<RE::TESEffectShader>(particleShaderID, plugin) : nullptr;
     for (std::size_t i = 0; i < blood.size(); ++i) blood[i] = divine_blood::Item(i);
     static Events events;
     if (effect && recipe) {
@@ -205,6 +207,23 @@ inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& 
     return IsIngredientProduce(produce, remaining) ? nullptr : "produce has no valid ingredient-only list";
 }
 
+inline void EmitParticles(RE::PlayerCharacter& player, float remaining) {
+    // Each pulse emits for 1.35 s and then leaves time for the last particles to fade.
+    if (!particleShader || remaining < 1.35f) return;
+    auto* camera = RE::PlayerCamera::GetSingleton();
+    if (!camera || !camera->IsInThirdPerson()) return;
+    auto* body = player.Get3D(false);
+    auto* processes = RE::ProcessLists::GetSingleton();
+    if (!body || !processes) return;
+    const auto playerHandle = player.GetHandle();
+    bool hasPulse = false;
+    processes->ForEachShaderEffect([&](const RE::ShaderReferenceEffect* shader) {
+        hasPulse = shader->effectData == particleShader && shader->target == playerHandle && !shader->finished;
+        return hasPulse ? RE::BSContainer::ForEachResult::kStop : RE::BSContainer::ForEachResult::kContinue;
+    });
+    if (!hasPulse) player.ApplyEffectShader(particleShader, 3.f, nullptr, false, false, body);
+}
+
 inline void Tick(RE::PlayerCharacter* player) {
     if (!effect || !recipe || !player) { Suspend(); return; }
     if (player->IsDead()) {
@@ -227,11 +246,24 @@ inline void Tick(RE::PlayerCharacter* player) {
     }
     if (lastTick) seconds = Remaining(seconds, static_cast<float>(now - lastTick) / 1000.f);
     lastTick = now;
+    EmitParticles(*player, seconds);
     if (now < nextScan) return;
     nextScan = now + 1000;
     auto* target = player->AsMagicTarget();
     bool engineEffect = target->HasMagicEffect(effect);
     if (seconds <= 0.f && !engineEffect) return;
+    if (seconds <= 0.f) {
+        // A save made before the native timer was added can still have the vanilla effect.
+        if (auto* activeEffects = target->GetActiveEffectList()) {
+            float remaining = 0.f;
+            for (const auto* active : *activeEffects) {
+                if (active && active->effect && active->effect->baseEffect == effect &&
+                    !active->flags.any(RE::ActiveEffect::Flag::kInactive, RE::ActiveEffect::Flag::kDispelled))
+                    remaining = std::max(remaining, active->duration - active->elapsedSeconds);
+            }
+            EmitParticles(*player, remaining);
+        }
+    }
     if (showVisual) {
         showVisual = false;
         if (started && !engineEffect) {

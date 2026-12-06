@@ -4,11 +4,32 @@ from paths import GAME, ROOT
 from plugin_records import records, subrecords, edid, sub, encode, group
 
 
+def collection_particles(template):
+    fields = dict(subrecords(template['data']))
+    data = bytearray(fields[b'DATA'])
+    assert len(data) == 400
+    data[0] |= 1  # Legacy no-membrane flag.
+    struct.pack_into('<I', data, 0x180, 0x401)  # No membrane; exclude weapons from emission.
+    # Birth ramp, hold, fade, density, and no persistent emission after the pulse.
+    struct.pack_into('<5f', data, 0x70, 0.15, 1.05, 0.15, 13.0, 0.0)
+    # Lifetime and variance, slow outward motion, soft upward drift.
+    struct.pack_into('<10f', data, 0x84, 1.4, 0.15, 8.0, 0.0, 0.0, 0.0, 17.0, 0.0, 0.0, 3.0)
+    struct.pack_into('<4f', data, 0xAC, 1.7, 0.25, 0.2, 1.0)
+    data[0xBC:0xC8] = bytes((104, 189, 77, 0, 183, 244, 111, 0, 94, 190, 83, 0))
+    struct.pack_into('<6f', data, 0xC8, 0.03, 0.72, 0.0, 0.0, 0.25, 1.0)
+    struct.pack_into('<f', data, 0xE0, 4.0)
+    struct.pack_into('<I', data, 0x134, 0)  # No ambient sound.
+    struct.pack_into('<2f', data, 0x15C, 3.0, 3.0)  # Start near the character surface.
+    payload = sub(b'EDID', b'MBCollectionParticles\0') + sub(b'ICO2', fields[b'ICO2'])
+    payload += sub(b'DATA', data)
+    return dict(sig=b'EFSH', form=0x01000D02, data=payload)
+
+
 def collection_recipe(game_records):
     effect, spell = 0x01000D00, 0x01000D01
     name = '采集'.encode() + b'\0'
     data = bytearray(152)
-    shader = next(r['form'] for r in game_records if edid(r) == 'MagicArmorOakFleshFXS')
+    shader = game_records['MagicArmorOakFleshFXS']['form']
     struct.pack_into('<I', data, 0, 0x1C02)  # Recover, No Magnitude, No Area, Persist FX
     for offset in (12, 16, 68, 88):
         struct.pack_into('<i', data, offset, -1)
@@ -52,17 +73,20 @@ def build():
         payload += b''.join(sub(k, v) for k, v in effect_parts)
         payload += sub(b'DNAM', b'\0')
         proxies.append(dict(sig=b'MGEF', form=0x01000900 + index, data=payload))
-    collection_effect, collection_spell = collection_recipe(records(GAME / 'Data/Skyrim.esm', {b'EFSH'}))
-    header = sub(b'HEDR', struct.pack('<fII', 1.7, len(slots) + len(proxies) + 5, 0xD02))
+    shaders = {edid(r): r for r in records(GAME / 'Data/Skyrim.esm', {b'EFSH'})}
+    collection_effect, collection_spell = collection_recipe(shaders)
+    particles = collection_particles(shaders['HealCircleFXS'])
+    header = sub(b'HEDR', struct.pack('<fII', 1.7, len(slots) + len(proxies) + 7, 0xD03))
     header += sub(b'CNAM', b'linos\0') + sub(b'MAST', b'Skyrim.esm\0') + sub(b'DATA', bytes(8))
     output = ROOT / 'bottles/data/MagicBottles.esp'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(encode(dict(sig=b'TES4', flags=0x200, form=0, data=header))
                        + group(b'MGEF', proxies + [collection_effect])
-                       + group(b'SPEL', [collection_spell]) + group(b'ALCH', slots))
+                       + group(b'SPEL', [collection_spell]) + group(b'ALCH', slots)
+                       + group(b'EFSH', [particles]))
     actual = list(records(output))
-    assert len(actual) == 1155 and len({r['form'] for r in actual}) == 1155
-    assert all(0x01000800 <= r['form'] < 0x01000D02 for r in actual[1:])
+    assert len(actual) == 1156 and len({r['form'] for r in actual}) == 1156
+    assert all(0x01000800 <= r['form'] < 0x01000D03 for r in actual[1:])
     assert len([r for r in actual if r['sig'] == b'MGEF']) == 1025
     assert all(not any(k == b'EFID' for k, _ in subrecords(r['data'])) for r in actual if r['sig'] == b'ALCH')
     spell = next(r for r in actual if r['sig'] == b'SPEL')
@@ -72,6 +96,11 @@ def build():
     effect = next(r for r in actual if r['form'] == collection_effect['form'])
     flags, = struct.unpack_from('<I', dict(subrecords(effect['data']))[b'DATA'])
     assert flags & 0x1000
+    particle = next(r for r in actual if r['form'] == particles['form'])
+    particle_fields = dict(subrecords(particle['data']))
+    assert particle['sig'] == b'EFSH' and particle_fields[b'ICO2'].rstrip(b'\0')
+    particle_flags, = struct.unpack_from('<I', particle_fields[b'DATA'], 0x180)
+    assert particle_flags & 1 and not particle_flags & 8
     print(output)
 
 
