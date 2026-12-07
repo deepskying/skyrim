@@ -43,6 +43,23 @@ function showOrders(paused = false, entries = orders) {
   window.DurabilityManager?.setPanelVisible(false);
   window.DurabilityManager?.updateCraftOrders({ paused, reason: paused ? '战斗中暂停' : '', entries });
 }
+function showMotion(recovered: boolean) {
+  const bridge = window.DurabilityManager;
+  if (!bridge) return;
+  bridge.setPanelVisible(false);
+  bridge.updatePlayerHud({ level: 21, experience: recovered ? 510 : 80, experienceNext: 600,
+    fire: 0, frost: 50, shock: 0, magic: 25, poison: 0, disease: 0, armor: 1875, speed: 100,
+    gold: 44735, weight: 251, carryWeight: 800, gameMinutes: 953,
+    afflictions: recovered ? [] : [{ id: 1, kind: 'disease', name: '骨折热' }, { id: 3, kind: 'effect', name: '食物中毒' }],
+  });
+  bridge.updateSurvival((recovered ? [88, 74, 92] : [22, 18, 20]).map((current, id) => ({ id, current, maximum: 100, tier: 0 })));
+  bridge.updateSoulPool({ enabled: true, points: recovered ? 17 : 3, capacity: 20, tier: 1 });
+  bridge.updateCraftOrders({ paused: false, entries: orders.map(entry => ({ ...entry, remaining: recovered ? entry.total : Math.max(1, Math.floor(entry.total / 4)), label: recovered ? String(entry.total) : String(Math.max(1, Math.floor(entry.total / 4))) })) });
+  bridge.updateEquippedHud(equipped.map((item, index) => ({ ...item,
+    ownerId: index < 2 ? 20 : 4097, ownerName: index < 2 ? '玩家' : '莉迪亚',
+    current: item.maximum * (recovered ? .85 : .2),
+  })));
+}
 function Preview() {
   useEffect(() => { showEquipped(); }, []);
   return <>
@@ -57,6 +74,8 @@ function Preview() {
       <button onClick={() => showEquipped(equipped.slice(0, 2))}>修复护甲与靴子</button>
       <button onClick={() => showEquipped([])}>卸下全部装备</button>
       <button onClick={() => window.DurabilityManager?.clearHud()}>模拟读档清空</button>
+      <button onClick={() => showMotion(false)}>状态降低</button>
+      <button onClick={() => showMotion(true)}>状态恢复</button>
       <button onClick={() => showOrders()}>制作队列</button>
       <button onClick={() => showOrders(true)}>队列暂停</button>
       <button onClick={() => showOrders(false, longOrders)}>长队列</button>

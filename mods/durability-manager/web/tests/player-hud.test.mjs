@@ -10,7 +10,7 @@ function load(name) {
   const source = readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } }).outputText;
   const exports = {};
-  new Function('require', 'exports', compiled)(createRequire(import.meta.url), exports);
+  new Function('require', 'exports', compiled)(id => id === './affliction-motion' ? load('affliction-motion.ts') : createRequire(import.meta.url)(id), exports);
   return exports;
 }
 const { normalizePlayerHud } = load('player-hud.ts');

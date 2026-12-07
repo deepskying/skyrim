@@ -1,0 +1,33 @@
+:root {
+  --hud-transition-time: 300ms;
+  --hud-transition-ease: cubic-bezier(.22, .61, .36, 1);
+  --interaction-transition-time: 150ms;
+}
+
+/* Existing elements interpolate to a new snapshot; newly mounted bars start at their real value. */
+.needs-track i, .hud-track i {
+  transition: width var(--hud-transition-time) var(--hud-transition-ease), background-color var(--hud-transition-time) ease;
+}
+.level-progress, .order-progress {
+  transition: stroke-dasharray var(--hud-transition-time) var(--hud-transition-ease), stroke var(--hud-transition-time) ease;
+}
+.soul-pool-segments i { transition: background-color var(--hud-transition-time) ease; }
+.needs-meter header i, .needs-penalty { transition: color var(--hud-transition-time) ease; }
+
+.forge-shell button, .forge-shell select {
+  transition: color var(--interaction-transition-time) ease, background-color var(--interaction-transition-time) ease,
+    border-color var(--interaction-transition-time) ease, box-shadow var(--interaction-transition-time) ease,
+    filter var(--interaction-transition-time) ease, transform var(--interaction-transition-time) ease;
+}
+
+@keyframes affliction-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes affliction-out { from { opacity: 1; } to { opacity: 0; } }
+.affliction-item[data-phase=entering] { animation: affliction-in 180ms ease-out both; }
+.affliction-item[data-phase=leaving] { animation: affliction-out 180ms ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .needs-track i, .hud-track i, .level-progress, .order-progress, .soul-pool-segments i,
+  .needs-meter header i, .needs-penalty, .forge-shell button, .forge-shell select,
+  .forge-shell .toggle-track, .forge-shell .toggle-track i { transition: none; }
+  .affliction-item[data-phase] { animation: none; }
+}

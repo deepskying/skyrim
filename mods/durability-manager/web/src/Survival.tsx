@@ -43,7 +43,9 @@ function Meter({ meter }: { meter: SurvivalMeter }) {
   const penalized = penalty === 10 || penalty === 20 || penalty === 30;
   return <div className={'needs-meter needs-meter-' + meter.id} data-low={penalized || meter.current / meter.maximum < .25}>
     <header><span><i aria-hidden="true">{kind.icon}</i>{kind.name}</span><b>{meter.current}/{meter.maximum}</b></header>
-    <progress aria-label={kind.name} value={meter.current} max={meter.maximum} />
+    <div className="needs-track" role="progressbar" aria-label={kind.name} aria-valuemin={0} aria-valuenow={meter.current} aria-valuemax={meter.maximum}>
+      <i style={{ width: `${meter.maximum > 0 ? Math.max(0, Math.min(100, meter.current / meter.maximum * 100)) : 0}%` }} />
+    </div>
     {penalized && <span className="needs-penalty">{kind.affected}上限 −{penalty}%</span>}
   </div>;
 }

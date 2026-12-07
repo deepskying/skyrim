@@ -29,6 +29,7 @@ import { PlayerHud } from './PlayerHud';
 import { AfflictionHud } from './AfflictionHud';
 import { normalizePlayerHud, type PlayerHudSnapshot } from './player-hud';
 import './hud.css';
+import './motion.css';
 import { HudFrame } from './HudFrame';
 import { normalizeHudPosition } from './hud';
 import { EquippedBadge } from './EquippedBadge';
@@ -300,7 +301,7 @@ export function App() {
       updateCraftOrders: value => { const next = normalizeCraftOrders(value); if (next) setCraftOrders(next); },
       updateSoulPool: value => { const next = normalizeSoulPoolHud(value); if (next) setSoulPool(next); },
       updateSurvival: value => setSurvival(normalizeSurvivalHud(value)),
-      clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); setSurvival([]); },
+      clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); setSurvival([]); setSoulPool(undefined); },
       reportReady: () => send('ready', { version: emptyState.version }),
       escape: () => escapeAction.current(),
       openArrows: () => { setTab('arrows'); setEnhancingId(undefined); },
