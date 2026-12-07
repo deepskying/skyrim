@@ -18,7 +18,7 @@ import { demoState, maintenanceDemo } from './demo';
 import type { EquipmentItem, MaterialRequirement, PanelState, Settings } from './types';
 import { EnhancementPage, MaterialList } from './EnhancementPage';
 import { normalizeCards } from './enhancement';
-import { createHudReceiver, normalizeEquippedHud, type EquippedHudItem, type HudMessage } from './hud';
+import { createHudReceiver, normalizeEquippedHud, normalizeHudMaxItems, type EquippedHudItem, type HudMessage } from './hud';
 import { EquippedHud } from './EquippedHud';
 import { CraftOrderHud } from './CraftOrderHud';
 import { normalizeCraftOrders, type CraftOrderSnapshot } from './craft-hud';
@@ -26,6 +26,7 @@ import { normalizeSoulPoolHud, type SoulPoolHudSnapshot } from './soul-hud';
 import { SoulPoolHud } from './SoulPoolHud';
 import { normalizeSurvivalHud, SurvivalHud, SurvivalPage, survivalPreview, type SurvivalMeter } from './Survival';
 import { PlayerHud } from './PlayerHud';
+import { AfflictionHud } from './AfflictionHud';
 import { normalizePlayerHud, type PlayerHudSnapshot } from './player-hud';
 import './hud.css';
 import { HudFrame } from './HudFrame';
@@ -43,7 +44,7 @@ declare global {
       receiveState: (next: PanelState) => void;
       setPanelVisible: (visible: boolean) => void;
       showHud: (message: unknown) => void;
-      updateEquippedHud: (items: unknown) => void;
+      updateEquippedHud: (items: unknown, maximum?: unknown) => void;
       updatePlayerHud: (state: unknown) => void;
       updateCraftOrders: (orders: unknown) => void;
       updateSoulPool: (pool: unknown) => void;
@@ -63,7 +64,7 @@ const emptyState: PanelState = {
   version: '2.9.10',
   equipped: [], repairQueue: [], capturingHotkey: false,
   forge: { active: false, station: '', gold: 0, refreshCost: 0, refreshes: 0, cards: [] },
-  settings: { hotkey: { key: 'A', keyCode: 0x1E, shift: true, ctrl: false, alt: false }, lowDurabilityThreshold: 30, weaponDisplaySeconds: 3, enableLowDurabilityWarning: true, enableWorkshopSounds: true, allowEnchantedItemsToBreak: true },
+  settings: { hotkey: { key: 'A', keyCode: 0x1E, shift: true, ctrl: false, alt: false }, lowDurabilityThreshold: 30, hudMaxItems: 8, weaponDisplaySeconds: 3, enableLowDurabilityWarning: true, enableWorkshopSounds: true, allowEnchantedItemsToBreak: true },
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -189,6 +190,7 @@ function normalizeState(value: unknown): PanelState {
       uiTransparency: Math.max(0, Math.min(60, finiteNumber(rawSettings.uiTransparency, 16))),
       ...normalizeHudPosition(rawSettings),
       lowDurabilityThreshold: finiteNumber(rawSettings.lowDurabilityThreshold, emptyState.settings.lowDurabilityThreshold),
+      hudMaxItems: normalizeHudMaxItems(rawSettings.hudMaxItems),
       weaponDisplaySeconds: finiteNumber(rawSettings.weaponDisplaySeconds, emptyState.settings.weaponDisplaySeconds),
       enableLowDurabilityWarning: flag(rawSettings.enableLowDurabilityWarning, emptyState.settings.enableLowDurabilityWarning),
       enableWorkshopSounds: flag(rawSettings.enableWorkshopSounds, true),
@@ -228,6 +230,8 @@ export function App() {
   const [hud, setHud] = useState<HudMessage>();
   const [hudPosition, setHudPosition] = useState(() => normalizeHudPosition({}));
   const [equippedHud, setEquippedHud] = useState<EquippedHudItem[]>([]);
+  const [hudMaxItems, setHudMaxItems] = useState(8);
+  useEffect(() => setHudMaxItems(normalizeHudMaxItems(state.settings.hudMaxItems)), [state.settings.hudMaxItems]);
   const [playerHud, setPlayerHud] = useState<PlayerHudSnapshot>();
   const [craftOrders, setCraftOrders] = useState<CraftOrderSnapshot>();
   const [soulPool, setSoulPool] = useState<SoulPoolHudSnapshot>();
@@ -237,10 +241,23 @@ export function App() {
     setPanelVisible(false);
     setPlayerHud(normalizePlayerHud({ level: 21, experience: 321, experienceNext: 600,
       fire: 0, frost: 50, shock: 0, magic: 25, poison: 0, disease: 0, armor: 1875, speed: 100,
-      gold: 44735, weight: 851, carryWeight: 800, gameMinutes: 953 }));
+      gold: 44735, weight: 851, carryWeight: 800, gameMinutes: 953,
+      afflictions: [
+        { id: 1, kind: 'disease', name: '骨折热' },
+        { id: 2, kind: 'disease', name: '关节痛' },
+        { id: 3, kind: 'effect', name: '食物中毒' },
+      ] }));
     setEquippedHud([
-      { id: 'preview:right', kind: 'warning', title: '寒汐·处女', detail: '右手', current: 27, maximum: 100 },
-      { id: 'preview:left', kind: 'weapon', title: '月光之刃', detail: '左手', current: 86, maximum: 100 },
+      { id: 'preview:right', ownerId: 20, ownerName: '玩家', weapon: true, kind: 'warning', title: '寒汐·处女', detail: '右手', current: 27, maximum: 100 },
+      { id: 'preview:left', ownerId: 20, ownerName: '玩家', weapon: true, kind: 'weapon', title: '月光之刃', detail: '左手', current: 86, maximum: 100 },
+      { id: 'lydia:right', ownerId: 4097, ownerName: '莉迪亚', weapon: true, kind: 'weapon', title: '精灵长剑', detail: '右手', current: 68, maximum: 100 },
+      { id: 'lydia:shield', ownerId: 4097, ownerName: '莉迪亚', weapon: false, kind: 'warning', title: '钢制盾牌', detail: '低耐久', current: 22, maximum: 100 },
+      { id: 'lydia:armor', ownerId: 4097, ownerName: '莉迪亚', weapon: false, kind: 'warning', title: '钢制护甲', detail: '低耐久', current: 18, maximum: 100 },
+      { id: 'farkas:right', ownerId: 4098, ownerName: '法卡斯', weapon: true, kind: 'weapon', title: '天空熔炉钢制巨剑', detail: '右手', current: 74, maximum: 100 },
+      { id: 'farkas:armor', ownerId: 4098, ownerName: '法卡斯', weapon: false, kind: 'warning', title: '狼甲', detail: '低耐久', current: 25, maximum: 100 },
+      { id: 'farkas:boots', ownerId: 4098, ownerName: '法卡斯', weapon: false, kind: 'warning', title: '狼靴', detail: '低耐久', current: 19, maximum: 100 },
+      { id: 'farkas:gloves', ownerId: 4098, ownerName: '法卡斯', weapon: false, kind: 'warning', title: '狼护手', detail: '低耐久', current: 24, maximum: 100 },
+      { id: 'farkas:helmet', ownerId: 4098, ownerName: '法卡斯', weapon: false, kind: 'warning', title: '狼盔', detail: '低耐久', current: 21, maximum: 100 },
     ]);
     setCraftOrders(normalizeCraftOrders({ paused: false, entries: [
       { spell: 1, name: '奥术箭·火球术', family: 'fire', total: 12, remaining: 12, label: '12' },
@@ -278,7 +295,7 @@ export function App() {
       },
       showHud: hudReceiver.receive,
       updateHudPosition: position => setHudPosition(normalizeHudPosition(position)),
-      updateEquippedHud: (items) => { const next = normalizeEquippedHud(items); if (next) setEquippedHud(next); },
+      updateEquippedHud: (items, maximum) => { const next = normalizeEquippedHud(items); if (next) { setEquippedHud(next); setHudMaxItems(normalizeHudMaxItems(maximum)); } },
       updatePlayerHud: value => { const next = normalizePlayerHud(value); if (next) setPlayerHud(next); },
       updateCraftOrders: value => { const next = normalizeCraftOrders(value); if (next) setCraftOrders(next); },
       updateSoulPool: value => { const next = normalizeSoulPoolHud(value); if (next) setSoulPool(next); },
@@ -311,7 +328,7 @@ export function App() {
         }
         if (q.type === 'saveSettings') {
           const position = normalizeHudPosition(q);
-          return { ...prev, settings: { ...prev.settings, ...position, lowDurabilityThreshold: q.lowDurabilityThreshold, weaponDisplaySeconds: q.weaponDisplaySeconds, enableLowDurabilityWarning: q.enableLowDurabilityWarning }, message: '装备养护设置已保存。' };
+          return { ...prev, settings: { ...prev.settings, ...position, hudMaxItems: normalizeHudMaxItems(q.hudMaxItems), lowDurabilityThreshold: q.lowDurabilityThreshold, weaponDisplaySeconds: q.weaponDisplaySeconds, enableLowDurabilityWarning: q.enableLowDurabilityWarning }, message: '装备养护设置已保存。' };
         }
         if (q.type === 'saveGeneralSettings') return { ...prev, settings: { ...prev.settings, uiFontScale: q.uiFontScale, uiTransparency: q.uiTransparency, enableWorkshopSounds: q.enableWorkshopSounds }, message: '通用设置已保存。' };
         if (q.type === 'beginHotkeyCapture') return { ...prev, capturingHotkey: true, capturingRecyclingHotkey: false };
@@ -433,7 +450,7 @@ export function App() {
       </>}
       {hud.detail && <span className="hud-detail">{hud.detail}</span>}
     </div>
-  </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled || survival.length > 0) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SurvivalHud readings={survival} /><SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
+  </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled || survival.length > 0) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SurvivalHud readings={survival} /><AfflictionHud items={playerHud?.afflictions} /><SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} maximum={hudMaxItems} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
     <WorkshopNavigation tab={tab} forge={state.forge.active} arrows={!!state.unified || import.meta.env.DEV} onChange={next => { setTab(next); setEnhancingId(undefined); send('cancelHotkeyCapture'); if(next !== 'arrows') arrows.action('page', {page: next === 'workshop' ? 'equipment' : next}); }} /><div className="workshop-workspace">
     <header className="forge-header"><div><p className="workshop-eyebrow">{tab === 'survival' ? 'SURVIVAL' : tab === 'bottles' ? 'MAGIC BOTTLES' : tab === 'divine' ? 'DIVINE BLOOD' : tab === 'soul' ? 'SOUL POOL' : tab === 'arrows' ? 'MAGIC ARROWS' : tab === 'settings' ? 'YOUR PREFERENCES' : 'YOUR EQUIPMENT'}</p><h1>{tab === 'survival' ? '体质强化' : tab === 'bottles' ? '魔法瓶工坊' : tab === 'divine' ? '神之血' : tab === 'soul' ? '灵魂池' : tab === 'arrows' ? '魔法箭工坊' : tab === 'settings' ? '工坊设置' : '每一次冒险，都值得悉心准备。'}</h1><p className="workshop-subtitle">{tab === 'survival' ? '消耗炼金材料和金币，提升饱食、水分和精神上限。' : tab === 'bottles' ? '封存增益，饮下魔法，为旅途留一份从容。' : tab === 'divine' ? '以灵魂与炼金材料，凝结诸神的馈赠。' : tab === 'settings' ? '按你的习惯，设置工坊操作与提示。' : tab === 'soul' ? '吸魂自动入池，兑换成灵魂石后照常交给附魔台。' : tab === 'arrows' ? '整理箭矢，封存法术，为下一次冒险做好准备。' : '查看装备状态，修复磨损，探索新的强化。'}</p></div><div className="workshop-header-actions"><span className={`forge-context ${((tab === 'divine' || tab === 'bottles' || tab === 'survival') ? arrows.state.craftingAccess?.alchemy : enhancing ? canEnhance : state.forge.active) ? 'active' : ''}`}>{(tab === 'divine' || tab === 'bottles' || tab === 'survival') ? (arrows.state.craftingAccess?.alchemy ? '炼金台可用' : '需靠近炼金台') : enhancing ? (canEnhance ? '附魔台／锻造设备可用' : '需靠近附魔台或锻造设备') : state.forge.active ? `⚒ ${state.forge.station}` : '附近无锻造设施'}</span><button className="close" onClick={() => send('close')} aria-label="关闭面板" type="button">×</button></div></header>
 

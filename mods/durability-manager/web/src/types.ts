@@ -73,6 +73,7 @@ export type Settings = {
   weaponDisplaySeconds: number;
   hudRightPercent?: number;
   hudBottomPercent?: number;
+  hudMaxItems?: number;
   enableLowDurabilityWarning: boolean;
   enableWorkshopSounds: boolean;
   allowEnchantedItemsToBreak: boolean;

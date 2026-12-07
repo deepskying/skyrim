@@ -46,7 +46,7 @@ test('craft order snapshot drops batches that cannot describe a ring', () => {
   assert.deepEqual(normalizeCraftOrders({ entries: [] }).entries, []);
 });
 
-test('each diamond traces the arrows still to craft inside a family tint', () => {
+test('each circle traces the items still to craft inside a family tint', () => {
   const markup = render({ entries: [sample, { ...sample, spell: 26, name: '奥术箭·冰锥术', label: '1.5K', family: 'ice', total: 4500, remaining: 1500 }] });
   assert.match(markup, /class="fire"/);
   assert.match(markup, /class="ice"/);
@@ -55,11 +55,13 @@ test('each diamond traces the arrows still to craft inside a family tint', () =>
   assert.match(markup, />12</);
   assert.match(markup, />1.5K</);
   assert.match(markup, /2 批任务/);
+  assert.match(markup, /<circle class="order-progress" cx="50" cy="50" r="46" transform="rotate\(-90 50 50\)"/);
+  assert.doesNotMatch(markup, /<rect|order-square|order-diamond/);
   assert.doesNotMatch(markup, /craft-order-hud paused/);
   assert.doesNotMatch(markup, /NaN|Infinity/);
 });
 
-test('paused queues keep the diamonds and name the reason', () => {
+test('paused queues keep the circles and name the reason', () => {
   const markup = render({ paused: true, reason: '战斗中暂停', entries: [sample] });
   assert.match(markup, /class="craft-order-hud paused"/);
   assert.match(markup, /战斗中暂停/);
@@ -72,7 +74,7 @@ test('empty queues render nothing and long queues report the hidden spells', () 
   assert.equal(render(undefined), '');
   const entries = Array.from({ length: 9 }, (_, index) => ({ ...sample, spell: 100 + index, name: `奥术箭·${index}` }));
   const markup = render({ entries }, 720);
-  assert.equal((markup.match(/class="order-square"/g) ?? []).length, craftOrderHudLimit(720));
+  assert.equal((markup.match(/class="order-circle"/g) ?? []).length, craftOrderHudLimit(720));
   assert.match(markup, /另有 5 批任务排队/);
   assert.match(markup, />\+5</);
   assert.deepEqual([craftOrderHudLimit(0), craftOrderHudLimit(NaN), craftOrderHudLimit(760), craftOrderHudLimit(900), craftOrderHudLimit(1440)], [8, 8, 4, 6, 8]);

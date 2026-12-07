@@ -9,7 +9,7 @@ namespace survival_rules {
 enum Meter : std::size_t { food, water, rest, meterCount };
 inline constexpr float initial = 100.0F;
 inline constexpr std::array<float, meterCount> consumptionPerHour{12.0F, 12.0F, 6.0F};
-inline constexpr float restPerSleepHour = 20.0F;
+inline constexpr float restPerSleepHour = 12.0F;
 
 struct Status {
     float current = initial;

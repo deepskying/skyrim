@@ -21,7 +21,31 @@ export function hudOffsets(position: ReturnType<typeof normalizeHudPosition>, wi
 export type EquippedHudItem = {
   id: string; kind: 'weapon' | 'warning'; title: string; detail: string;
   current: number; maximum: number;
+  ownerId?: number; ownerName?: string; weapon?: boolean;
 };
+
+export const hudMaxItemOptions = [4, 6, 8, 10, 12] as const;
+export function normalizeHudMaxItems(value: unknown): number {
+  return typeof value === 'number' && hudMaxItemOptions.some(option => option === value) ? value : 8;
+}
+
+export const hudItemKey = (item: EquippedHudItem) => `${item.ownerId ?? 0x14}:${item.id}`;
+export const hudOwnerColor = (ownerId = 0x14) => ownerId === 0x14 ? '#b5d2cb' : `hsl(${Math.round(ownerId * 137.508 % 360)}, 38%, 68%)`;
+export const hudOwnerBackground = (ownerId = 0x14) => ownerId === 0x14 ? 'rgba(181, 210, 203, .18)' : `hsla(${Math.round(ownerId * 137.508 % 360)}, 38%, 68%, .18)`;
+
+export function visibleEquippedHudItems(items: EquippedHudItem[], capacity: number) {
+  const rank = (item: EquippedHudItem) => {
+    const player = (item.ownerId ?? 0x14) === 0x14;
+    const weapon = item.weapon ?? (item.detail === '右手' || item.detail === '左手');
+    return player && weapon ? 0 : !player && item.kind === 'warning' ? 1 : player ? 2 : 3;
+  };
+  const chosen = new Set([...items].sort((a, b) => rank(a) - rank(b)).slice(0, capacity).map(hudItemKey));
+  // Selection prioritizes urgent rows; display keeps each owner's original equipment order.
+  return items.filter(item => chosen.has(hudItemKey(item))).sort((a, b) => {
+    const ownerA = a.ownerId ?? 0x14, ownerB = b.ownerId ?? 0x14;
+    return ownerA === ownerB ? 0 : ownerA === 0x14 ? -1 : ownerB === 0x14 ? 1 : ownerA - ownerB;
+  });
+}
 
 // Full snapshots replace the previous list, including [] after unequip or menus.
 export function normalizeEquippedHud(value: unknown): EquippedHudItem[] | undefined {
@@ -29,13 +53,18 @@ export function normalizeEquippedHud(value: unknown): EquippedHudItem[] | undefi
   const seen = new Set<string>();
   const items: EquippedHudItem[] = [];
   for (const raw of value) {
-    if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id || seen.has(raw.id) ||
+    if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id ||
         (raw.kind !== 'weapon' && raw.kind !== 'warning') || typeof raw.title !== 'string' ||
         !finite(raw.current) || !finite(raw.maximum) || raw.maximum <= 0) continue;
-    seen.add(raw.id);
+    if (raw.ownerId !== undefined && (!Number.isInteger(raw.ownerId) || raw.ownerId <= 0 || raw.ownerId > 0xffffffff)) continue;
+    const key = hudItemKey(raw);
+    if (seen.has(key)) continue;
+    seen.add(key);
     items.push({ id: raw.id, kind: raw.kind, title: raw.title,
       detail: typeof raw.detail === 'string' ? raw.detail : '',
-      current: Math.max(0, Math.min(raw.maximum, raw.current)), maximum: raw.maximum });
+      current: Math.max(0, Math.min(raw.maximum, raw.current)), maximum: raw.maximum,
+      ...(raw.ownerId !== undefined ? { ownerId: raw.ownerId, ownerName: typeof raw.ownerName === 'string' && raw.ownerName.trim() ? raw.ownerName.trim() : raw.ownerId === 0x14 ? '玩家' : '随从' } : {}),
+      ...(typeof raw.weapon === 'boolean' ? { weapon: raw.weapon } : {}) });
   }
   return items;
 }

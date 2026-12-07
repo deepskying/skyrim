@@ -42,6 +42,11 @@
 .equipped-hud-heading strong { flex-shrink: 0; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .equipped-hud-heading strong small { color: #fff; font-size: 12px; }
 .equipped-hud-item .hud-track { height: 4px; padding: 0; border: 0; box-shadow: none; background: rgba(255,255,255,.13); }
+.equipped-hud-item .hud-track i, .equipped-hud-item.warning .hud-track i { background: var(--owner-color, #b5d2cb); }
+.equipped-hud-heading .hud-owner-badge { flex: 0 0 64px; max-width: 64px; box-sizing: border-box; padding: 1px 5px; border: 1px solid currentColor; background: var(--owner-background, rgba(181,210,203,.18)); color: var(--owner-color, #b5d2cb); font-size: 11px; line-height: 16px; text-align: center; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.equipped-hud-heading .hud-equipment-slot { flex: 0 0 34px; text-align: center; letter-spacing: 0; }
+.hud-low-marker { color: #efb18c; font-size: 12px; font-style: normal; }
+.range-control select[aria-label="耐久列表最大显示数量"] { width: 100%; padding: 9px 12px; border: 1px solid #81745f; background: #191c1d; color: #f1ede4; font: inherit; }
 .equipped-hud-remaining { display: block; padding: 5px 14px 8px; border-top: 1px solid rgba(255,255,255,.12); color: #fff; font-size: 12px; }
 .character-hud-panel { width: min(600px, calc(98vw - 16px)); border: 1px solid transparent; border-radius: 2px; background: transparent; color: #fff; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .soul-pool-hud { display: grid; gap: 6px; padding: 9px 14px 11px; border-top: 1px solid rgba(236,231,217,.14); }
@@ -53,6 +58,13 @@
 .soul-pool-segments i { flex: 1; background: transparent; border: 0; box-shadow: none; }
 .soul-pool-segments i.on { background: #8fd3bb; }
 
+.affliction-hud { display: flex; align-items: flex-start; gap: 16px; padding: 9px 14px; border-top: 1px solid rgba(236,231,217,.14); font-family: var(--hud-mono); }
+.affliction-label { flex-shrink: 0; padding-top: 2px; color: #c5aaa4; font-size: 11px; line-height: 20px; letter-spacing: 1.5px; }
+.affliction-items { display: flex; flex-wrap: wrap; gap: 6px 18px; min-width: 0; }
+.affliction-item { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; color: #e7b3a8; font-size: 13px; line-height: 24px; }
+.affliction-item svg { flex: 0 0 17px; width: 17px; height: 17px; color: #d77c70; }
+.affliction-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* 2.3.19: the F-style typography - monospace digits, spaced micro labels, bold values.
    Chinese still falls through to the panel font, so only numbers and latin change face. */
 .character-hud-panel { --hud-mono: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace; }
@@ -63,7 +75,7 @@
 .player-stat small { font-size: 11px; letter-spacing: 1px; font-weight: 500; color: #fff; }
 .player-utility-row .player-stat { font-size: 15px; }
 .player-utility-row .player-stat small { font-size: 11px; }
-.order-square text { font-family: var(--hud-mono); font-size: 24px; font-weight: 600; }
+.order-circle text { font-family: var(--hud-mono); font-size: 24px; font-weight: 600; }
 .craft-order-hud header > span { font-size: 11px; letter-spacing: 2.4px; }
 .craft-order-hud header > small { font-size: 11px; letter-spacing: 1.2px; color: #fff; }
 .order-name { font-size: 11px; letter-spacing: .8px; }
@@ -105,38 +117,38 @@
   .player-combat-row .player-stat small { font-size: 11px; }
 }
 
-/* Queued crafting: one diamond per spell, ring = arrows still to craft, tinted by family. */
+/* Queued crafting: one circle per batch, ring = items still to craft, tinted by family. */
 .craft-order-hud { padding: 10px 16px 13px; border-top: 1px solid rgba(235,229,213,.15); }
 .craft-order-hud header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .craft-order-hud header > span { color: #fff; font-size: 12px; letter-spacing: 2px; }
 .craft-order-hud header > small { color: #fff; font-size: 12px; }
 .craft-order-hud.paused header > small { color: #fff; }
-.craft-order-diamonds { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 9px; }
-.craft-order-diamonds article { width: 72px; min-width: 0; text-align: center; }
-.order-square { display: block; width: 54px; height: 54px; margin: 0 auto; overflow: visible; }
+.craft-order-rings { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 9px; }
+.craft-order-rings article { width: 72px; min-width: 0; text-align: center; }
+.order-circle { display: block; width: 54px; height: 54px; margin: 0 auto; overflow: visible; }
 .order-fill { fill: rgba(0,0,0,.55); }
 .order-track { fill: none; stroke: rgba(235,229,213,.22); stroke-width: 3.5; }
 .order-progress { fill: none; stroke: var(--order-edge,#e5d5ae); stroke-width: 3.5; stroke-linecap: butt; }
-.order-square text { fill: #fff; font-size: 26px; font-weight: 400; }
+.order-circle text { fill: #fff; font-size: 26px; font-weight: 400; }
 .order-name { display: block; margin-top: 4px; color: #fff; font-size: 11px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .craft-order-more { align-self: center; color: #fff; font-size: 12px; }
-.craft-order-diamonds article.fire { --order-edge: #ff974d; }
-.craft-order-diamonds article.ice { --order-edge: #bbe8f7; }
-.craft-order-diamonds article.shock { --order-edge: #628bfa; }
-.craft-order-diamonds article.poison { --order-edge: #b2db50; }
-.craft-order-diamonds article.blood { --order-edge: #e55555; }
-.craft-order-diamonds article.holy { --order-edge: #ead875; }
-.craft-order-diamonds article.wind { --order-edge: #68d59d; }
-.craft-order-diamonds article.water { --order-edge: #39bec8; }
-.craft-order-diamonds article.earth { --order-edge: #ad895d; }
-.craft-order-diamonds article.dark { --order-edge: #8b94a8; }
-.craft-order-diamonds article.soul { --order-edge: #aa79ff; }
-.craft-order-diamonds article.arcane { --order-edge: #f277ce; }
+.craft-order-rings article.fire { --order-edge: #ff974d; }
+.craft-order-rings article.ice { --order-edge: #bbe8f7; }
+.craft-order-rings article.shock { --order-edge: #628bfa; }
+.craft-order-rings article.poison { --order-edge: #b2db50; }
+.craft-order-rings article.blood { --order-edge: #e55555; }
+.craft-order-rings article.holy { --order-edge: #ead875; }
+.craft-order-rings article.wind { --order-edge: #68d59d; }
+.craft-order-rings article.water { --order-edge: #39bec8; }
+.craft-order-rings article.earth { --order-edge: #ad895d; }
+.craft-order-rings article.dark { --order-edge: #8b94a8; }
+.craft-order-rings article.soul { --order-edge: #aa79ff; }
+.craft-order-rings article.arcane { --order-edge: #f277ce; }
 @media (max-width: 720px) {
   .craft-order-hud { padding: 9px 8px 11px; }
-  .craft-order-diamonds { gap: 9px; }
-  .craft-order-diamonds article { width: 64px; }
-  .order-square { width: 48px; height: 48px; }
+  .craft-order-rings { gap: 9px; }
+  .craft-order-rings article { width: 64px; }
+  .order-circle { width: 48px; height: 48px; }
 }
 
 .hud-position-preview { padding: 18px; border: 1px solid rgba(185,168,134,.24); background: rgba(0,0,0,.16); }

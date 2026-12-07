@@ -1,12 +1,15 @@
 #include "../../../durability-manager/native/src/hud_rules.h"
 #include "../src/survival_rules.h"
 #include "../src/survival_nutrition.h"
+#undef NDEBUG
 #include <cassert>
 #include <limits>
 
 int main()
 {
     using durability_hud::ShouldDisplay;
+    for (unsigned value : {4, 6, 8, 10, 12}) assert(durability_hud::NormalizeMaxItems(value) == value);
+    for (unsigned value : {0, 1, 5, 7, 9, 11, 13, 100}) assert(durability_hud::NormalizeMaxItems(value) == 8);
     assert(ShouldDisplay(true, true, 100, 100, 30));
     assert(ShouldDisplay(true, true, 0, 100, 30));
     assert(!ShouldDisplay(false, true, 10, 100, 30));
@@ -51,11 +54,11 @@ int main()
     meters[rest].capacity = 145;
     clock.Sleep(meters, 245.0F, true);
     clock.Sample(meters, 246.0F);
-    assert(meters[rest].current == 90.0F);
+    assert(meters[rest].current == 82.0F);
     clock.Sleep(meters, 247.0F, false); // Interrupted after two actual hours.
-    assert(meters[food].current == 16.0F && meters[water].current == 16.0F && meters[rest].current == 110.0F);
+    assert(meters[food].current == 16.0F && meters[water].current == 16.0F && meters[rest].current == 94.0F);
     clock.Sample(meters, 247.0F);
-    assert(meters[rest].current == 110.0F); // No second charge for the same clock interval.
+    assert(meters[rest].current == 94.0F); // No second charge for the same clock interval.
     clock.Sleep(meters, 247.0F, true);
     clock.Sleep(meters, 255.0F, false);
     assert(meters[rest].current == 145.0F);
@@ -68,7 +71,7 @@ int main()
     std::array<Status, meterCount> overnight{};
     overnight[rest].current = 0.0F;
     Advance(overnight, 8.0F, true);
-    assert(overnight[food].current == 4.0F && overnight[water].current == 4.0F && overnight[rest].current == 100.0F);
+    assert(overnight[food].current == 4.0F && overnight[water].current == 4.0F && overnight[rest].current == 96.0F);
     assert(PenaltyPercent(overnight[food]) == 20 && PenaltyPercent(overnight[water]) == 20);
 
     using survival_nutrition::Calculate;

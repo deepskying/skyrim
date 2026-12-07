@@ -15,6 +15,7 @@
 #include "wear_rules.h"
 #include "hud_rules.h"
 #include "hud_bridge.h"
+#include "hud_afflictions.h"
 #include "potions.h"
 #ifdef UNIFIED_WORKSHOP
 #include "workshop_bridge.h"
@@ -45,6 +46,7 @@ namespace
     {
         HotkeyConfig hotkey{};
         std::uint32_t lowDurabilityThreshold = 30;
+        unsigned hudMaxItems = 8;
         float weaponDisplaySeconds = 3.0F;
         float hudRightPercent = 100.0F;
         float hudBottomPercent = 2.0F;
@@ -349,6 +351,7 @@ namespace
                    << "\nUITransparency=" << g_settings.uiTransparency
                    << "\nHUDRightPercent=" << g_settings.hudRightPercent
                    << "\nHUDBottomPercent=" << g_settings.hudBottomPercent
+                   << "\nHUDMaxItems=" << g_settings.hudMaxItems
                    << "\nWeaponDisplaySeconds=" << g_settings.weaponDisplaySeconds
                    << "\nEnableLowDurabilityWarning=" << (g_settings.enableLowDurabilityWarning ? "true" : "false")
                    << "\nEnableWorkshopSounds=" << (g_settings.enableWorkshopSounds ? "true" : "false");
@@ -416,6 +419,7 @@ namespace
             } else if (section == "[DISPLAY]") {
                 try {
                     if (key == "LOWDURABILITYTHRESHOLD") g_settings.lowDurabilityThreshold = std::clamp<std::uint32_t>(std::stoul(value), 1, 99);
+                    else if (key == "HUDMAXITEMS") g_settings.hudMaxItems = durability_hud::NormalizeMaxItems(std::stoul(value));
                     else if (key == "UIFONTSCALE") g_settings.uiFontScale = std::clamp(std::stoi(value), 80, 130);
                     else if (key == "UITRANSPARENCY") g_settings.uiTransparency = std::clamp(std::stoi(value), 0, 60);
                     else if (key == "HUDRIGHTPERCENT" || key == "HUDBOTTOMPERCENT") {
@@ -3060,30 +3064,51 @@ namespace
         if (!allowed) { UpdateViewVisibility(); return; }
 
         json items = json::array();
-        std::unordered_set<ItemKey, ItemKeyHash> seen;
-        const auto append = [&](RE::TESBoundObject* item, RE::ExtraDataList* extra, bool weapon, const char* slot) {
-            if (!item || !extra || !extra->GetWorn()) return;
-            const auto key = EnsureItemKeyForExtraList(extra, item);
-            if (!key || !seen.insert(*key).second) return;
-            const auto durability = GetDurability(*key);
-            if (!durability_hud::ShouldDisplay(extra->GetWorn(), weapon, durability.current, durability.maximum, g_settings.lowDurabilityThreshold)) return;
-            const bool low = durability.current * 100.0F / durability.maximum < g_settings.lowDurabilityThreshold;
-            items.push_back({ {"id", ItemID(*key)},
-                {"kind", low ? "warning" : "weapon"}, {"title", DisplayName(item)}, {"detail", slot},
-                {"current", durability.current}, {"maximum", durability.maximum} });
-        };
-        // Hand-specific extra lists preserve two separate instances of the same weapon.
-        for (const bool left : { false, true }) {
-            auto* entry = player->GetEquippedEntryData(left);
-            auto* weapon = entry && entry->object ? entry->object->As<RE::TESObjectWEAP>() : nullptr;
-            if (!weapon || !BaseWeaponWear(weapon)) continue;
-            append(weapon, FindWornExtraListForHand(entry, left), true, left ? "左手" : "右手");
-        }
-        const auto inventory = player->GetInventory();
-        for (const auto& [item, entry] : inventory) {
-            auto* armor = item ? item->As<RE::TESObjectARMO>() : nullptr;
-            if (!armor || entry.first <= 0 || !entry.second || !entry.second->extraLists) continue;
-            for (auto* extra : *entry.second->extraLists) append(armor, extra, false, "低耐久");
+        auto owners = EquipmentOwners();
+        // Stable owner order, independent of the companion manager's current selection.
+        std::sort(owners.begin(), owners.end(), [player](const auto* a, const auto* b) {
+            if (a == b) return false;
+            if (a == player) return true;
+            if (b == player) return false;
+            return a->GetFormID() < b->GetFormID();
+        });
+        for (auto* owner : owners) {
+            if (!WearsDurability(owner)) continue;
+            json rows = json::array();
+            std::unordered_set<ItemKey, ItemKeyHash> seen;
+            const auto ownerID = owner->GetFormID();
+            const auto* ownerName = owner == player ? "玩家" : owner->GetName();
+            const auto append = [&](RE::TESBoundObject* item, RE::ExtraDataList* extra, bool weapon, const char* slot) {
+                if (!item || !extra || !extra->GetWorn()) return;
+                const auto key = EnsureItemKeyForExtraList(extra, item);
+                if (!key || !seen.insert(*key).second) return;
+                const auto durability = GetDurability(*key);
+                if (!durability_hud::ShouldDisplay(extra->GetWorn(), weapon, durability.current, durability.maximum, g_settings.lowDurabilityThreshold)) return;
+                const bool low = durability.current * 100.0F / durability.maximum < g_settings.lowDurabilityThreshold;
+                rows.push_back({ {"id", std::to_string(ownerID) + ":" + ItemID(*key)},
+                    {"ownerId", ownerID}, {"ownerName", ownerName && *ownerName ? ownerName : "随从"},
+                    {"weapon", weapon}, {"kind", low ? "warning" : "weapon"}, {"title", DisplayName(item)}, {"detail", slot},
+                    {"current", durability.current}, {"maximum", durability.maximum} });
+            };
+            // Hand-specific extra lists preserve two separate instances of the same weapon.
+            for (const bool left : { false, true }) {
+                auto* entry = owner->GetEquippedEntryData(left);
+                auto* weapon = entry && entry->object ? entry->object->As<RE::TESObjectWEAP>() : nullptr;
+                if (!weapon || !BaseWeaponWear(weapon)) continue;
+                append(weapon, FindWornExtraListForHand(entry, left), true, left ? "左手" : "右手");
+            }
+            const auto weaponCount = rows.size();
+            const auto inventory = owner->GetInventory();
+            for (const auto& [item, entry] : inventory) {
+                auto* armor = item ? item->As<RE::TESObjectARMO>() : nullptr;
+                if (!armor || entry.first <= 0 || !entry.second || !entry.second->extraLists) continue;
+                for (auto* extra : *entry.second->extraLists) append(armor, extra, false, "低耐久");
+            }
+            // Armor order must not follow inventory pointer order or changing durability values.
+            std::sort(rows.begin() + weaponCount, rows.end(), [](const json& a, const json& b) {
+                return a.at("id").get_ref<const std::string&>() < b.at("id").get_ref<const std::string&>();
+            });
+            for (auto& row : rows) items.push_back(std::move(row));
         }
         const auto itemsPayload = items.dump();
         const auto positionPayload = json{{"hudRightPercent", g_settings.hudRightPercent}, {"hudBottomPercent", g_settings.hudBottomPercent}}.dump();
@@ -3103,7 +3128,8 @@ namespace
             {"poison", actorValue(RE::ActorValue::kPoisonResist)}, {"disease", actorValue(RE::ActorValue::kResistDisease)},
             {"armor", actorValue(RE::ActorValue::kDamageResist)}, {"speed", actorValue(RE::ActorValue::kSpeedMult)},
             {"gold", PlayerGoldCount(player)}, {"weight", finiteValue(player->GetWeightInContainer())},
-            {"carryWeight", finiteValue(player->GetTotalCarryWeight())}, {"gameMinutes", nullptr}
+            {"carryWeight", finiteValue(player->GetTotalCarryWeight())}, {"gameMinutes", nullptr},
+            {"afflictions", hud_afflictions::Snapshot(*player)}
         };
         if (calendar && calendar->gameHour && std::isfinite(calendar->gameHour->value)) {
             const auto hour = std::fmod((std::max)(0.0F, calendar->gameHour->value), 24.0F);
@@ -3120,13 +3146,13 @@ namespace
         const auto soulPayload = std::string(R"({"enabled":false,"points":0,"capacity":0,"tier":0})");
         const auto survivalPayload = std::string("null");
 #endif
-        const auto payload = itemsPayload + positionPayload + playerPayload + craftPayload + soulPayload + survivalPayload;
+        const auto payload = itemsPayload + positionPayload + playerPayload + craftPayload + soulPayload + survivalPayload + std::to_string(g_settings.hudMaxItems);
         if (payload != g_equippedHudPayload) {
             if (g_equippedHudPayload.empty())
                 logger::info("Equipped HUD snapshot: {} item(s).", items.size());
             g_equippedHudPayload = payload;
             g_equippedHudVisible = true; // Player stats remain visible even with empty hands.
-            const auto script = "window.DurabilityManager?.updateHudPosition?.(" + positionPayload + ");window.DurabilityManager?.updateEquippedHud(" + itemsPayload + ");window.DurabilityManager?.updatePlayerHud?.(" + playerPayload + ");window.DurabilityManager?.updateCraftOrders?.(" + craftPayload + ");window.DurabilityManager?.updateSoulPool?.(" + soulPayload + ");window.DurabilityManager?.updateSurvival?.(" + survivalPayload + ");";
+            const auto script = "window.DurabilityManager?.updateHudPosition?.(" + positionPayload + ");window.DurabilityManager?.updateEquippedHud(" + itemsPayload + "," + std::to_string(g_settings.hudMaxItems) + ");window.DurabilityManager?.updatePlayerHud?.(" + playerPayload + ");window.DurabilityManager?.updateCraftOrders?.(" + craftPayload + ");window.DurabilityManager?.updateSoulPool?.(" + soulPayload + ");window.DurabilityManager?.updateSurvival?.(" + survivalPayload + ");";
             g_prisma->Invoke(g_view, script.c_str());
             if (g_equippedHudVisible) g_prisma->Show(g_view);
         }
@@ -3745,6 +3771,7 @@ namespace
                 { "weaponDisplaySeconds", g_settings.weaponDisplaySeconds },
                 { "hudRightPercent", g_settings.hudRightPercent },
                 { "hudBottomPercent", g_settings.hudBottomPercent },
+                { "hudMaxItems", g_settings.hudMaxItems },
                 { "enableLowDurabilityWarning", g_settings.enableLowDurabilityWarning },
                 { "enableWorkshopSounds", g_settings.enableWorkshopSounds },
                 { "allowEnchantedItemsToBreak", g_settings.allowEnchantedItemsToBreak }
@@ -3947,6 +3974,7 @@ namespace
                 if (!std::isfinite(right) || !std::isfinite(bottom)) throw std::runtime_error("浮窗位置无效");
                 g_settings.hudRightPercent = std::clamp(right, 0.0F, 100.0F);
                 g_settings.hudBottomPercent = std::clamp(bottom, 0.0F, 100.0F);
+                g_settings.hudMaxItems = durability_hud::NormalizeMaxItems(request.value("hudMaxItems", g_settings.hudMaxItems));
                 g_settings.lowDurabilityThreshold = std::clamp(request.value("lowDurabilityThreshold", g_settings.lowDurabilityThreshold), 1U, 99U);
                 g_settings.weaponDisplaySeconds = std::clamp(request.value("weaponDisplaySeconds", g_settings.weaponDisplaySeconds), 0.5F, 10.0F);
                 g_settings.enableLowDurabilityWarning = request.value("enableLowDurabilityWarning", g_settings.enableLowDurabilityWarning);
