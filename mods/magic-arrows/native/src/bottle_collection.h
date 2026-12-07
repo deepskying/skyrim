@@ -145,7 +145,7 @@ inline std::optional<Category> LootCategory(RE::TESBoundObject& item) {
     if (auto* ammo = item.As<RE::TESAmmo>()) return ammo->IsBolt() ? Category::bolts : Category::arrows;
     if (auto* potion = item.As<RE::AlchemyItem>()) {
         if (std::ranges::find(blood, potion) != blood.end()) return Category::divineBlood;
-        if (!potion->IsFood() && !potion->IsPoison()) return Category::potions;
+        return potion->IsFood() ? Category::food : Category::potions;
     }
     if (const auto* misc = item.As<RE::TESObjectMISC>(); misc && misc->HasKeywordString("VendorItemGem"))
         return Category::gems;
@@ -201,9 +201,10 @@ inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& 
     auto* base = ref.GetBaseObject();
     if (!base) return "no base";
     if (base->As<RE::AlchemyItem>()) {
-        if (LootCategory(*base) != Category::potions) return "not a potion";
-        if (!Enabled(settings, Category::potions)) return "potions disabled";
-        return base->GetPlayable() ? nullptr : "potion not playable";
+        const auto category = LootCategory(*base);
+        if (category != Category::potions && category != Category::food) return "not a potion or food";
+        if (!Enabled(settings, *category)) return "potion or food category disabled";
+        return base->GetPlayable() ? nullptr : "potion or food not playable";
     }
     if (!Enabled(settings, Category::ingredients)) return "ingredients disabled";
     if (base->Is(RE::FormType::Ingredient)) return base->GetPlayable() ? nullptr : "ingredient not playable";
