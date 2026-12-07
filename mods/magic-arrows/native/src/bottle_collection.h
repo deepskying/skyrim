@@ -143,8 +143,10 @@ inline std::optional<Category> LootCategory(RE::TESBoundObject& item) {
     if (item.Is(RE::FormType::Ingredient)) return Category::ingredients;
     if (item.Is(RE::FormType::SoulGem)) return Category::soulGems;
     if (auto* ammo = item.As<RE::TESAmmo>()) return ammo->IsBolt() ? Category::bolts : Category::arrows;
-    if (auto* potion = item.As<RE::AlchemyItem>(); potion && std::ranges::find(blood, potion) != blood.end())
-        return Category::divineBlood;
+    if (auto* potion = item.As<RE::AlchemyItem>()) {
+        if (std::ranges::find(blood, potion) != blood.end()) return Category::divineBlood;
+        if (!potion->IsFood() && !potion->IsPoison()) return Category::potions;
+    }
     if (const auto* misc = item.As<RE::TESObjectMISC>(); misc && misc->HasKeywordString("VendorItemGem"))
         return Category::gems;
     return std::nullopt;
@@ -192,13 +194,18 @@ inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& 
     if (ref.IsActivationBlocked()) return "activation blocked";
     if (auto* actor = ref.As<RE::Actor>())
         return CanLoot(settings, player.IsInCombat()) && IsEnemyCorpse(*actor, player) ? nullptr : "ineligible actor";
-    if (!Enabled(settings, Category::ingredients)) return "ingredients disabled";
     if (ref.GetOwner()) return "has owner";
     if (ref.IsOffLimits()) return "crime to activate";
     if (ref.extraList.HasType(RE::ExtraDataType::kAliasInstanceArray)) return "quest alias";
     if (ref.HasQuestObject()) return "quest object";
     auto* base = ref.GetBaseObject();
     if (!base) return "no base";
+    if (base->As<RE::AlchemyItem>()) {
+        if (LootCategory(*base) != Category::potions) return "not a potion";
+        if (!Enabled(settings, Category::potions)) return "potions disabled";
+        return base->GetPlayable() ? nullptr : "potion not playable";
+    }
+    if (!Enabled(settings, Category::ingredients)) return "ingredients disabled";
     if (base->Is(RE::FormType::Ingredient)) return base->GetPlayable() ? nullptr : "ingredient not playable";
     const auto* produce = Produce(base);
     if (!produce) return "no produce";
@@ -285,7 +292,8 @@ inline void Tick(RE::PlayerCharacter* player) {
     tes->ForEachReferenceInRange(player, radius, [&](RE::TESObjectREFR* ref) {
         auto* base = ref ? ref->GetBaseObject() : nullptr;
         if (ref && (ref->As<RE::Actor>() ||
-            (base && base->Is(RE::FormType::Ingredient, RE::FormType::Flora, RE::FormType::Tree))))
+            (base && (base->Is(RE::FormType::Ingredient, RE::FormType::Flora, RE::FormType::Tree) ||
+                      base->As<RE::AlchemyItem>()))))
             nearby.emplace_back(ref->GetFormID(), ref->GetHandle());
         return RE::BSContainer::ForEachResult::kContinue;
     });
@@ -307,7 +315,7 @@ inline void Tick(RE::PlayerCharacter* player) {
         }
         if (block) continue;
         if (auto* actor = ref->As<RE::Actor>()) Loot(*actor, *player);
-        else if (ref->GetBaseObject()->Is(RE::FormType::Ingredient))
+        else if (ref->GetBaseObject()->Is(RE::FormType::Ingredient) || ref->GetBaseObject()->As<RE::AlchemyItem>())
             player->PickUpObject(ref.get(), std::max(1, ref->extraList.GetCount()), false, false);
         else {
             const bool accepted = ref->ActivateRef(player, 0, nullptr, 1, false);

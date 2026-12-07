@@ -3,11 +3,12 @@
 #include <string_view>
 
 namespace bottle_collection {
-enum class Category { corpses, ingredients, divineBlood, gold, soulGems, gems, arrows, bolts };
+enum class Category { corpses, ingredients, divineBlood, gold, soulGems, gems, arrows, bolts, potions };
 struct Option { Category category; std::string_view key; bool enabled; };
 inline constexpr std::array options{
     Option{Category::corpses, "corpses", true},
     Option{Category::ingredients, "ingredients", true},
+    Option{Category::potions, "potions", true},
     Option{Category::divineBlood, "divineBlood", true},
     Option{Category::gold, "gold", true},
     Option{Category::soulGems, "soulGems", true},
