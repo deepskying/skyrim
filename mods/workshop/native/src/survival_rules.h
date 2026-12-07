@@ -8,7 +8,7 @@
 namespace survival_rules {
 enum Meter : std::size_t { food, water, rest, meterCount };
 inline constexpr float initial = 100.0F;
-inline constexpr float consumptionPerHour = 10.0F;
+inline constexpr std::array<float, meterCount> consumptionPerHour{12.0F, 12.0F, 6.0F};
 inline constexpr float restPerSleepHour = 20.0F;
 
 struct Status {
@@ -49,7 +49,7 @@ inline void Advance(std::array<Status, meterCount>& meters, float hours, bool sl
     if (!std::isfinite(hours) || hours <= 0.0F) return;
     for (std::size_t i = 0; i < meters.size(); ++i) {
         auto& meter = meters[i];
-        const float rate = sleeping && i == rest ? restPerSleepHour : -consumptionPerHour;
+        const float rate = sleeping && i == rest ? restPerSleepHour : -consumptionPerHour[i];
         meter.current = std::clamp(meter.current + hours * rate, 0.0F, static_cast<float>(meter.capacity));
     }
 }
