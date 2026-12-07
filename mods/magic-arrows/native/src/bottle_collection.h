@@ -88,6 +88,8 @@ inline void Init(const std::filesystem::path& path) {
     }
     auto* data = RE::TESDataHandler::GetSingleton();
     effect = data ? data->LookupForm<RE::EffectSetting>(effectID, plugin) : nullptr;
+    // Also suppress the body membrane when using an older MagicBottles.esp.
+    if (effect) effect->data.effectShader = nullptr;
     recipe = data ? data->LookupForm<RE::SpellItem>(recipeID, plugin) : nullptr;
     particleShader = data ? data->LookupForm<RE::TESEffectShader>(particleShaderID, plugin) : nullptr;
     for (std::size_t i = 0; i < blood.size(); ++i) blood[i] = divine_blood::Item(i);
@@ -278,10 +280,6 @@ inline void Tick(RE::PlayerCharacter* player) {
             if (auto* caster = player->GetMagicCaster(RE::MagicSystem::CastingSource::kInstant))
                 caster->CastSpellImmediate(recipe, false, player, 1.f, false, 0.f, player);
             engineEffect = target->HasMagicEffect(effect);
-        }
-        if (!engineEffect && seconds > 0.f) {
-            // The native collection timer also works when the magic effect was not applied.
-            if (auto* shader = effect->data.effectShader) player->ApplyEffectShader(shader, std::min(seconds, 3.f));
         }
         logger::info("Collection active remaining={} engineEffect={}", seconds, engineEffect);
     }

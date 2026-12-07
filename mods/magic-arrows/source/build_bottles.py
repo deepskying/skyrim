@@ -25,18 +25,16 @@ def collection_particles(template):
     return dict(sig=b'EFSH', form=0x01000D02, data=payload)
 
 
-def collection_recipe(game_records):
+def collection_recipe():
     effect, spell = 0x01000D00, 0x01000D01
     name = '采集'.encode() + b'\0'
     data = bytearray(152)
-    shader = game_records['MagicArmorOakFleshFXS']['form']
-    struct.pack_into('<I', data, 0, 0x1C02)  # Recover, No Magnitude, No Area, Persist FX
+    struct.pack_into('<I', data, 0, 0xC02)  # Recover, No Magnitude, No Area
     for offset in (12, 16, 68, 88):
         struct.pack_into('<i', data, offset, -1)
-    struct.pack_into('<I', data, 32, shader)
     struct.pack_into('<I', data, 64, 1)  # Script archetype, used as a timed native marker
     struct.pack_into('<I', data, 80, 1)  # Fire and Forget, Self
-    description = '微光环绕身体，自动采集周围物品；敌人尸体仅在战斗结束后搜刮。'.encode() + b'\0'
+    description = '自动采集周围物品；敌人尸体仅在战斗结束后搜刮。'.encode() + b'\0'
     effect_data = sub(b'EDID', b'MBCollectionEffect\0') + sub(b'FULL', name)
     effect_data += sub(b'DATA', data) + sub(b'DNAM', description)
     spell_data = sub(b'EDID', b'MBCollectionRecipe\0') + sub(b'OBND', bytes(12))
@@ -74,7 +72,7 @@ def build():
         payload += sub(b'DNAM', b'\0')
         proxies.append(dict(sig=b'MGEF', form=0x01000900 + index, data=payload))
     shaders = {edid(r): r for r in records(GAME / 'Data/Skyrim.esm', {b'EFSH'})}
-    collection_effect, collection_spell = collection_recipe(shaders)
+    collection_effect, collection_spell = collection_recipe()
     particles = collection_particles(shaders['HealCircleFXS'])
     header = sub(b'HEDR', struct.pack('<fII', 1.7, len(slots) + len(proxies) + 7, 0xD03))
     header += sub(b'CNAM', b'linos\0') + sub(b'MAST', b'Skyrim.esm\0') + sub(b'DATA', bytes(8))
@@ -94,8 +92,10 @@ def build():
     assert struct.unpack('<I', fields[b'EFID'])[0] == collection_effect['form']
     assert struct.unpack('<fII', fields[b'EFIT']) == (0, 0, 120)
     effect = next(r for r in actual if r['form'] == collection_effect['form'])
-    flags, = struct.unpack_from('<I', dict(subrecords(effect['data']))[b'DATA'])
-    assert flags & 0x1000
+    effect_data = dict(subrecords(effect['data']))[b'DATA']
+    flags, = struct.unpack_from('<I', effect_data)
+    assert not flags & 0x1000
+    assert struct.unpack_from('<I', effect_data, 32)[0] == 0  # No body membrane shader.
     particle = next(r for r in actual if r['form'] == particles['form'])
     particle_fields = dict(subrecords(particle['data']))
     assert particle['sig'] == b'EFSH' and particle_fields[b'ICO2'].rstrip(b'\0')
