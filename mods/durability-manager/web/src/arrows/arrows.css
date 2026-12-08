@@ -162,3 +162,11 @@
 .arrow-card-body>.arrow-sigil::after{content:"";position:absolute;left:50%;top:50%;width:calc(70px * var(--workshop-font-scale,1));height:calc(70px * var(--workshop-font-scale,1));box-sizing:border-box;transform:translate(-50%,-50%);border:2px solid transparent;border-radius:50%;pointer-events:none}
 .arrow-grid-card.selected .arrow-sigil::after{border-color:var(--arrow-edge,#9bdec7)}
 /* Queued crafting orders: one row per spell, tinted by its arrow family. */
+
+/* Queue cards equip immediately; the separate footer button only removes the entry. */
+.arrow-queue-items .arrow-queue-card{position:relative;isolation:isolate;grid-template-rows:auto 1fr auto auto}
+.arrows-page .arrow-queue-card .arrow-queue-equip{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;border-radius:inherit;background:transparent;box-shadow:none;padding:0!important;cursor:pointer}
+.arrows-page .arrow-queue-card .arrow-queue-equip:hover:not(:disabled){background:rgba(176,224,203,.06)}
+.arrows-page .arrow-queue-card .arrow-queue-equip:focus-visible{outline:2px solid #b3e6cf;outline-offset:3px}
+.arrows-page .arrow-queue-card .arrow-queue-equip:disabled{cursor:not-allowed;background:transparent}
+.arrow-queue-items .arrow-queue-actions{position:relative;z-index:2;justify-self:center}
