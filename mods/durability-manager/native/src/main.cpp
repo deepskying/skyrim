@@ -3024,6 +3024,15 @@ namespace
     std::unordered_map<RE::FormID,wear_rules::ImpactThrottle> g_followerImpacts;
     bool g_environmentWearReady = false;
 
+    [[nodiscard]] bool PotionOrEnchantingMenuOpen(RE::UI& ui)
+    {
+        if (!ui.IsMenuOpen(RE::CraftingMenu::MENU_NAME)) return false;
+        const auto menu = ui.GetMenu<RE::CraftingMenu>();
+        auto* subMenu = menu ? menu->GetCraftingSubMenu() : nullptr;
+        return subMenu && (skyrim_cast<RE::CraftingSubMenus::CraftingSubMenus::AlchemyMenu*>(subMenu) ||
+            skyrim_cast<RE::CraftingSubMenus::EnchantConstructMenu*>(subMenu));
+    }
+
     // Snapshot on the game thread: never retain engine inventory pointers between ticks.
     void RefreshEquippedHUD()
     {
@@ -3047,7 +3056,7 @@ namespace
             !ui->GameIsPaused() && !g_panelVisible && !otherPanelFocused && !ui->IsMenuOpen("Main Menu") &&
             !ui->IsMenuOpen("Loading Menu") && !ui->IsMenuOpen("InventoryMenu") &&
             !ui->IsMenuOpen("MagicMenu") && !ui->IsMenuOpen("ContainerMenu") &&
-            !ui->IsMenuOpen("BarterMenu") && !ui->IsMenuOpen("Dialogue Menu");
+            !ui->IsMenuOpen("BarterMenu") && !ui->IsMenuOpen("Dialogue Menu") && !PotionOrEnchantingMenuOpen(*ui);
         if (g_clearHudPending || (!allowed && g_gameHudAllowed)) {
             g_clearHudPending = false;
             g_hudVisible = false;
@@ -3161,6 +3170,31 @@ namespace
         }
         UpdateViewVisibility();
     }
+
+    void QueueEquippedHUDRefresh()
+    {
+        if (auto* tasks = SKSE::GetTaskInterface()) {
+            tasks->AddTask([] {
+                try { RefreshEquippedHUD(); }
+                catch (const std::exception& error) { logger::warn("Equipped HUD refresh failed: {}", error.what()); }
+            });
+        }
+    }
+
+    class EquippedHUDMenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+    {
+    public:
+        RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event,
+            RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+        {
+            // The crafting submenu and remaining menu stack are settled after dispatch.
+            if (event && (event->menuName == RE::CraftingMenu::MENU_NAME ||
+                event->menuName == RE::InventoryMenu::MENU_NAME))
+                QueueEquippedHUDRefresh();
+            return RE::BSEventNotifyControl::kContinue;
+        }
+    };
+    EquippedHUDMenuSink g_equippedHUDMenuSink;
 
     void StartEquippedHUDUpdates()
     {
@@ -3810,6 +3844,7 @@ namespace
         g_prisma->Invoke(g_view, "window.DurabilityManager && window.DurabilityManager.setPanelVisible(false);");
         g_prisma->Unfocus(g_view);
         UpdateViewVisibility();
+        QueueEquippedHUDRefresh();
         logger::info("Durability Manager panel closed.");
     }
 
@@ -4320,7 +4355,10 @@ namespace
         g_prisma->Hide(g_view);
         LoadConfig();
         LoadRecyclingSettings();
-        if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink(&g_recyclingMenuSink);
+        if (auto* ui = RE::UI::GetSingleton()) {
+            ui->AddEventSink(&g_recyclingMenuSink);
+            ui->AddEventSink(&g_equippedHUDMenuSink);
+        }
         LoadEnhancementRules();
         BuildEnchantmentPool();
         const auto input = InputHandler::GetSingleton();
