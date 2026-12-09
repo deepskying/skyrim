@@ -35,22 +35,22 @@ def main():
     (data/PLUGIN).write_bytes(encode(header)+b''.join(group(k,v) for k,v in groups.items()))
     (ROOT/'catalog.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     web=ROOT.parent/'durability-manager/web/src/arrows/divine-demo.ts'
-    web.write_text("import type { DivineBlood } from './types';\nexport const divineDemo: DivineBlood = "+json.dumps(dict(available=True,epoch=1,
-        cards=[dict(key=r['key'],name=r['name'],gain=r['gain'],absorbed=0,owned=0,soulCost=10,alchemyCost=10) for r in rows],
-        materials=[dict(id=1001,name='蓝山花',count=18,points={'health':5}),dict(id=1002,name='小麦',count=9,points={'health':3}),dict(id=1003,name='红山花',count=20,points={'magicka':4}),dict(id=1004,name='紫山花',count=20,points={'stamina':4})]),ensure_ascii=False,indent=2)+';\n',encoding='utf-8')
+    cards = [dict(key=r['key'],name=r['name'],gain=r['gain'],absorbed=0,owned=0,soulCost=7,alchemyCost=7) for r in rows]
+    web.write_text("import type { DivineBlood } from './types';\nexport const divineDemo: DivineBlood = "+json.dumps(dict(available=True,epoch=1,cards=cards,
+        materials=[dict(id=idx,name=name,count=count,points=dict.fromkeys((card['key'] for card in cards),units))
+                   for idx,name,count,units in [(1001,'微型治疗药水',18,5),(1002,'次级治疗药水',9,3),
+                                                (1003,'微型魔力药水',20,4),(1004,'微型体力药水',20,4)]]),ensure_ascii=False,indent=2)+';\n',encoding='utf-8')
     native=ROOT/'native/src';native.mkdir(parents=True,exist_ok=True)
     declarations=[]
     for row in rows:
-        avs=(row['actorValues']+[-1]*3)[:3]
-        declarations.append('    Recipe{"%s", "%s", "%s", 0x%X, {%s}},'%
-                            (row['key'],row['name'],row['gain'],row['form'],','.join(map(str,avs))))
+        declarations.append('    Recipe{"%s", "%s", "%s", 0x%X},'%
+                            (row['key'],row['name'],row['gain'],row['form']))
     (native/'catalog.h').write_text('#pragma once\n#include <array>\nnamespace divine_blood {\n'
-        'struct Recipe {const char* key;const char* name;const char* gain;unsigned form;std::array<int,3> actorValues;};\n'
+        'struct Recipe {const char* key;const char* name;const char* gain;unsigned form;};\n'
         'inline constexpr std::array<Recipe,16> recipes{{\n'+'\n'.join(declarations)+'\n}};\n}\n',encoding='utf-8')
     ini=data/'SKSE/Plugins/DivineBlood.ini';ini.parent.mkdir(parents=True,exist_ok=True)
-    if not ini.exists():ini.write_text('; Costs grow by 10% for every 10 absorbed units of the same blood.\n'
-        '; PointsPerIngredient scales matching effect magnitude and duration, independent of player skill.\n'+''.join(
-        f'\n[{r["key"]}]\nSoulCost=10\nAlchemyCost=10\nPointsPerIngredient=1\n' for r in rows),encoding='ascii')
+    if not ini.exists():ini.write_text('; Each pool costs max(1, 10 - floor(base Alchemy / 10)) points; absorbed counts do not affect costs.\n'
+        '; Potion charge uses the shared workshop rules. Legacy PointsPerIngredient keys are ignored.\n',encoding='ascii')
     # Separate file keeps the original probabilities, including Zenithar's 10%.
     (data/'DivineBlood_DISTR.ini').write_text('; Preserved legacy SPID rules; remove the old divine block before enabling this file.\n'+
         '\n'.join('Item = '+r['editorID']+'|NONE|NONE|NONE|NONE|1|'+('10' if r['key']=='carry_weight' else '5') for r in rows)+'\n',encoding='utf-8')

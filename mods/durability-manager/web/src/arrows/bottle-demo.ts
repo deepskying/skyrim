@@ -9,6 +9,6 @@ export const bottleDemo: Bottles = {
     { id: 904, name: '召唤烈焰侍灵', reason: '含脚本、召唤、变身或其他不受支持效果', mana: 90, charge: 40, effects: [{ name: '召唤烈焰侍灵', magnitude: 0, duration: 60 }] },
     { id: 906, name: '采集', reason: '', collection: true, mana: 40, charge: 51, effects: [{ name: '采集', magnitude: 0, duration: 120 }] },
   ],
-  materials: [{ id: 911, name: '河布丁', count: 12, units: 50 }, { id: 912, name: '鸡蛋', count: 9, units: 25 }, { id: 913, name: '盐堆', count: 20, units: 10 }],
+  materials: [{ id: 911, name: '魔法恢复药水', count: 12, units: 50 }, { id: 912, name: '抗魔药水', count: 9, units: 25 }, { id: 913, name: '治疗药水', count: 20, units: 10 }],
   products: [{ id: 921, name: '魔法瓶·水下呼吸', count: 6 }], orders: [],
 };

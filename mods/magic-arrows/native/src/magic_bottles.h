@@ -84,24 +84,6 @@ inline std::string Denial(RE::SpellItem* spell){
     return useful?"":"没有可封存的实际增益效果";
 }
 inline bottle_rules::Costs Costs(RE::SpellItem* spell,RE::PlayerCharacter* p){return bottle_rules::Price(spell->CalculateMagickaCost(p),crafting::Alchemy(p),crafting::Enchanting(p),Concentration(spell)?bottle_rules::concentrationSeconds:1);}
-inline int Units(RE::IngredientItem* ingredient,RE::SpellItem* spell){
-    if(!ingredient||!spell)return 0;
-    int units=crafting::Units(ingredient,11); // Existing configured generic numeric fallback.
-    for(std::uint32_t i=0;i<ingredient->effects.size()&&i<4;++i){
-        auto* e=ingredient->effects[i];
-        if(!(ingredient->gamedata.knownEffectFlags&(1u<<i))||!e||!e->baseEffect)continue;
-        for(auto* target:spell->effects){
-            if(DescriptionOnly(spell,target)!=bottle_rules::Description::none)continue;
-            auto* a=e->baseEffect;auto* b=target->baseEffect;
-            const bool numeric=static_cast<int>(a->GetArchetype())==0||static_cast<int>(a->GetArchetype())==5||static_cast<int>(a->GetArchetype())==34;
-            if(a!=b&&!(a->GetArchetype()==b->GetArchetype()&&(!numeric||a->data.primaryAV==b->data.primaryAV)))continue;
-            if(!std::isfinite(e->effectItem.magnitude))continue;
-            const float magnitude=a->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kNoMagnitude)?25.f:std::abs(e->effectItem.magnitude);
-            units=std::max(units,static_cast<int>(std::ceil(std::min(100.f,magnitude*std::sqrt(std::clamp(e->effectItem.duration/30.f,1.f,4.f))))));
-        }
-    }
-    return units;
-}
 inline bool Bind(int index){
     auto* item=Item(index);auto* spell=Spell(index);
     if(!item)return false;
@@ -195,23 +177,23 @@ inline void Start(RE::PlayerCharacter* p,const json& q){
     if(slot<0||!Item(slot))throw std::runtime_error("本存档的 128 种魔法瓶身份已用满");
     if(Queued(slot)+count>bottle_rules::limit||!bottle_rules::Fits(crafting::Count(p,Item(slot)),Queued(slot),static_cast<int>(count)))throw std::runtime_error("魔法瓶库存或队列数量超限");
     const auto& rows=q.at("materials");
-    if(!rows.is_array()||rows.empty()||rows.size()>128)throw std::runtime_error("请选择炼金材料");
+    if(!rows.is_array()||rows.empty()||rows.size()>128)throw std::runtime_error("请选择充能药水");
     auto inventory=p->GetInventory();std::unordered_set<RE::FormID> seen;
     std::vector<crafting::Stack> materials;std::int64_t charge=0;
     for(const auto& row:rows){
         auto id=row.at("id").get<RE::FormID>();
-        if(!row.at("count").is_number_integer())throw std::runtime_error("材料数量必须为整数");
-        const auto n=row.at("count").get<std::int64_t>();auto* item=RE::TESForm::LookupByID<RE::IngredientItem>(id);
-        const auto it=inventory.find(item);const int units=Units(item,spell);
-        if(!seen.insert(id).second||n<1||n>999||units<=0||it==inventory.end()||!it->second.second||it->second.second->IsQuestObject()||it->second.first<n)throw std::runtime_error("材料不足、功效未发现或不适用");
+        if(!row.at("count").is_number_integer())throw std::runtime_error("药水数量必须为整数");
+        const auto n=row.at("count").get<std::int64_t>();auto* item=RE::TESForm::LookupByID<RE::AlchemyItem>(id);
+        const auto it=inventory.find(item);const int units=crafting::PotionUnits(item);
+        if(!seen.insert(id).second||n<1||n>999||units<=0||it==inventory.end()||!it->second.second||it->second.second->IsQuestObject()||it->second.first<n)throw std::runtime_error("药水不足或不适用于充能");
         materials.push_back({id,static_cast<int>(n),units});charge+=n*units;
     }
-    if(charge<count*costs.charge)throw std::runtime_error("材料充能不足");
+    if(charge<count*costs.charge)throw std::runtime_error("药水充能不足");
     craft_order::queue.reserve(craft_order::queue.size()+1);
     craft_order_rules::Entry entry;entry.kind=1;entry.family=7;entry.spell=spell->GetFormID();
     entry.arrow=Item(slot)->GetFormID();entry.total=static_cast<int>(count);entry.remaining=entry.total;entry.manaPerArrow=costs.mana;entry.chargePerArrow=costs.charge;entry.materials=materials;
     const auto prior=slots[slot];slots[slot]={spell->GetFormID(),true};
-    if(!prior.reserved&&!Bind(slot)){slots[slot]=prior;throw std::runtime_error("魔法瓶效果封存失败");}
+    if(!Bind(slot)){slots[slot]=prior;throw std::runtime_error("魔法瓶效果封存失败");}
     craft_order::Payment payment;
     try{for(auto s:materials)if(!payment.Take(p,s))throw std::runtime_error("材料扣除失败");
         craft_order::queue.push_back(std::move(entry));++craft_order::revision;
@@ -239,9 +221,9 @@ inline json State(RE::PlayerCharacter* p,bool catalogue){
         if(!seen.contains(selectedSpell)){selectedSpell=0;for(const auto& s:spells)if(s["reason"]==""){selectedSpell=s["id"];break;}}
         auto* selected=RE::TESForm::LookupByID<RE::SpellItem>(selectedSpell);
         if(selected&&Denial(selected).empty())for(auto& [object,value]:p->GetInventory()){
-            auto* ingredient=object?object->As<RE::IngredientItem>():nullptr;
-            if(!ingredient||value.first<=0||!value.second||value.second->IsQuestObject())continue;
-            const int units=Units(ingredient,selected);if(units>0)materials.push_back({{"id",ingredient->GetFormID()},{"name",crafting::Name(ingredient)},{"count",value.first},{"units",units}});
+            auto* potion=object?object->As<RE::AlchemyItem>():nullptr;
+            if(!potion||value.first<=0||!value.second||value.second->IsQuestObject())continue;
+            const int units=crafting::PotionUnits(potion);if(units>0)materials.push_back({{"id",potion->GetFormID()},{"name",crafting::Name(potion)},{"count",value.first},{"units",units}});
         }
     }
     return {{"available",available&&restored},{"epoch",Epoch()},{"selectedSpell",selectedSpell},{"spells",spells},{"materials",materials},{"products",products},{"orders",queued},{"reason",craft_order::Reason()},{"limit",bottle_rules::limit}};

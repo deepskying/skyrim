@@ -9,8 +9,8 @@ export const divineDemo: DivineBlood = {
       "gain": "生命上限 +5",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "magicka",
@@ -18,8 +18,8 @@ export const divineDemo: DivineBlood = {
       "gain": "魔力上限 +5",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "stamina",
@@ -27,8 +27,8 @@ export const divineDemo: DivineBlood = {
       "gain": "体力上限 +5",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "carry_weight",
@@ -36,8 +36,8 @@ export const divineDemo: DivineBlood = {
       "gain": "负重上限 +5",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "health_rec",
@@ -45,8 +45,8 @@ export const divineDemo: DivineBlood = {
       "gain": "生命恢复 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "magicka_rec",
@@ -54,8 +54,8 @@ export const divineDemo: DivineBlood = {
       "gain": "魔力恢复 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "stamina_rec",
@@ -63,8 +63,8 @@ export const divineDemo: DivineBlood = {
       "gain": "体力恢复 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "shout_rec",
@@ -72,8 +72,8 @@ export const divineDemo: DivineBlood = {
       "gain": "龙吼冷却倍率 −0.0001",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "magic_resist",
@@ -81,8 +81,8 @@ export const divineDemo: DivineBlood = {
       "gain": "魔法抗性 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "fire_resist",
@@ -90,8 +90,8 @@ export const divineDemo: DivineBlood = {
       "gain": "火焰抗性 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "frost_resist",
@@ -99,8 +99,8 @@ export const divineDemo: DivineBlood = {
       "gain": "寒霜抗性 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "electric_resist",
@@ -108,8 +108,8 @@ export const divineDemo: DivineBlood = {
       "gain": "闪电抗性 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "disease_resist",
@@ -117,8 +117,8 @@ export const divineDemo: DivineBlood = {
       "gain": "疾病抗性 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "poison_resist",
@@ -126,8 +126,8 @@ export const divineDemo: DivineBlood = {
       "gain": "毒素抗性 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "damage_resist",
@@ -135,8 +135,8 @@ export const divineDemo: DivineBlood = {
       "gain": "护甲值 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     },
     {
       "key": "speed_mult",
@@ -144,41 +144,101 @@ export const divineDemo: DivineBlood = {
       "gain": "移动速度 +0.01",
       "absorbed": 0,
       "owned": 0,
-      "soulCost": 10,
-      "alchemyCost": 10
+      "soulCost": 7,
+      "alchemyCost": 7
     }
   ],
   "materials": [
     {
       "id": 1001,
-      "name": "蓝山花",
+      "name": "微型治疗药水",
       "count": 18,
       "points": {
-        "health": 5
+        "health": 5,
+        "magicka": 5,
+        "stamina": 5,
+        "carry_weight": 5,
+        "health_rec": 5,
+        "magicka_rec": 5,
+        "stamina_rec": 5,
+        "shout_rec": 5,
+        "magic_resist": 5,
+        "fire_resist": 5,
+        "frost_resist": 5,
+        "electric_resist": 5,
+        "disease_resist": 5,
+        "poison_resist": 5,
+        "damage_resist": 5,
+        "speed_mult": 5
       }
     },
     {
       "id": 1002,
-      "name": "小麦",
+      "name": "次级治疗药水",
       "count": 9,
       "points": {
-        "health": 3
+        "health": 3,
+        "magicka": 3,
+        "stamina": 3,
+        "carry_weight": 3,
+        "health_rec": 3,
+        "magicka_rec": 3,
+        "stamina_rec": 3,
+        "shout_rec": 3,
+        "magic_resist": 3,
+        "fire_resist": 3,
+        "frost_resist": 3,
+        "electric_resist": 3,
+        "disease_resist": 3,
+        "poison_resist": 3,
+        "damage_resist": 3,
+        "speed_mult": 3
       }
     },
     {
       "id": 1003,
-      "name": "红山花",
+      "name": "微型魔力药水",
       "count": 20,
       "points": {
-        "magicka": 4
+        "health": 4,
+        "magicka": 4,
+        "stamina": 4,
+        "carry_weight": 4,
+        "health_rec": 4,
+        "magicka_rec": 4,
+        "stamina_rec": 4,
+        "shout_rec": 4,
+        "magic_resist": 4,
+        "fire_resist": 4,
+        "frost_resist": 4,
+        "electric_resist": 4,
+        "disease_resist": 4,
+        "poison_resist": 4,
+        "damage_resist": 4,
+        "speed_mult": 4
       }
     },
     {
       "id": 1004,
-      "name": "紫山花",
+      "name": "微型体力药水",
       "count": 20,
       "points": {
-        "stamina": 4
+        "health": 4,
+        "magicka": 4,
+        "stamina": 4,
+        "carry_weight": 4,
+        "health_rec": 4,
+        "magicka_rec": 4,
+        "stamina_rec": 4,
+        "shout_rec": 4,
+        "magic_resist": 4,
+        "fire_resist": 4,
+        "frost_resist": 4,
+        "electric_resist": 4,
+        "disease_resist": 4,
+        "poison_resist": 4,
+        "damage_resist": 4,
+        "speed_mult": 4
       }
     }
   ]

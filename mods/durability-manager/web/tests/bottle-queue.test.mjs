@@ -63,3 +63,11 @@ test('queue ceilings count every batch of the same type without counting the oth
   assert.equal(bottlePlan(bottleDemo,{911:1},1,{entries}).ready,true);
   assert.equal(bottlePlan(bottleDemo,{911:1},1,{entries:[{kind:'bottle',spell:901,remaining:10000}]}).ready,false);
 });
+
+test("native bottle craft and cancellation replies retain request correlation on success and rejection", () => {
+  const native = readFileSync(new URL("../../../magic-arrows/native/src/main.cpp", import.meta.url), "utf8");
+  const initialization = native.split("\n").find(line => line.includes("workshopReply={{"));
+  for (const type of ["bottleCraft", "bottleCancel"]) assert.ok(initialization.includes(`type=="${type}"`));
+  assert.ok(initialization.includes(`{"requestID",q.value("requestID",std::uint64_t{})}`));
+  assert.ok(initialization.includes(`{"ok",false}`));
+});

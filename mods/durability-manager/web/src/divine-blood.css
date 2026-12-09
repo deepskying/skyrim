@@ -47,3 +47,5 @@
 .divine-material-badges span { display:inline-flex; align-items:center; padding:2px 5px; border:1px solid #ffffff1c; border-radius:4px; background:#ffffff06; color:#b7c1c6; font-size:10px; line-height:1.5; white-space:nowrap; }
 .divine-soul-materials .divine-material-badges span:last-child { color:var(--divine-soul); border-color:#79dce835; background:#79dce80c; }
 .divine-alchemy-materials .divine-material-badges span:last-child { color:var(--divine-alchemy); border-color:#edc18135; background:#edc1810c; }
+
+.divine-potion-actions { display:flex; flex-wrap:wrap; gap:8px; }

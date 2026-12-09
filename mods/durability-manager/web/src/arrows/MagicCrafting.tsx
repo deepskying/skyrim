@@ -64,12 +64,12 @@ export function MagicCrafting({ state, action, active }: { state: ArrowState; ac
             <button className="charge-fill" title="只用成品补足：消耗药水和毒药，不消耗炼金材料" disabled={busy || !plan.spell?.craftable || !plan.target || plan.energy >= plan.target * plan.charge || !plan.materials.some(m => m.kind !== 'ingredient')} onClick={() => setSelection(previous => fillCharge(state, previous, true))}>补足药水</button>
             <button className="charge-clear" disabled={busy || !selection.materials.length} onClick={() => setSelection(previous => ({ ...previous, materials: [] }))}>清空材料</button>
           </div></header>
-          <div className="craft-material-tools"><span>{plan.energy} / {plan.target * plan.charge} 充能</span>{!!plan.spell?.craftable && <span>接受：{plan.spell.adapter?.material ?? '任意数值型功效'}{state.materialGenericPercent ? `，其他数值型功效按 ${state.materialGenericPercent}% 计入` : ''}</span>}</div>
+          <div className="craft-material-tools"><span>{plan.energy} / {plan.target * plan.charge} 充能</span>{!!plan.spell?.craftable && <span>药水按统一点数计入。原材料和毒药匹配：{plan.spell.adapter?.material ?? '任意数值型功效'}{state.materialGenericPercent ? `，其他数值型功效按 ${state.materialGenericPercent}% 计入` : ''}</span>}</div>
           <div className="craft-stock-list">{plan.spell?.craftable ? plan.materials.map(m => {
             const count = selection.materials.find(x => x.id === m.id)?.count ?? 0;
             const kind = m.kind === 'potion' ? '药水' : m.kind === 'poison' ? '毒药' : '原材料';
             return <article key={m.id} className={count ? 'selected' : ''}><div className="craft-item-info"><b>{m.name}</b><div className="craft-material-badges"><small className={`craft-stock-badge ${m.kind}`} title={`${kind} · 库存 ${m.count}`}>{kind} {m.count}</small><small className="craft-charge-badge" title={`每份提供 ${m.units} 点充能`}>+{m.units} 充能</small></div></div><QuantityInput name={m.name} count={count} maximum={Math.min(craftInputMax, m.count)} disabled={busy} onChange={n => changeQuantity('materials', m.id, n)} /></article>;
-          }) : <p className="craft-empty">选定法术后显示匹配的充能材料。</p>}{plan.spell?.craftable && !plan.materials.length && <p className="craft-empty">背包里没有可充能的药水或材料。本配方接受：{plan.spell.adapter?.material ?? '任意数值型功效'}。</p>}</div>
+          }) : <p className="craft-empty">选定法术后显示可用的充能材料。</p>}{plan.spell?.craftable && !plan.materials.length && <p className="craft-empty">背包里没有可充能的药水、毒药或原材料。</p>}</div>
           <footer><span>{fillHint}</span></footer>
         </section>
       </div>

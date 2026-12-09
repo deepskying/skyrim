@@ -15,6 +15,7 @@ struct EffectSample {
     int secondaryAV;
     float magnitude;
     std::uint32_t duration;
+    bool detrimental = false;
 };
 
 // Only numeric archetypes charge. Several overhauls rewrite vanilla alchemy effects as
@@ -100,14 +101,17 @@ inline int SampleUnits(const EffectSample& effect, int family, int genericPercen
     return std::max(1, std::min(scaled, materialUnitCap));
 }
 
-// The strongest single matching effect charges the material; effects never add up.
+// Potions use the same strongest effect for every recipe. Arrow ingredients and
+// poisons still use their family weights and the configured fallback.
 inline int MaterialUnits(MaterialKind kind, std::span<const EffectSample> effects, int family, int genericPercent = GenericPercent) {
     if (kind != MaterialKind::ingredient && kind != MaterialKind::potion && kind != MaterialKind::poison) return 0;
+    const bool potion = kind == MaterialKind::potion;
     int units = 0;
     for (const auto& effect : effects) {
         // Ingredients still need the player to have discovered that effect.
         if (kind == MaterialKind::ingredient && !effect.known) continue;
-        units = std::max(units, SampleUnits(effect, family, genericPercent));
+        if (potion && effect.detrimental) continue;
+        units = std::max(units, SampleUnits(effect, potion ? -1 : family, potion ? 100 : genericPercent));
     }
     return units;
 }

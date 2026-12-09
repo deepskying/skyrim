@@ -20,16 +20,17 @@ int main(){
     check(MaterialUnits(MaterialKind::poison,stamina,0)==18); // 50% generic fallback
     check(MaterialUnits(MaterialKind::poison,stamina,0,0)==0); // fallback disabled
     check(MaterialUnits(MaterialKind::poison,stamina,0,100)==36); // fallback at full weight
-    // Magicka, health and the resistances keep their own families.
+    // Potion charge is identical for every arrow family and for non-arrow recipes.
     const std::array magicka{effect(true,archetypeValueModifier,25)};
-    check(MaterialUnits(MaterialKind::potion,magicka,9)==36&&MaterialUnits(MaterialKind::potion,magicka,11)==36);
-    check(MaterialUnits(MaterialKind::potion,magicka,0)==18);
     const std::array resistFire{effect(true,archetypePeakValueModifier,41)};
-    check(MaterialUnits(MaterialKind::potion,resistFire,0)==36&&MaterialUnits(MaterialKind::potion,resistFire,1)==18);
+    for(int family=-1;family<12;++family) {
+        check(MaterialUnits(MaterialKind::potion,magicka,family,0)==36);
+        check(MaterialUnits(MaterialKind::potion,resistFire,family,50)==36);
+    }
     // The destruction power modifier (CACO "intelligence") feeds all three elemental arrows.
     const std::array destruction{effect(true,archetypeValueModifier,149)};
-    for(int family:{0,1,2})check(MaterialUnits(MaterialKind::potion,destruction,family)==36);
-    check(MaterialUnits(MaterialKind::potion,destruction,11)==18);
+    for(int family:{0,1,2})check(MaterialUnits(MaterialKind::poison,destruction,family)==36);
+    check(MaterialUnits(MaterialKind::poison,destruction,11)==18);
     // Recovery rate, speed, carry weight, armour, resist magic and the schools are matched too.
     const std::array magickaRate{effect(true,archetypePeakValueModifier,156)};
     check(MaterialUnits(MaterialKind::poison,magickaRate,11)==36);
@@ -47,8 +48,9 @@ int main(){
     check(MaterialUnits(MaterialKind::poison,dualRate,0)==18);
     // Every remaining numeric effect charges through the fallback, utility ones never do.
     const std::array skill{effect(true,archetypePeakValueModifier,16)};
-    check(MaterialUnits(MaterialKind::potion,skill,0)==18);
-    check(MaterialUnits(MaterialKind::potion,skill,0,100)==36);
+    check(MaterialUnits(MaterialKind::poison,skill,0)==18);
+    check(MaterialUnits(MaterialKind::poison,skill,0,100)==36);
+    check(MaterialUnits(MaterialKind::potion,skill,0)==36);
     const std::array waterBreathing{effect(true,archetypePeakValueModifier,57)};
     const std::array nightEye{effect(true,archetypePeakValueModifier,55)};
     const std::array cureDisease{effect(true,3,-1)};
@@ -63,9 +65,14 @@ int main(){
     }
     // The strongest single effect charges the bottle; effects are never summed.
     const std::array strongest{effect(true,archetypeValueModifier,26,10,30),effect(true,archetypeValueModifier,26,50,60),effect(true,archetypeValueModifier,16,100,120)};
-    check(MaterialUnits(MaterialKind::potion,strongest,6,0)==71); // strongest matching effect, never the sum
-    check(MaterialUnits(MaterialKind::potion,strongest,0,0)==0);  // no family match with the fallback off
-    check(MaterialUnits(MaterialKind::potion,strongest,0)==100);  // half of the 200-charge skill effect
+    check(MaterialUnits(MaterialKind::potion,strongest,6,0)==200);
+    check(MaterialUnits(MaterialKind::potion,strongest,0,0)==200);
+    check(MaterialUnits(MaterialKind::poison,strongest,6,0)==71); // strongest matching effect, never the sum
+    auto mixedEffects=strongest;
+    mixedEffects.back().detrimental=true;
+    check(MaterialUnits(MaterialKind::potion,mixedEffects,-1)==71);
+    const std::array onlyDetrimental{mixedEffects.back()};
+    check(MaterialUnits(MaterialKind::potion,onlyDetrimental,-1)==0);
     const std::array negative{effect(true,archetypeValueModifier,26,-25,30)};
     check(MaterialUnits(MaterialKind::poison,negative,6)==25);
     const std::array invalid{effect(true,archetypeValueModifier,26,0,30),effect(true,archetypeValueModifier,26,std::numeric_limits<float>::infinity(),30)};
@@ -77,7 +84,7 @@ int main(){
     const std::array huge{effect(true,archetypeValueModifier,26,std::numeric_limits<float>::max(),30)};
     check(MaterialUnits(MaterialKind::potion,huge,6)==materialUnitCap); // finite extreme value cannot overflow
     const std::array trivial{effect(true,archetypePeakValueModifier,16,1,1)};
-    check(MaterialUnits(MaterialKind::potion,trivial,11,1)==1); // a 1% fallback still rounds up to 1
+    check(MaterialUnits(MaterialKind::poison,trivial,11,1)==1); // a 1% fallback still rounds up to 1
     const auto mixed=MakeChargedPlan({{1,10,0}},{{1,10,0}},{{203,1,50},{202,2,10}},1000,1000);
     check(mixed.total==7&&mixed.suppliedCharge==70&&mixed.ingredients.size()==2);
     check(mixed.ingredients[0].count==1&&mixed.ingredients[1].count==2);

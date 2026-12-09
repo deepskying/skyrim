@@ -45,11 +45,26 @@ export function DivineBloodPage({ state, action, active }: { state: ArrowState; 
   }, [state.workshopReply, pending]);
   const card = blood?.cards.find(c => c.key === key);
   const materials = blood?.materials.filter(m => (m.points[key] ?? 0) > 0) ?? [];
-  const points = materials.reduce((sum,m) => sum + (selected[m.id] ?? 0) * m.points[key], 0);
+  const offeredPoints = materials.reduce((sum,m) => sum + (selected[m.id] ?? 0) * m.points[key], 0);
   const capacity = soul?.capacity ?? 0;
+  const points = Math.min(offeredPoints, Math.max(0, capacity));
   const valid = materials.every(m => Number.isInteger(selected[m.id] ?? 0) && (selected[m.id] ?? 0) >= 0 && (selected[m.id] ?? 0) <= m.count)
     && Object.keys(selected).every(id => !(selected[Number(id)] > 0) || materials.some(m => m.id === Number(id)));
-  const output = card && valid && points <= capacity ? Math.min(Math.floor(points/card.alchemyCost), Math.floor((soul?.points ?? 0)/card.soulCost)) : 0;
+  const output = card && valid ? Math.min(Math.floor(points/card.alchemyCost), Math.floor((soul?.points ?? 0)/card.soulCost)) : 0;
+  // Keep manual choices; the last whole bottle may overflow the pool.
+  let filled = selected, room = capacity - points;
+  let types = Object.values(selected).filter(count => count > 0).length;
+  if (valid && blood?.available && !pending) for (const material of materials) {
+    if (room <= 0) break;
+    const count = selected[material.id] ?? 0;
+    if (!count && types >= 128) continue;
+    const add = Math.min(material.count - count, Math.ceil(room / material.points[key]));
+    if (add <= 0) continue;
+    if (filled === selected) filled = { ...selected };
+    filled[material.id] = count + add;
+    if (!count) types++;
+    room -= add * material.points[key];
+  }
   const canCraft = !!blood?.available && !!state.craftingAccess?.alchemy && output > 0 && !pending;
   function craft() {
     if (!canCraft || !card || !blood || busy.current) return;
@@ -81,17 +96,20 @@ export function DivineBloodPage({ state, action, active }: { state: ArrowState; 
         })}</div>
         {!soul?.deposit.length && <p className="arrow-muted">背包中没有可存入的充满灵魂石。</p>}
       </section>
-      <section className="arrow-card divine-alchemy-materials"><header><div><small>ALCHEMY OFFERINGS</small><h2>炼金材料</h2></div><span className="divine-material-symbol">▽</span></header>
-        <p className="arrow-muted">点数按材料对应效果的强度换算。当前仅选择材料；切换神血或退出会清空选择，炼制成功才消耗。</p>
-        {key === 'shout_rec' && <p className="arrow-muted">接受龙吼冷却、魔力恢复材料。</p>}{key === 'speed_mult' && <p className="arrow-muted">接受移动速度、体力材料。</p>}{key === 'damage_resist' && <p className="arrow-muted">接受护甲、格挡材料。</p>}
-        <div className="divine-materials">{materials.map(m => <label key={m.id}><span>{m.name}<small className="divine-material-badges"><span>持有 {m.count}</span><span>每个 +{m.points[key]} 点</span></small></span><input type="number" min={0} max={Math.min(m.count,Math.floor((capacity-points+(selected[m.id] ?? 0)*m.points[key])/m.points[key]))} step={1} disabled={!!pending} value={selected[m.id] ?? 0} aria-label={`${m.name}数量`} onChange={e => {const max=Math.max(0,Math.min(m.count,Math.floor((capacity-points+(selected[m.id] ?? 0)*m.points[key])/m.points[key])));const count=Math.min(max,Math.max(0,Math.floor(Number(e.target.value)||0)));setSelected(s=>({...s,[m.id]:count}));}} /></label>)}</div>
-        {!materials.length && <p className="arrow-muted">没有适用于当前神血的炼金材料。</p>}
-        <button disabled={!!pending || points === 0} onClick={() => setSelected({})}>清空选择</button>
+      <section className="arrow-card divine-alchemy-materials"><header><div><small>POTION OFFERINGS</small><h2>药水</h2></div><span className="divine-material-symbol">▽</span></header>
+        <p className="arrow-muted">所有神血使用同一份可充能药水清单，每瓶的点数与魔法箭、魔法瓶相同。一键补充会保留已选数量并按列表顺序补满炼金池。炼制成功后消耗所选药水，超出容量的点数舍弃。</p>
+        <div className="divine-materials">{materials.map(m => <label key={m.id}><span>{m.name}<small className="divine-material-badges"><span>持有 {m.count}</span><span>每瓶 +{m.points[key]} 点</span></small></span><input type="number" min={0} max={Math.max(0,Math.min(m.count,Math.ceil((capacity-offeredPoints+(selected[m.id] ?? 0)*m.points[key])/m.points[key])))} step={1} disabled={!!pending} value={selected[m.id] ?? 0} aria-label={`${m.name}数量`} onChange={e => {const max=Math.max(0,Math.min(m.count,Math.ceil((capacity-offeredPoints+(selected[m.id] ?? 0)*m.points[key])/m.points[key])));const count=Math.min(max,Math.max(0,Math.floor(Number(e.target.value)||0)));setSelected(s=>({...s,[m.id]:count}));}} /></label>)}</div>
+        {offeredPoints > points && <p className="arrow-muted">超出容量 {offeredPoints-points} 点，炼制成功时舍弃。</p>}
+        {!materials.length && <p className="arrow-muted">背包里没有可充能的药水。</p>}
+        <div className="divine-potion-actions">
+          <button type="button" disabled={filled === selected} onClick={() => setSelected(filled)}>一键补充药水</button>
+          <button type="button" disabled={!!pending || offeredPoints === 0} onClick={() => setSelected({})}>清空选择</button>
+        </div>
       </section>
     </div>
     {!state.craftingAccess?.alchemy && <p className="arrow-status">请靠近炼金台后炼制神之血。</p>}
-    {!valid && <p className="arrow-status">材料库存已变化，请重新选择。</p>}
+    {!valid && <p className="arrow-status">药水库存已变化，请重新选择。</p>}
     {state.message && <p className="arrow-status" role="status">{state.message}</p>}
-    <section className="divine-result"><h2>可炼制 <strong>{output}</strong> 份</h2><p className="arrow-muted">消耗所选材料（{points} 点）与 {output*(card?.soulCost ?? 0)} 点灵魂。炼制成功后炼金池清空{output > 0 && points > output*(card?.alchemyCost ?? 0) ? `，舍弃 ${points-output*(card?.alchemyCost ?? 0)} 点余量` : ''}。</p><small>每吸收同类神血 10 份，基础费用增加 10%。</small><button className="divine-craft-button" disabled={!canCraft} onClick={craft}><span aria-hidden="true">✧</span>{pending ? '炼制中…' : `炼制 ${output} 份`}<span aria-hidden="true">✧</span></button></section>
+    <section className="divine-result"><h2>可炼制 <strong>{output}</strong> 份</h2><p className="arrow-muted">消耗所选药水（{offeredPoints} 点，计入炼金池 {points} 点）与 {output*(card?.soulCost ?? 0)} 点灵魂。炼制成功后炼金池清空{output > 0 && offeredPoints > output*(card?.alchemyCost ?? 0) ? `，舍弃 ${offeredPoints-output*(card?.alchemyCost ?? 0)} 点余量` : ''}。</p><small>每份消耗 {card?.soulCost ?? 10} 点灵魂与 {card?.alchemyCost ?? 10} 点炼金。炼金术每 10 级少扣 1 点，最低 1 点；服用数量不影响费用。</small><button className="divine-craft-button" disabled={!canCraft} onClick={craft}><span aria-hidden="true">✧</span>{pending ? '炼制中…' : `炼制 ${output} 份`}<span aria-hidden="true">✧</span></button></section>
   </section>;
 }

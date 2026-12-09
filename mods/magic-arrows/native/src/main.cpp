@@ -102,7 +102,13 @@ json SpellEligibility(RE::SpellItem* s,bool craftable,bool dynamic,const std::st
     std::string why=reason.empty()?(runtime_binding::ready?"法术费用无效，无法计算材料":"运行时封存组件未就绪，请重新读档"):reason;
     return {{"status",excluded?"excluded":"review"},{"releaseMode",sustained?"sustained":"instant"},{"reasons",json::array({why})}};
 }
-json MaterialCharges(RE::TESBoundObject* item){json result=json::object();for(int f=0;f<12;++f)result[runtime_rules::families[f]]=crafting::Units(item,f);return result;}
+json MaterialCharges(RE::TESBoundObject* item,crafting::MaterialKind kind){
+    json result=json::object();
+    const int potionCharge=kind==crafting::MaterialKind::potion?crafting::Units(item,kind,-1):0;
+    for(int f=0;f<static_cast<int>(runtime_rules::families.size());++f)
+        result[runtime_rules::families[f]]=kind==crafting::MaterialKind::potion?potionCharge:crafting::Units(item,kind,f);
+    return result;
+}
 json State(std::string message={}) {
     auto* p=RE::PlayerCharacter::GetSingleton();
     json arrows=json::array(),spells=json::array(),materials=json::array(),recipes=json::array();
@@ -116,7 +122,7 @@ json State(std::string message={}) {
             }else if(activePage=="craft"&&activeCraftMode=="magic"&&!entry->IsQuestObject()){
                 const auto kind=crafting::Kind(item);
                 if(kind==crafting::MaterialKind::ingredient||kind==crafting::MaterialKind::potion||kind==crafting::MaterialKind::poison)
-                    materials.push_back({{"id",item->GetFormID()},{"name",Name(item)},{"count",count},{"kind",crafting::KindName(item)},{"charges",MaterialCharges(item)}});
+                    materials.push_back({{"id",item->GetFormID()},{"name",Name(item)},{"count",count},{"kind",crafting::KindName(item)},{"charges",MaterialCharges(item,kind)}});
             }
         }
         if(activePage=="craft"){
@@ -280,7 +286,7 @@ void Action(const char* raw){
     if(auto* tasks=SKSE::GetTaskInterface())tasks->AddTask([copy=std::move(copy)]{
         try{
             workshopReply=nullptr;auto q=json::parse(copy);auto type=q.value("type",std::string{});
-            if(type=="quote"||type=="craft"||type=="normalQuote"||type=="normalCraft"||type=="orderStart"||type=="divineCraft")workshopReply={{"type",type},{"requestID",q.value("requestID",std::uint64_t{})},{"ok",false}};
+            if(type=="quote"||type=="craft"||type=="normalQuote"||type=="normalCraft"||type=="orderStart"||type=="divineCraft"||type=="bottleCraft"||type=="bottleCancel")workshopReply={{"type",type},{"requestID",q.value("requestID",std::uint64_t{})},{"ok",false}};
             if(type=="ready"){ready=true;if(api&&view&&api->HasFocus(view))Send();return;}
             if(type=="close"){if(q.value("reason",std::string{})!="hotkey"||GetTickCount64()-openedAt>250)Close();return;}
             if(!loaded||!api||!view||!api->HasFocus(view))return;
@@ -318,7 +324,7 @@ void Action(const char* raw){
                 craft_order::Abort(craft_order::queue[index],"玩家取消制作");craft_order::queue.erase(craft_order::queue.begin()+index);++craft_order::revision;
                 ++magic_bottles::epoch;workshopReply["ok"]=true;Send("已取消制作，按未完成比例退还材料");return;
             }
-            if(type=="divineCraft"){const int count=divine_blood::Craft(player,q);workshopReply["ok"]=true;Send("已炼制 "+std::to_string(count)+" 份神之血；本次所选材料已消耗，炼金池已清空");return;}
+            if(type=="divineCraft"){const int count=divine_blood::Craft(player,q);workshopReply["ok"]=true;Send("已炼制 "+std::to_string(count)+" 份神之血；本次所选药水已消耗，炼金池已清空");return;}
 #endif
             if(type=="normalQuote"){runtime_binding::Reset();crafting::Reset();normal_crafting::Quote(player,q);workshopReply["ok"]=true;Send("普通箭费用已计算，请核对后确认");
             }else if(type=="normalCraft"){normal_crafting::Commit(player,q.at("token").get<std::uint64_t>());workshopReply["ok"]=true;Send("普通箭制作完成，成品已加入背包");
