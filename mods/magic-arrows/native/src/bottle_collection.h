@@ -83,7 +83,7 @@ struct Events final : RE::BSTEventSink<RE::TESCombatEvent>, RE::BSTEventSink<RE:
 inline void Init(const std::filesystem::path& path) {
     for (const auto& option : options) {
         const std::wstring key(option.key.begin(), option.key.end());
-        settings[static_cast<std::size_t>(option.category)] =
+        settings[static_cast<std::size_t>(option.id)] =
             GetPrivateProfileIntW(L"BottleCollection", key.c_str(), option.enabled, path.c_str()) != 0;
     }
     auto* data = RE::TESDataHandler::GetSingleton();
@@ -124,7 +124,7 @@ inline bool Load(SKSE::SerializationInterface* serial, std::uint32_t type, std::
 
 inline json State() {
     json result{{"available", effect && recipe}};
-    for (const auto& option : options) result[option.key] = Enabled(settings, option.category);
+    for (const auto& option : options) result[option.key] = Enabled(settings, option.id);
     return result;
 }
 
@@ -137,20 +137,20 @@ inline void Change(const json& request, const std::filesystem::path& path) {
     const std::wstring iniKey(key.begin(), key.end());
     if (!WritePrivateProfileStringW(L"BottleCollection", iniKey.c_str(), enabled ? L"1" : L"0", path.c_str()))
         throw std::runtime_error("魔法瓶采集设置保存失败");
-    settings[static_cast<std::size_t>(option->category)] = enabled;
+    settings[static_cast<std::size_t>(option->id)] = enabled;
 }
 
-inline std::optional<Category> LootCategory(RE::TESBoundObject& item) {
-    if (item.GetFormID() == 0xF) return Category::gold;
-    if (item.Is(RE::FormType::Ingredient)) return Category::ingredients;
-    if (item.Is(RE::FormType::SoulGem)) return Category::soulGems;
-    if (auto* ammo = item.As<RE::TESAmmo>()) return ammo->IsBolt() ? Category::bolts : Category::arrows;
+inline std::optional<Setting> LootCategory(RE::TESBoundObject& item) {
+    if (item.GetFormID() == 0xF) return Setting::gold;
+    if (item.Is(RE::FormType::Ingredient)) return Setting::ingredients;
+    if (item.Is(RE::FormType::SoulGem)) return Setting::soulGems;
+    if (auto* ammo = item.As<RE::TESAmmo>()) return ammo->IsBolt() ? Setting::bolts : Setting::arrows;
     if (auto* potion = item.As<RE::AlchemyItem>()) {
-        if (std::ranges::find(blood, potion) != blood.end()) return Category::divineBlood;
-        return potion->IsFood() ? Category::food : Category::potions;
+        if (std::ranges::find(blood, potion) != blood.end()) return Setting::divineBlood;
+        return potion->IsFood() ? Setting::food : Setting::potions;
     }
     if (const auto* misc = item.As<RE::TESObjectMISC>(); misc && misc->HasKeywordString("VendorItemGem"))
-        return Category::gems;
+        return Setting::gems;
     return std::nullopt;
 }
 
@@ -204,11 +204,11 @@ inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& 
     if (!base) return "no base";
     if (base->As<RE::AlchemyItem>()) {
         const auto category = LootCategory(*base);
-        if (category != Category::potions && category != Category::food) return "not a potion or food";
+        if (category != Setting::potions && category != Setting::food) return "not a potion or food";
         if (!Enabled(settings, *category)) return "potion or food category disabled";
         return base->GetPlayable() ? nullptr : "potion or food not playable";
     }
-    if (!Enabled(settings, Category::ingredients)) return "ingredients disabled";
+    if (!Enabled(settings, Setting::ingredients)) return "ingredients disabled";
     if (base->Is(RE::FormType::Ingredient)) return base->GetPlayable() ? nullptr : "ingredient not playable";
     const auto* produce = Produce(base);
     if (!produce) return "no produce";
@@ -284,7 +284,7 @@ inline void Tick(RE::PlayerCharacter* player) {
         logger::info("Collection active remaining={} engineEffect={}", seconds, engineEffect);
     }
     auto* tes = RE::TES::GetSingleton();
-    if (!tes) return;
+    if (!tes || !CanCollect(settings, player->IsInCombat())) return;
     // Keep a snapshot of handles. Harvesting or picking up a reference can
     // alter the cell's reference list, so do it after the traversal.
     std::vector<std::pair<RE::FormID, RE::ObjectRefHandle>> nearby;
@@ -298,6 +298,7 @@ inline void Tick(RE::PlayerCharacter* player) {
     });
     std::size_t plantsActivated = 0;
     for (const auto& [id, handle] : nearby) {
+        if (!CanCollect(settings, player->IsInCombat())) break;
         const bool trace = diagnosed.size() < 64 && diagnosed.insert(id).second;
         const auto ref = handle.get();
         if (!ref) {

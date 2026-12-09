@@ -64,14 +64,17 @@ int main(){
     assert(Remaining(duration, 20.f) == 100.f);
     assert(Remaining(1.f, 2.f) == 0.f);
     auto collection = Defaults();
+    assert(CanCollect(collection, false) && !CanCollect(collection, true));
     assert(CanLoot(collection, false) && !CanLoot(collection, true));
     for (const auto& option : options) {
-        assert(Enabled(collection, option.category) == (option.category != Category::bolts));
+        assert(Enabled(collection, option.id) == (option.id != Setting::bolts));
         auto toggled = collection;
-        toggled[static_cast<std::size_t>(option.category)] = !option.enabled;
+        toggled[static_cast<std::size_t>(option.id)] = !option.enabled;
         for (const auto& other : options)
-            assert(Enabled(toggled, other.category) == (other.category == option.category ? !other.enabled : other.enabled));
+            assert(Enabled(toggled, other.id) == (other.id == option.id ? !other.enabled : other.enabled));
     }
-    collection[static_cast<std::size_t>(Category::corpses)] = false;
-    assert(!CanLoot(collection, false) && Enabled(collection, Category::ingredients));
+    collection[static_cast<std::size_t>(Setting::pauseInCombat)] = false;
+    assert(CanCollect(collection, false) && CanCollect(collection, true) && !CanLoot(collection, true));
+    collection[static_cast<std::size_t>(Setting::corpses)] = false;
+    assert(!CanLoot(collection, false) && Enabled(collection, Setting::ingredients));
 }
