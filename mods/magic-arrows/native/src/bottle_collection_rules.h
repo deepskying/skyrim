@@ -31,7 +31,7 @@ constexpr bool CanCollect(const Settings& settings, bool inCombat) {
     return !inCombat || !Enabled(settings, Setting::pauseInCombat);
 }
 constexpr bool CanLoot(const Settings& settings, bool inCombat) {
-    return !inCombat && Enabled(settings, Setting::corpses);
+    return Enabled(settings, Setting::corpses) && CanCollect(settings, inCombat);
 }
 constexpr bool CanUseRecipe(bool builtInCollection, bool learned) {
     return builtInCollection || learned;

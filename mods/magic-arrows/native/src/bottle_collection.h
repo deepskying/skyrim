@@ -166,7 +166,7 @@ inline void Loot(RE::Actor& actor, RE::PlayerCharacter& player) {
         const auto category = LootCategory(object);
         return category && Enabled(settings, *category);
     })) {
-        if (player.IsInCombat()) return;
+        if (!CanLoot(settings, player.IsInCombat())) return;
         if (entry.first <= 0 || !entry.second || entry.second->IsQuestObject() || entry.second->GetOwner() ||
             !item->GetPlayable()) continue;
         actor.RemoveItem(item, entry.first, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, &player);

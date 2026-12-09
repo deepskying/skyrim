@@ -74,7 +74,8 @@ int main(){
             assert(Enabled(toggled, other.id) == (other.id == option.id ? !other.enabled : other.enabled));
     }
     collection[static_cast<std::size_t>(Setting::pauseInCombat)] = false;
-    assert(CanCollect(collection, false) && CanCollect(collection, true) && !CanLoot(collection, true));
+    assert(CanCollect(collection, false) && CanCollect(collection, true));
+    assert(CanLoot(collection, false) && CanLoot(collection, true));
     collection[static_cast<std::size_t>(Setting::corpses)] = false;
-    assert(!CanLoot(collection, false) && Enabled(collection, Setting::ingredients));
+    assert(!CanLoot(collection, false) && !CanLoot(collection, true) && Enabled(collection, Setting::ingredients));
 }
