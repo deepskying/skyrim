@@ -2,11 +2,15 @@
 #include "survival_rules.h"
 #include <mutex>
 
-namespace workshop_survival_penalties {
+namespace workshop_survival_effects {
 inline constexpr std::array values{RE::ActorValue::kStamina, RE::ActorValue::kHealth, RE::ActorValue::kMagicka};
+inline constexpr std::array recoveryValues{RE::ActorValue::kStaminaRateMult,
+    RE::ActorValue::kHealRateMult, RE::ActorValue::kMagickaRateMult};
 
 inline std::mutex lock;
 inline std::array<float, survival_rules::meterCount> applied{};
+inline std::array<float, survival_rules::meterCount> appliedRecovery{};
+inline float appliedSpeed = 0.0F;
 inline ULONGLONG suppressUntil = 0;
 
 inline void Update(RE::PlayerCharacter& player, std::size_t index, int percent)
@@ -47,12 +51,27 @@ inline void Update(RE::PlayerCharacter& player, std::size_t index, int percent)
         owner->RestoreActorValue(Modifier::kDamage, stat, target - after);
 }
 
+inline void UpdateTemporaryBonus(RE::PlayerCharacter& player, RE::ActorValue stat, float& appliedBonus, float bonus)
+{
+    const float delta = bonus - appliedBonus;
+    if (std::abs(delta) < 0.001F) return;
+
+    constexpr auto temporary = RE::ACTOR_VALUE_MODIFIER::kTemporary;
+    const float before = player.GetActorValueModifier(temporary, stat);
+    player.AsActorValueOwner()->RestoreActorValue(temporary, stat, delta);
+    const float after = player.GetActorValueModifier(temporary, stat);
+    appliedBonus += after - before;
+}
+
 inline void Clear()
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
     if (!player || player->IsDead()) return;
-    for (std::size_t i = 0; i < values.size(); ++i)
+    for (std::size_t i = 0; i < values.size(); ++i) {
         if (applied[i] > 0.0F) Update(*player, i, 0);
+        UpdateTemporaryBonus(*player, recoveryValues[i], appliedRecovery[i], 0.0F);
+    }
+    UpdateTemporaryBonus(*player, RE::ActorValue::kSpeedMult, appliedSpeed, 0.0F);
 }
 
 inline void BeforeSave()
@@ -74,6 +93,8 @@ inline void Forget()
 {
     std::scoped_lock guard(lock);
     applied = {};
+    appliedRecovery = {};
+    appliedSpeed = 0.0F;
     suppressUntil = 0;
 }
 
@@ -91,6 +112,10 @@ inline void Sync(const std::array<survival_rules::Status, survival_rules::meterC
     for (std::size_t i = 0; i < values.size(); ++i) {
         const int percent = enabled ? survival_rules::PenaltyPercent(meters[i]) : 0;
         if (percent || applied[i] > 0.0F) Update(*player, i, percent);
+        const float bonus = enabled && meters[i].recoveryBonus ? survival_rules::recoveryBonusPercent : 0.0F;
+        UpdateTemporaryBonus(*player, recoveryValues[i], appliedRecovery[i], bonus);
     }
+    const int speed = enabled ? survival_rules::SpeedModifierPercent(meters) : 0;
+    UpdateTemporaryBonus(*player, RE::ActorValue::kSpeedMult, appliedSpeed, static_cast<float>(speed));
 }
 }

@@ -8,18 +8,23 @@ const meters = [
   { name: '精神', icon: '☾', recovery: '每睡一小时恢复 12 点', affected: '魔力' },
 ] as const;
 
-export type SurvivalMeter = { id: number; current: number; maximum: number; tier: number; penaltyPercent?: number };
+export type SurvivalMeter = {
+  id: number; current: number; maximum: number; tier: number;
+  penaltyPercent?: number; recoveryBonusPercent?: number;
+};
+export type SurvivalHudSnapshot = { meters: SurvivalMeter[]; speedModifierPercent?: number };
 type Material = { id: number; name: string; count: number; owned: number };
 type Offer = { revision: number; gain: number; cost: number; refresh: number; plans: Material[][] };
 export type SurvivalState = {
   enabled: boolean; legacy: boolean; gold: number;
   meters: (SurvivalMeter & { offer?: Offer })[];
+  speedModifierPercent?: number;
 };
 
 export const survivalPreview: SurvivalState = {
-  enabled: true, legacy: false, gold: 830,
+  enabled: true, legacy: false, gold: 830, speedModifierPercent: -1,
   meters: [72, 41, 86].map((current, id) => ({
-    id, current, maximum: 100, tier: 0,
+    id, current, maximum: 100, tier: 0, recoveryBonusPercent: current >= 70 ? 15 : 0,
     offer: { revision: id + 1, gain: 28, cost: 500, refresh: 100,
       plans: [
         [{ id: 1, name: '蓝山花', count: 3, owned: 6 }, { id: 2, name: '小麦', count: 2, owned: 2 }, { id: 3, name: '盐堆', count: 5, owned: 9 }],
@@ -29,11 +34,14 @@ export const survivalPreview: SurvivalState = {
   })),
 };
 
-export function normalizeSurvivalHud(value: unknown): SurvivalMeter[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((row): row is SurvivalMeter => row && Number.isInteger(row.id) &&
+export function normalizeSurvivalHud(value: unknown): SurvivalHudSnapshot | undefined {
+  const snapshot = value && typeof value === 'object' && 'meters' in value ? value : { meters: value };
+  if (!Array.isArray(snapshot.meters)) return undefined;
+  const readings = snapshot.meters.filter((row): row is SurvivalMeter => row && Number.isInteger(row.id) &&
     row.id >= 0 && row.id < meters.length && Number.isFinite(row.current) &&
     Number.isFinite(row.maximum) && row.maximum > 0 && row.current >= 0 && row.current <= row.maximum);
+  const speed = 'speedModifierPercent' in snapshot ? snapshot.speedModifierPercent : undefined;
+  return { meters: readings, speedModifierPercent: typeof speed === 'number' ? speed : undefined };
 }
 
 function Meter({ meter }: { meter: SurvivalMeter }) {
@@ -41,18 +49,28 @@ function Meter({ meter }: { meter: SurvivalMeter }) {
   if (!kind) return null;
   const penalty = meter.penaltyPercent ?? 0;
   const penalized = penalty === 10 || penalty === 20 || penalty === 30;
+  const bonus = meter.recoveryBonusPercent ?? 0;
   return <div className={'needs-meter needs-meter-' + meter.id} data-low={penalized || meter.current / meter.maximum < .25}>
     <header><span><i aria-hidden="true">{kind.icon}</i>{kind.name}</span><b>{meter.current}/{meter.maximum}</b></header>
     <div className="needs-track" role="progressbar" aria-label={kind.name} aria-valuemin={0} aria-valuenow={meter.current} aria-valuemax={meter.maximum}>
       <i style={{ width: `${meter.maximum > 0 ? Math.max(0, Math.min(100, meter.current / meter.maximum * 100)) : 0}%` }} />
     </div>
     {penalized && <span className="needs-penalty">{kind.affected}上限 −{penalty}%</span>}
+    {!penalized && Number.isFinite(bonus) && bonus > 0 && <span className="needs-bonus">{kind.affected}恢复 +{bonus}%</span>}
   </div>;
 }
 
-export function SurvivalHud({ readings }: { readings: SurvivalMeter[] }) {
-  return readings.length > 0 && <section className="needs-hud" aria-label="生存状态">
-    {readings.map(meter => <Meter key={meter.id} meter={meter} />)}
+function SpeedModifier({ percent = 0 }: { percent?: number }) {
+  if (!Number.isInteger(percent) || percent === 0 || Math.abs(percent) > 5) return null;
+  return <div className={`needs-speed ${percent > 0 ? 'needs-bonus' : 'needs-penalty'}`}>
+    移动速度 {percent > 0 ? '+' : '−'}{Math.abs(percent)}%
+  </div>;
+}
+
+export function SurvivalHud({ snapshot }: { snapshot?: SurvivalHudSnapshot }) {
+  return !!snapshot?.meters.length && <section className="needs-hud" aria-label="生存状态">
+    {snapshot.meters.map(meter => <Meter key={meter.id} meter={meter} />)}
+    <SpeedModifier percent={snapshot.speedModifierPercent} />
   </section>;
 }
 
@@ -74,6 +92,7 @@ export function SurvivalPage({ state, action, alchemy, message, active }: {
       {state.meters.map(meter => <button key={meter.id} type="button" aria-pressed={selected === meter.id} onClick={() => select(meter.id)}>
         <Meter meter={meter} /><small>{meters[meter.id]?.recovery}</small>
       </button>)}
+      <SpeedModifier percent={state.speedModifierPercent} />
     </div>
     <section className="arrow-card needs-upgrade">
       <header><div><h2>{meters[selected].name}上限</h2>{reading && <small>已强化 {reading.tier} 次 · {state.gold} 金币</small>}</div>

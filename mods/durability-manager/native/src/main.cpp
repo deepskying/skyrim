@@ -3119,6 +3119,11 @@ namespace
         const auto actorValue = [&](RE::ActorValue value) { return finiteValue(player->AsActorValueOwner()->GetActorValue(value)); };
         const auto* skills = player->GetPlayerRuntimeData().skills;
         const auto* calendar = RE::Calendar::GetSingleton();
+#ifdef UNIFIED_WORKSHOP
+        const auto survivalPayload = unified_workshop::SurvivalHudJson();
+#else
+        const auto survivalPayload = std::string("null");
+#endif
         json playerState = {
             {"level", player->GetLevel()},
             {"experience", skills && skills->data ? finiteValue(skills->data->xp) : json(nullptr)},
@@ -3140,11 +3145,9 @@ namespace
         // Queued crafting progress rides the same snapshot, so it clears with the rest.
         const auto craftPayload = unified_workshop::CraftOrderJson();
         const auto soulPayload = unified_workshop::SoulPoolHudJson();
-        const auto survivalPayload = unified_workshop::SurvivalHudJson();
 #else
         const auto craftPayload = std::string(R"({"entries":[],"paused":false,"reason":""})");
         const auto soulPayload = std::string(R"({"enabled":false,"points":0,"capacity":0,"tier":0})");
-        const auto survivalPayload = std::string("null");
 #endif
         const auto payload = itemsPayload + positionPayload + playerPayload + craftPayload + soulPayload + survivalPayload + std::to_string(g_settings.hudMaxItems);
         if (payload != g_equippedHudPayload) {

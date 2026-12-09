@@ -1,7 +1,7 @@
 #pragma once
 #include "survival_rules.h"
 #include "survival_nutrition.h"
-#include "survival_penalties.h"
+#include "survival_effects.h"
 #include "../../../magic-arrows/native/src/crafting.h"
 #include "../../../magic-arrows/native/src/crafting_access.h"
 #include "../../../magic-arrows/native/src/soul_pool_record.h"
@@ -59,6 +59,16 @@ inline float Hour()
     auto* calendar = RE::Calendar::GetSingleton();
     return calendar ? calendar->GetHoursPassed() : std::numeric_limits<float>::quiet_NaN();
 }
+inline void UpdateRecoveryBonuses()
+{
+    for (auto& meter : meters)
+        meter.recoveryBonus = survival_rules::RecoveryBonusActive(meter);
+}
+inline void SyncEffects()
+{
+    if (Enabled()) UpdateRecoveryBonuses();
+    workshop_survival_effects::Sync(meters, Enabled());
+}
 inline void Tick()
 {
     if (!ready) return;
@@ -68,7 +78,7 @@ inline void Tick()
         clock = {};
     }
     if (Enabled()) clock.Sample(meters, Hour());
-    workshop_survival_penalties::Sync(meters, Enabled());
+    SyncEffects();
 }
 inline void Reset()
 {
@@ -76,13 +86,13 @@ inline void Reset()
     offers = {};
     clock = {};
     ready = false;
-    workshop_survival_penalties::Forget();
+    workshop_survival_effects::Forget();
 }
 inline void Suspend()
 {
     ready = false;
     clock = {};
-    workshop_survival_penalties::BeforeLoad();
+    workshop_survival_effects::BeforeLoad();
 }
 inline void Resume()
 {
@@ -163,7 +173,7 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
             if (!Enabled()) return RE::BSEventNotifyControl::kContinue;
             survival_rules::Restore(meters[survival_rules::food], static_cast<float>(restore.food));
             survival_rules::Restore(meters[survival_rules::water], static_cast<float>(restore.water));
-            workshop_survival_penalties::Sync(meters, Enabled());
+            SyncEffects();
         }
         return RE::BSEventNotifyControl::kContinue;
     }
@@ -171,7 +181,10 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
     RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent* event,
         RE::BSTEventSource<RE::TESSleepStartEvent>*) override
     {
-        if (Enabled() && event) clock.Sleep(meters, Hour(), true);
+        if (Enabled() && event) {
+            clock.Sleep(meters, Hour(), true);
+            SyncEffects();
+        }
         return RE::BSEventNotifyControl::kContinue;
     }
 
@@ -180,7 +193,7 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
     {
         if (Enabled() && event) {
             clock.Sleep(meters, Hour(), false);
-            workshop_survival_penalties::Sync(meters, true);
+            SyncEffects();
         }
         return RE::BSEventNotifyControl::kContinue;
     }
@@ -234,7 +247,8 @@ inline json Readouts()
         const auto& meter = meters[i];
         snapshots.push_back({{"id", i}, {"current", static_cast<int>(std::ceil(meter.current))},
             {"maximum", meter.capacity}, {"tier", meter.tier},
-            {"penaltyPercent", survival_rules::PenaltyPercent(meter)}});
+            {"penaltyPercent", survival_rules::PenaltyPercent(meter)},
+            {"recoveryBonusPercent", meter.recoveryBonus ? survival_rules::recoveryBonusPercent : 0}});
     }
     return snapshots;
 }
@@ -243,7 +257,7 @@ inline json Hud()
 {
     Tick();
     if (!Enabled()) return nullptr;
-    return Readouts();
+    return {{"meters", Readouts()}, {"speedModifierPercent", survival_rules::SpeedModifierPercent(meters)}};
 }
 
 inline int Owned(const RE::TESObjectREFR::InventoryItemMap& inventory, RE::TESBoundObject* item)
@@ -260,6 +274,7 @@ inline json State(RE::PlayerCharacter* player)
         {"meters", json::array()}, {"gold", 0}};
     if (!Enabled() || !player) return status;
     status["meters"] = Readouts();
+    status["speedModifierPercent"] = survival_rules::SpeedModifierPercent(meters);
     const auto inventory = player->GetInventory();
     status["gold"] = Owned(inventory, RE::TESForm::LookupByID<RE::TESBoundObject>(0xF));
     for (std::size_t i = 0; i < meters.size(); ++i) {
@@ -325,17 +340,22 @@ inline std::string Apply(RE::PlayerCharacter* player, const json& request, bool 
     meter.capacity += gain;
     ++meter.tier;
     offer = {};
-    workshop_survival_penalties::Sync(meters, true);
+    SyncEffects();
     return std::string(names[index]) + "上限 +" + std::to_string(gain);
 }
 
 inline void Save(SKSE::SerializationInterface* api)
 {
-    if (Enabled()) clock.Sample(meters, Hour());
+    if (Enabled()) {
+        clock.Sample(meters, Hour());
+        UpdateRecoveryBonuses();
+    }
     std::vector<std::uint32_t> words;
+    std::uint32_t recoveryBonuses = 0;
     for (std::size_t i = 0; i < meters.size(); ++i) {
         const auto& meter = meters[i];
         const auto& offer = offers[i];
+        if (meter.recoveryBonus) recoveryBonuses |= 1u << i;
         words.insert(words.end(), {std::bit_cast<std::uint32_t>(meter.current), static_cast<std::uint32_t>(meter.capacity),
             static_cast<std::uint32_t>(meter.tier), static_cast<std::uint32_t>(offer.gain)});
         for (const auto& option : offer.options) {
@@ -344,7 +364,8 @@ inline void Save(SKSE::SerializationInterface* api)
                 words.insert(words.end(), {form, static_cast<std::uint32_t>(count)});
         }
     }
-    api->WriteRecord(record, 1, words.data(), static_cast<std::uint32_t>(words.size() * sizeof(words.front())));
+    words.push_back(recoveryBonuses);
+    api->WriteRecord(record, 2, words.data(), static_cast<std::uint32_t>(words.size() * sizeof(words.front())));
 }
 
 inline bool Load(SKSE::SerializationInterface* api, std::uint32_t type, std::uint32_t version, std::uint32_t length)
@@ -352,9 +373,17 @@ inline bool Load(SKSE::SerializationInterface* api, std::uint32_t type, std::uin
     if (type != record) return false;
     constexpr std::size_t minimum = survival_rules::meterCount * 6;
     constexpr std::size_t maximum = survival_rules::meterCount * (6 + 4 * soul_pool_rules::maxMaterials);
-    if (version != 1 || length % 4 || length / 4 < minimum || length / 4 > maximum) return true;
+    if (version != 1 && version != 2) return true;
+    const std::size_t extraWords = version == 2 ? 1 : 0;
+    if (length % 4 || length / 4 < minimum + extraWords || length / 4 > maximum + extraWords) return true;
     std::vector<std::uint32_t> words(length / 4);
     if (api->ReadRecordData(words.data(), length) != length) return true;
+    std::uint32_t recoveryBonuses = 0;
+    if (version == 2) {
+        recoveryBonuses = words.back();
+        words.pop_back();
+        if (recoveryBonuses >= (1u << survival_rules::meterCount)) return true;
+    }
     auto restored = decltype(meters){};
     auto rolled = decltype(offers){};
     std::size_t cursor = 0;
@@ -367,7 +396,7 @@ inline bool Load(SKSE::SerializationInterface* api, std::uint32_t type, std::uin
         constexpr auto base = static_cast<std::uint32_t>(survival_rules::initial);
         if (tier > maxTier || capacity < base + tier || capacity > base + tier * 100 ||
             gain > 100 || !std::isfinite(current) || current < 0 || current > capacity) return true;
-        restored[i] = {current, static_cast<int>(capacity), static_cast<int>(tier)};
+        restored[i] = {current, static_cast<int>(capacity), static_cast<int>(tier), (recoveryBonuses & (1u << i)) != 0};
         Offer offer;
         offer.gain = static_cast<int>(gain);
         bool valid = gain > 0;

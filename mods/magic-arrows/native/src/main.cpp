@@ -403,7 +403,7 @@ class Input final:public RE::BSTEventSink<RE::InputEvent*>{
 panel_power::Power power("MagicArrows.esp",Open);
 void Message(SKSE::MessagingInterface::Message* m){
 #ifdef UNIFIED_WORKSHOP
-    if(m->type==SKSE::MessagingInterface::kSaveGame)workshop_survival_penalties::BeforeSave();
+    if(m->type==SKSE::MessagingInterface::kSaveGame)workshop_survival_effects::BeforeSave();
     if(m->type==SKSE::MessagingInterface::kPreLoadGame){
         legacySaveName=m->data?static_cast<const char*>(m->data):"";
         workshop_survival::Suspend();

@@ -10,12 +10,32 @@ enum Meter : std::size_t { food, water, rest, meterCount };
 inline constexpr float initial = 100.0F;
 inline constexpr std::array<float, meterCount> consumptionPerHour{12.0F, 12.0F, 6.0F};
 inline constexpr float restPerSleepHour = 12.0F;
+inline constexpr int recoveryBonusPercent = 15;
 
 struct Status {
     float current = initial;
     int capacity = static_cast<int>(initial);
     int tier = 0;
+    bool recoveryBonus = false;
 };
+
+inline bool RecoveryBonusActive(const Status& meter)
+{
+    if (meter.capacity <= 0 || !std::isfinite(meter.current)) return false;
+    const int threshold = meter.recoveryBonus ? 60 : 70;
+    return static_cast<double>(meter.current) * 100 >= static_cast<double>(meter.capacity) * threshold;
+}
+
+inline int SpeedModifierPercent(const std::array<Status, meterCount>& meters)
+{
+    double lowest = 100.0;
+    for (const auto& meter : meters) {
+        if (meter.capacity <= 0 || !std::isfinite(meter.current)) return 0;
+        const double percent = std::max(0.0, static_cast<double>(meter.current)) * 100 / meter.capacity;
+        lowest = std::min(lowest, percent);
+    }
+    return static_cast<int>(std::floor((lowest - 50.0) / 10.0));
+}
 
 inline int PenaltyPercent(const Status& meter)
 {

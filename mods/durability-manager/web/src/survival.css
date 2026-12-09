@@ -26,7 +26,10 @@
   overflow: hidden;
 }
 .needs-track i { display: block; height: 100%; background: var(--needs-fill); }
-.needs-penalty { display: block; margin-top: 4px; color: #ffb3a6; font-size: .92em; }
+.needs-penalty, .needs-bonus { display: block; margin-top: 4px; font-size: .92em; }
+.needs-penalty { color: #ffb3a6; }
+.needs-bonus { color: #a2e3bf; }
+.needs-speed { grid-column: 1 / -1; margin-top: 0; }
 .needs-choices button { padding: 12px; text-align: left; }
 .needs-choices button[aria-pressed=true] { border-color: #e0c28c; }
 .needs-choices small { display: block; margin-top: 8px; color: #c9c4ba; }

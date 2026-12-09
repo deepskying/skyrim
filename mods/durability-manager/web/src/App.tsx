@@ -24,7 +24,7 @@ import { CraftOrderHud } from './CraftOrderHud';
 import { normalizeCraftOrders, type CraftOrderSnapshot } from './craft-hud';
 import { normalizeSoulPoolHud, type SoulPoolHudSnapshot } from './soul-hud';
 import { SoulPoolHud } from './SoulPoolHud';
-import { normalizeSurvivalHud, SurvivalHud, SurvivalPage, survivalPreview, type SurvivalMeter } from './Survival';
+import { normalizeSurvivalHud, SurvivalHud, SurvivalPage, survivalPreview, type SurvivalHudSnapshot } from './Survival';
 import { PlayerHud } from './PlayerHud';
 import { AfflictionHud } from './AfflictionHud';
 import { normalizePlayerHud, type PlayerHudSnapshot } from './player-hud';
@@ -236,7 +236,7 @@ export function App() {
   const [playerHud, setPlayerHud] = useState<PlayerHudSnapshot>();
   const [craftOrders, setCraftOrders] = useState<CraftOrderSnapshot>();
   const [soulPool, setSoulPool] = useState<SoulPoolHudSnapshot>();
-  const [survival, setSurvival] = useState<SurvivalMeter[]>([]);
+  const [survival, setSurvival] = useState<SurvivalHudSnapshot>();
   useEffect(() => {
     if (!import.meta.env.DEV || !new URLSearchParams(window.location.search).has('hud-preview')) return;
     setPanelVisible(false);
@@ -265,7 +265,7 @@ export function App() {
       { spell: 2, name: '奥术箭·冰锥术', family: 'ice', total: 4500, remaining: 1500, label: '1.5K' },
     ] }));
     setSoulPool(normalizeSoulPoolHud({ enabled: true, points: 12, capacity: 20, tier: 1 }));
-    setSurvival(survivalPreview.meters);
+    setSurvival(survivalPreview);
   }, []);
   const escapeAction = useRef<() => void>(() => {});
   const navigateAction = useRef<(direction: number) => boolean>(() => false);
@@ -301,7 +301,7 @@ export function App() {
       updateCraftOrders: value => { const next = normalizeCraftOrders(value); if (next) setCraftOrders(next); },
       updateSoulPool: value => { const next = normalizeSoulPoolHud(value); if (next) setSoulPool(next); },
       updateSurvival: value => setSurvival(normalizeSurvivalHud(value)),
-      clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); setSurvival([]); setSoulPool(undefined); },
+      clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); setSurvival(undefined); setSoulPool(undefined); },
       reportReady: () => send('ready', { version: emptyState.version }),
       escape: () => escapeAction.current(),
       openArrows: () => { setTab('arrows'); setEnhancingId(undefined); },
@@ -451,7 +451,7 @@ export function App() {
       </>}
       {hud.detail && <span className="hud-detail">{hud.detail}</span>}
     </div>
-  </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled || survival.length > 0) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SurvivalHud readings={survival} /><AfflictionHud items={playerHud?.afflictions} /><SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} maximum={hudMaxItems} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
+  </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled || !!survival?.meters.length) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SurvivalHud snapshot={survival} /><AfflictionHud items={playerHud?.afflictions} /><SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} maximum={hudMaxItems} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'divine' || tab === 'survival' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
     <WorkshopNavigation tab={tab} forge={state.forge.active} arrows={!!state.unified || import.meta.env.DEV} onChange={next => { setTab(next); setEnhancingId(undefined); send('cancelHotkeyCapture'); if(next !== 'arrows') arrows.action('page', {page: next === 'workshop' ? 'equipment' : next}); }} /><div className="workshop-workspace">
     <header className="forge-header"><div><p className="workshop-eyebrow">{tab === 'survival' ? 'SURVIVAL' : tab === 'bottles' ? 'MAGIC BOTTLES' : tab === 'divine' ? 'DIVINE BLOOD' : tab === 'soul' ? 'SOUL POOL' : tab === 'arrows' ? 'MAGIC ARROWS' : tab === 'settings' ? 'YOUR PREFERENCES' : 'YOUR EQUIPMENT'}</p><h1>{tab === 'survival' ? '体质强化' : tab === 'bottles' ? '魔法瓶工坊' : tab === 'divine' ? '神之血' : tab === 'soul' ? '灵魂池' : tab === 'arrows' ? '魔法箭工坊' : tab === 'settings' ? '工坊设置' : '每一次冒险，都值得悉心准备。'}</h1><p className="workshop-subtitle">{tab === 'survival' ? '消耗炼金材料和金币，提升饱食、水分和精神上限。' : tab === 'bottles' ? '封存增益，饮下魔法，为旅途留一份从容。' : tab === 'divine' ? '以灵魂与炼金材料，凝结诸神的馈赠。' : tab === 'settings' ? '按你的习惯，设置工坊操作与提示。' : tab === 'soul' ? '吸魂自动入池，兑换成灵魂石后照常交给附魔台。' : tab === 'arrows' ? '整理箭矢，封存法术，为下一次冒险做好准备。' : '查看装备状态，修复磨损，探索新的强化。'}</p></div><div className="workshop-header-actions"><span className={`forge-context ${((tab === 'divine' || tab === 'bottles' || tab === 'survival') ? arrows.state.craftingAccess?.alchemy : enhancing ? canEnhance : state.forge.active) ? 'active' : ''}`}>{(tab === 'divine' || tab === 'bottles' || tab === 'survival') ? (arrows.state.craftingAccess?.alchemy ? '炼金台可用' : '需靠近炼金台') : enhancing ? (canEnhance ? '附魔台／锻造设备可用' : '需靠近附魔台或锻造设备') : state.forge.active ? `⚒ ${state.forge.station}` : '附近无锻造设施'}</span><button className="close" onClick={() => send('close')} aria-label="关闭面板" type="button">×</button></div></header>
 
