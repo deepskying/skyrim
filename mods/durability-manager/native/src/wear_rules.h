@@ -11,6 +11,19 @@ inline float Amount(float base, float multiplier, float reduction, float minimum
     if (!std::isfinite(base) || !std::isfinite(multiplier) || base<=0 || multiplier<=0) return 0;
     return (std::max)(minimum,base*multiplier*(1.0F-reduction));
 }
+class DamageAccumulator {
+    static constexpr double damagePerWear = 20.0;
+    double remainder = 0.0;
+
+public:
+    float Add(float damage) {
+        if (!std::isfinite(damage) || damage <= 0.0F) return 0.0F;
+        const double total = remainder + damage;
+        remainder = std::fmod(total, damagePerWear);
+        return static_cast<float>(std::floor(total / damagePerWear));
+    }
+};
+
 inline Impact Classify(bool self, bool magic, bool harmful, bool weapon, bool trap, bool sourceMissing) {
     if (self) return Impact::ignore;
     if (magic) return harmful ? (trap ? Impact::trap : Impact::magic) : Impact::ignore;

@@ -1,9 +1,23 @@
 #include "wear_rules.h"
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using namespace wear_rules;
 void check(bool v){if(!v)throw std::runtime_error("environment wear assertion failed");}
 int main(){
+    DamageAccumulator player;
+    DamageAccumulator follower;
+    check(player.Add(15.0F) == 0.0F);
+    check(follower.Add(10.0F) == 0.0F);
+    check(player.Add(50.0F) == 3.0F);
+    check(follower.Add(10.0F) == 1.0F);
+    check(player.Add(std::numeric_limits<float>::infinity()) == 0.0F);
+    check(player.Add(-100.0F) == 0.0F);
+    check(player.Add(15.0F) == 1.0F);
+    check(player.Add(19.5F) == 0.0F);
+    player = {};
+    check(player.Add(0.5F) == 0.0F);
+    check(player.Add(19.5F) == 1.0F);
     check(Classify(false,true,true,false,false,false)==Impact::magic);
     check(Classify(false,true,false,false,false,false)==Impact::ignore);
     check(Classify(true,true,true,false,false,false)==Impact::ignore);
@@ -31,5 +45,5 @@ int main(){
     check(std::abs(Amount(.005F,1,0,0)-.005F)<.00001F);
     check(Amount(1,0,0)==0);check(Amount(0,1,0)==0);
     check(Amount(.02F,1,0)==.1F); // retain existing combat minimum
-    std::cout<<"Hostile/trap classification, continuous-hit limits, travel exclusions and fractional wear passed.\n";
+    std::cout<<"Damage accumulation, hostile/trap classification, continuous-hit limits, travel exclusions and fractional wear passed.\n";
 }

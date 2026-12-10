@@ -3022,6 +3022,8 @@ namespace
     wear_rules::ImpactThrottle g_impactThrottle;
     std::unordered_map<RE::FormID,wear_rules::Travel> g_followerTravel;
     std::unordered_map<RE::FormID,wear_rules::ImpactThrottle> g_followerImpacts;
+    std::unordered_map<RE::FormID, wear_rules::DamageAccumulator> g_incomingDamage;
+    bool g_nativeDamageWear = false;
     bool g_environmentWearReady = false;
 
     [[nodiscard]] bool PotionOrEnchantingMenuOpen(RE::UI& ui)
@@ -3223,6 +3225,7 @@ namespace
         g_movementTravel.Reset();
         g_impactThrottle.Reset();
         g_followerTravel.clear(); g_followerImpacts.clear();
+        g_incomingDamage.clear();
     }
 
     void ApplyMovementWear(RE::Actor* owner = nullptr) {
@@ -3248,12 +3251,97 @@ namespace
         }
     }
 
+    struct NativeIncomingHit
+    {
+        const RE::TESObjectREFR* target;
+        const RE::TESObjectREFR* cause;
+        RE::FormID source;
+        RE::FormID projectile;
+        float rawDamage;
+        bool consumed = false;
+
+        [[nodiscard]] bool Consume(const RE::TESHitEvent& event)
+        {
+            if (consumed || event.target.get() != target || event.cause.get() != cause ||
+                event.source != source || event.projectile != projectile) return false;
+            consumed = true;
+            return true;
+        }
+    };
+
+    thread_local NativeIncomingHit* g_nativeIncomingHit = nullptr;
+
+    struct DispatchNativeHit
+    {
+        static void Thunk(RE::ScriptEventSourceHolder* holder, RE::NiPointer<RE::TESObjectREFR>& target,
+            RE::NiPointer<RE::TESObjectREFR>& cause, RE::FormID source, RE::FormID projectile, RE::HitData& hit)
+        {
+            // SE 1.5.97 stores the outgoing physical damage in +0x54 before applying target armor and block.
+            NativeIncomingHit captured{ target.get(), cause.get(), source, projectile, hit.physicalDamage };
+            struct RestoreCapture
+            {
+                NativeIncomingHit* previous;
+                ~RestoreCapture() { g_nativeIncomingHit = previous; }
+            } restore{ std::exchange(g_nativeIncomingHit, &captured) };
+            original(holder, target, cause, source, projectile, hit);
+        }
+
+        static inline REL::Relocation<decltype(Thunk)> original;
+
+        static bool Install()
+        {
+            if (REL::Module::get().version() != SKSE::RUNTIME_SSE_1_5_97) return false;
+            // Actor hit processing's call to construct and synchronously dispatch TESHitEvent.
+            const REL::Relocation<std::uintptr_t> site{ REL::ID(37633), 0x16A };
+            if (*reinterpret_cast<const std::uint8_t*>(site.address()) != 0xE8) {
+                logger::warn("Pre-mitigation durability hook skipped: the hit-dispatch call site is already modified.");
+                return false;
+            }
+            original = SKSE::GetTrampoline().write_call<5>(site.address(), Thunk);
+            return true;
+        }
+    };
+
+    [[nodiscard]] WornArmorInstance* DrawWornArmor(std::vector<WornArmorInstance>& worn, const RE::TESHitEvent& event)
+    {
+        std::vector<double> weights;
+        weights.reserve(worn.size());
+        for (const auto& candidate : worn) weights.push_back(candidate.selectionWeight);
+        if (std::none_of(weights.begin(), weights.end(), [](double weight) { return weight > 0.0; })) return nullptr;
+        const auto seed = static_cast<std::uint32_t>(
+            std::chrono::steady_clock::now().time_since_epoch().count() ^
+            (++g_armorHitSequence << 16U) ^ event.source ^ event.projectile);
+        std::mt19937 random(seed);
+        std::discrete_distribution<std::size_t> distribution(weights.begin(), weights.end());
+        return std::addressof(worn[distribution(random)]);
+    }
+
+    void ApplyDamageWear(RE::Actor& target, const RE::TESHitEvent& event, float damage)
+    {
+        if (!std::isfinite(damage) || damage <= 0.0F) return;
+        const auto* cause = event.cause ? event.cause->As<RE::Actor>() : nullptr;
+        const bool inCombat = target.IsInCombat() || (cause && cause->IsInCombat());
+        const auto actorID = target.GetFormID();
+        wear_rules::DamageAccumulator isolatedDamage;
+        if (!inCombat) g_incomingDamage.erase(actorID);
+        auto& accumulator = inCombat ? g_incomingDamage[actorID] : isolatedDamage;
+        const float wear = accumulator.Add(damage);
+        if (wear <= 0.0F) return;
+        auto worn = CollectWornArmorInstances(&target);
+        if (const auto* selected = DrawWornArmor(worn, event)) {
+            ApplyEquipmentWear(selected->armor, selected->key, wear, 1.0F, "Incoming damage");
+        }
+    }
+
     void ApplyIncomingArmorWear(const RE::TESHitEvent& a_event)
     {
-        RE::Actor* player = nullptr;
-        const auto target=a_event.target.get();
-        player = target ? target->As<RE::Actor>() : nullptr;
+        auto* player = a_event.target ? a_event.target->As<RE::Actor>() : nullptr;
         if (!g_environmentWearReady || !WearsDurability(player) || player->IsDead() || a_event.cause.get() == player) return;
+
+        if (auto* captured = g_nativeIncomingHit; captured && captured->Consume(a_event)) {
+            ApplyDamageWear(*player, a_event, captured->rawDamage);
+            return;
+        }
 
         const auto* source = a_event.source != 0 ? RE::TESForm::LookupByID(a_event.source) : nullptr;
         const auto* sourceWeapon = source ? source->As<RE::TESObjectWEAP>() : nullptr;
@@ -3272,6 +3360,7 @@ namespace
             (source->GetFormType()==RE::FormType::Explosion || source->GetFormType()==RE::FormType::Hazard || source->GetFormType()==RE::FormType::Projectile || source->GetFormType()==RE::FormType::Activator));
         const auto impact = wear_rules::Classify(false,magic!=nullptr,harmful,sourceWeapon && !sourceWeapon->IsStaff(),trap,a_event.source==0);
         if (impact == wear_rules::Impact::ignore) return;
+        if (g_nativeDamageWear && impact == wear_rules::Impact::physical) return;
         const auto environmentalMultiplier = impact==wear_rules::Impact::magic ? g_settings.magicHitWearMultiplier :
             impact==wear_rules::Impact::trap ? g_settings.trapHitWearMultiplier : 1.0F;
         if (environmentalMultiplier<=0) return;
@@ -3283,7 +3372,7 @@ namespace
         auto wornArmor = CollectWornArmorInstances(player);
         if (wornArmor.empty()) return;
         WornArmorInstance* selected = nullptr;
-        const auto blocked = !magic && a_event.flags.any(RE::TESHitEvent::Flag::kHitBlocked);
+        const auto blocked = !g_nativeDamageWear && !magic && a_event.flags.any(RE::TESHitEvent::Flag::kHitBlocked);
         if (blocked) {
             const auto shield = std::find_if(wornArmor.begin(), wornArmor.end(), [](const auto& a_candidate) {
                 return a_candidate.armor && a_candidate.armor->IsShield();
@@ -3291,16 +3380,7 @@ namespace
             if (shield == wornArmor.end()) return;
             selected = std::addressof(*shield);
         } else {
-            std::vector<double> weights;
-            weights.reserve(wornArmor.size());
-            for (const auto& candidate : wornArmor) weights.push_back(static_cast<double>(candidate.selectionWeight));
-            if (std::none_of(weights.begin(), weights.end(), [](const double a_weight) { return a_weight > 0.0; })) return;
-            const auto seed = static_cast<std::uint32_t>(
-                std::chrono::steady_clock::now().time_since_epoch().count() ^
-                (++g_armorHitSequence << 16U) ^ a_event.source ^ a_event.projectile);
-            std::mt19937 random(seed);
-            std::discrete_distribution<std::size_t> distribution(weights.begin(), weights.end());
-            selected = std::addressof(wornArmor[distribution(random)]);
+            selected = DrawWornArmor(wornArmor, a_event);
         }
         if (!selected || !selected->armor) return;
         const auto multiplier = a_event.flags.any(RE::TESHitEvent::Flag::kPowerAttack) ?
@@ -3324,7 +3404,7 @@ namespace
         }
     }
 
-    class EquipmentEventSink final : public RE::BSTEventSink<RE::TESEquipEvent>, public RE::BSTEventSink<RE::BSAnimationGraphEvent>, public RE::BSTEventSink<RE::TESHitEvent>, public RE::BSTEventSink<RE::TESPlayerBowShotEvent>, public RE::BSTEventSink<RE::TESContainerChangedEvent>, public RE::BSTEventSink<SKSE::ActionEvent>, public RE::BSTEventSink<RE::BGSFootstepEvent>
+    class EquipmentEventSink final : public RE::BSTEventSink<RE::TESEquipEvent>, public RE::BSTEventSink<RE::BSAnimationGraphEvent>, public RE::BSTEventSink<RE::TESHitEvent>, public RE::BSTEventSink<RE::TESCombatEvent>, public RE::BSTEventSink<RE::TESPlayerBowShotEvent>, public RE::BSTEventSink<RE::TESContainerChangedEvent>, public RE::BSTEventSink<SKSE::ActionEvent>, public RE::BSTEventSink<RE::BGSFootstepEvent>
     {
     public:
         static EquipmentEventSink* GetSingleton()
@@ -3338,6 +3418,7 @@ namespace
             if (registered_) return;
             if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink<RE::TESEquipEvent>(this);
             if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink<RE::TESHitEvent>(this);
+            if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink<RE::TESCombatEvent>(this);
             if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink<RE::TESPlayerBowShotEvent>(this);
             if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink<RE::TESContainerChangedEvent>(this);
             if (auto* source = SKSE::GetActionEventSource()) source->AddEventSink(this);
@@ -3439,6 +3520,14 @@ namespace
             return RE::BSEventNotifyControl::kContinue;
         }
 
+        RE::BSEventNotifyControl ProcessEvent(const RE::TESCombatEvent* event, RE::BSTEventSource<RE::TESCombatEvent>*) override
+        {
+            if (event && event->actor && event->newState == RE::ACTOR_COMBAT_STATE::kNone) {
+                g_incomingDamage.erase(event->actor->GetFormID());
+            }
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
         RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
         {
             const auto* player = RE::PlayerCharacter::GetSingleton();
@@ -3511,6 +3600,10 @@ namespace
         if(!g_environmentWearReady) return;
         auto* ui=RE::UI::GetSingleton();
         if(!ui || ui->GameIsPaused()) return;
+        std::erase_if(g_incomingDamage, [](const auto& entry) {
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(entry.first);
+            return !WearsDurability(actor) || actor->IsDead() || !actor->IsInCombat();
+        });
         auto* sink=EquipmentEventSink::GetSingleton();
         for(auto* actor:EquipmentOwners()) {
             if(actor==RE::PlayerCharacter::GetSingleton() || !actor->Is3DLoaded()) continue;
@@ -3636,7 +3729,11 @@ namespace
         const auto isStaff = weapon && weapon->IsStaff() && !weapon->IsBound();
         const auto isMeleeWeapon = weapon && weapon->IsMelee() && !weapon->IsHandToHandMelee() && !weapon->IsBound();
         const auto baseWeaponWear = BaseWeaponWear(weapon);
-        const auto baseArmorWear = BaseArmorWear(armor);
+        const bool hasIncomingWear = armor && (!g_nativeDamageWear || ArmorSelectionWeight(armor) > 0.0F);
+        const auto baseArmorWear = g_nativeDamageWear ? 1.0F : BaseArmorWear(armor);
+        const auto* armorWearLabel = g_nativeDamageWear ?
+            (hasIncomingWear ? "每累计 20 点减伤前伤害并抽中时" : "不参与受击抽取") :
+            (armor && armor->IsShield() ? "每次盾牌格挡" : "每次基础受击并抽中部位");
         const auto effectiveWearReduction = std::clamp(a_durability.wearReduction, 0.0F, g_settings.maxWearReduction);
         const auto effectiveWeaponWear = baseWeaponWear ? (std::max)(0.1F, *baseWeaponWear * (1.0F - effectiveWearReduction)) : 0.0F;
         const auto effectiveArmorWear = armor ? (std::max)(0.1F, baseArmorWear * (1.0F - effectiveWearReduction)) : 0.0F;
@@ -3662,7 +3759,7 @@ namespace
             { "armor", armor ? static_cast<std::int64_t>(const_cast<RE::TESObjectARMO*>(armor)->GetArmorRating()) + a_durability.performanceBonus : 0 },
             { "weight", (std::max)(0.1F, EquipmentWeight(a_item) - a_durability.weightReduction) },
             { "attackSpeed", weapon ? (std::min)(weapon->GetSpeed() * 2.0F, weapon->GetSpeed() * (1.0F + a_durability.attackSpeedBonus)) : 0.0F },
-            { "wearRateLabel", isStaff ? "每次法杖释放" : isRangedWeapon ? "每次成功射击" : isMeleeWeapon ? "每次普通命中" : armor && armor->IsShield() ? "每次盾牌格挡" : armor ? "每次基础受击并抽中部位" : "尚未启用" },
+            { "wearRateLabel", isStaff ? "每次法杖释放" : isRangedWeapon ? "每次成功射击" : isMeleeWeapon ? "每次普通命中" : armor ? armorWearLabel : "尚未启用" },
             { "wearReduction", effectiveWearReduction },
             { "enchantment", enchantment },
             { "enchanted", IsInstanceEnchanted(a_item, a_extraList) },
@@ -3674,7 +3771,7 @@ namespace
             { "repairMaterials", RepairMaterialsJson(repairMaterials) }
         };
         if (isStaff || isRangedWeapon || isMeleeWeapon) equipmentItem["wearRate"] = effectiveWeaponWear;
-        else if (armor) equipmentItem["wearRate"] = effectiveArmorWear;
+        else if (hasIncomingWear) equipmentItem["wearRate"] = effectiveArmorWear;
         if (armor && !armor->IsShield()) {
             using Slot=RE::BIPED_MODEL::BipedObjectSlot;
             const auto slots=std::to_underlying(armor->GetSlotMask());
@@ -4373,6 +4470,7 @@ namespace
         input->SetRecyclingCaptureCallback(CaptureRecyclingKey);
         input->SetInventoryRecyclingCallback(HandleInventoryRecyclingKey);
         input->RegisterSink();
+        g_nativeDamageWear = DispatchNativeHit::Install();
         StartEquippedHUDUpdates();
         EquipmentEventSink::GetSingleton()->Register();
         logger::info("Durability Manager loaded with the restored direct Prisma lifecycle.");
@@ -4415,6 +4513,7 @@ extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_s
 #ifdef UNIFIED_WORKSHOP
     return unified_workshop::InstallArrows();
 #else
+    if (REL::Module::get().version() == SKSE::RUNTIME_SSE_1_5_97) SKSE::AllocTrampoline(64);
     return true;
 #endif
 }
