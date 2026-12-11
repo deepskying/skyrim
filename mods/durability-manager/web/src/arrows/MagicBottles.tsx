@@ -83,7 +83,7 @@ export function MagicBottlesPage({ state, action, active }: { state: ArrowState;
       </section>
       <section className="bottle-panel">
         <div className="bottle-panel-heading"><h2>2 · 选择充能药水</h2><button className="bottle-fill" type="button" disabled={!!pending || filled === selected} onClick={() => setSelected(filled)}>一键补足</button></div>
-        <p className="bottle-muted">每瓶药水取充能最高的单项增益，按强度和持续时间计点。点数与魔法箭和神之血相同。</p>
+        <p className="bottle-muted">数值型药水与毒药可充能，取最强单项数值功效按强度和持续时间计点。治病、隐形等功能型功效与脚本功效不计点，魔法瓶成品不参与充能。</p>
         <div className="bottle-materials">{bottles?.materials.map(m => <label key={m.id}><span><b>{m.name}</b><span className="bottle-badges"><span className="bottle-badge bottle-badge-count">持有 {m.count}</span><span className="bottle-badge bottle-badge-charge">充能 {m.units} / 份</span></span></span><input aria-label={`${m.name}数量`} type="number" min={0} max={Math.min(999, m.count)} step={1} disabled={!!pending} value={selected[m.id] ?? 0} onChange={e => setSelected(prev => ({ ...prev, [m.id]: Number(e.target.value) }))} /></label>)}{!bottles?.materials.length && <p className="bottle-muted">没有适用的充能药水，或当前法术无法封存。</p>}</div>
       </section>
       <section className="bottle-panel bottle-summary"><h2>3 · 封存为魔法瓶</h2><div className="bottle-symbol" aria-hidden="true"><svg viewBox="0 0 80 90"><path d="M30 8h20v7h-4v22l21 32c4 6 0 12-7 12H20c-7 0-11-6-7-12l21-32V15h-4Z" fill="none" stroke="currentColor" strokeWidth="3"/><path d="M25 53h30l11 18c2 4-1 7-6 7H20c-5 0-8-3-6-7Z" fill="currentColor" opacity=".35"/><circle cx="39" cy="62" r="3" fill="currentColor"/><circle cx="49" cy="70" r="2" fill="currentColor"/></svg></div><h3>{plan.spell ? `魔法瓶·${plan.spell.name}` : '请选择增益法术'}</h3>

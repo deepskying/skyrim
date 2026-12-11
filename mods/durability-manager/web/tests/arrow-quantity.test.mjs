@@ -54,7 +54,7 @@ test('fill charge prefers potions, adds only the shortage, and is idempotent', (
   const selection = { spell: 101, bases: [{ id: 10, count: 12 }], materials: [{ id: 203, count: 1 }] };
   const before = structuredClone(selection);
   const result = fillCharge(state, selection);
-  assert.deepEqual(result.materials, [{ id: 203, count: 1 }, { id: 201, count: 3 }]);
+  assert.deepEqual(result.materials, [{ id: 201, count: 3 }]);
   assert.deepEqual(fillCharge(state, result), result);
   assert.deepEqual(selection, before);
 });
@@ -64,20 +64,19 @@ test('fill charge uses compatible stock only and cannot exceed native stack limi
     { id: 202, name: 'Ice potion', kind: 'potion', count: 100, charges: { ice: 100 } },
     { id: 203, name: 'Ingredient', kind: 'ingredient', count: 2, charges: { fire: 5 } }];
   const result = fillCharge(inventory, { spell: 101, bases: [{ id: 10, count: 10 }], materials: [] });
-  assert.deepEqual(result.materials, [{ id: 201, count: 1 }, { id: 203, count: 2 }]);
+  assert.deepEqual(result.materials, [{ id: 201, count: 1 }]);
   assert.deepEqual(fillCharge(inventory, { spell: 101, bases: [], materials: [] }).materials, []);
   assert.deepEqual(fillCharge(inventory, { spell: 104, bases: [{ id: 10, count: 5 }], materials: [] }).materials, []);
 });
-test('prepared-only fill spends potions and poisons but never raw ingredients', () => {
+test('fill spends potions and poisons but never raw ingredients', () => {
   const inventory = structuredClone(state);
   inventory.materials = [{ id: 201, name: 'Small potion', kind: 'potion', count: 1, charges: { fire: 10 } },
     { id: 202, name: 'Big poison', kind: 'poison', count: 1, charges: { fire: 100 } },
     { id: 203, name: 'Ingredient', kind: 'ingredient', count: 20, charges: { fire: 100 } }];
   const selection = { spell: 101, bases: [{ id: 10, count: 12 }], materials: [] };
   const before = structuredClone(selection);
-  // Potion then poison cover 110 of the 120 charge; the prepared-only filler stops there
-  // instead of reaching for the ingredient the normal filler would use.
-  assert.deepEqual(fillCharge(inventory, selection, true).materials, [{ id: 201, count: 1 }, { id: 202, count: 1 }]);
-  assert.deepEqual(fillCharge(inventory, selection).materials, [{ id: 201, count: 1 }, { id: 202, count: 1 }, { id: 203, count: 1 }]);
+  // Both potions cover only 110 of the 120 charge; raw ingredients stay untouched.
+  assert.deepEqual(fillCharge(inventory, selection).materials, [{ id: 201, count: 1 }, { id: 202, count: 1 }]);
+  assert.deepEqual(fillCharge(inventory, selection).materials, [{ id: 201, count: 1 }, { id: 202, count: 1 }]);
   assert.deepEqual(selection, before);
 });

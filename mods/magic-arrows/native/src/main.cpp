@@ -104,9 +104,9 @@ json SpellEligibility(RE::SpellItem* s,bool craftable,bool dynamic,const std::st
 }
 json MaterialCharges(RE::TESBoundObject* item,crafting::MaterialKind kind){
     json result=json::object();
-    const int potionCharge=kind==crafting::MaterialKind::potion?crafting::Units(item,kind,-1):0;
+    const int potionCharge=crafting::Units(item,kind,-1);
     for(int f=0;f<static_cast<int>(runtime_rules::families.size());++f)
-        result[runtime_rules::families[f]]=kind==crafting::MaterialKind::potion?potionCharge:crafting::Units(item,kind,f);
+        result[runtime_rules::families[f]]=potionCharge;
     return result;
 }
 json State(std::string message={}) {
@@ -121,7 +121,7 @@ json State(std::string message={}) {
                 arrows.push_back({{"id",a->GetFormID()},{"name",Name(a)},{"count",count},{"damage",a->GetRuntimeData().data.damage},{"family",Family(a)},{"spellBound",crafting::IsOutput(a)||runtime_binding::Index(a)>=0},{"usable",a->GetPlayable()},{"runtimeBase",runtime_binding::Base(a)},{"adapter",bound?json{{"runtime",true},{"family",runtime_rules::families[bound->family]},{"castRoute",runtime_binding::RouteName(bound->spell)},{"releaseMode",runtime_binding::Sustained(bound->spell)?"sustained":"instant"},{"seconds",runtime_binding::Sustained(bound->spell)?sustained_rules::seconds:0.f}}:crafting::ForAmmo(a)?crafting::Info(*crafting::ForAmmo(a)):json(nullptr)},{"equipped",entry->IsWorn()},{"bolt",a->IsBolt()},{"fireballBase",crafting::Index(a->GetFormID())>=0}});
             }else if(activePage=="craft"&&activeCraftMode=="magic"&&!entry->IsQuestObject()){
                 const auto kind=crafting::Kind(item);
-                if(kind==crafting::MaterialKind::ingredient||kind==crafting::MaterialKind::potion||kind==crafting::MaterialKind::poison)
+                if((kind==crafting::MaterialKind::potion||kind==crafting::MaterialKind::poison)&&crafting::Units(item,kind,-1)>0)
                     materials.push_back({{"id",item->GetFormID()},{"name",Name(item)},{"count",count},{"kind",crafting::KindName(item)},{"charges",MaterialCharges(item,kind)}});
             }
         }
@@ -154,7 +154,6 @@ json State(std::string message={}) {
         {"orders",craft_order::State()},
         {"soulPool",soul_pool::State(p)},
 #ifdef UNIFIED_WORKSHOP
-        {"divineBlood",divine_blood::State(p&&loaded?p:nullptr,activePage=="divine")},
         {"bottles",magic_bottles::State(p&&loaded?p:nullptr,activePage=="bottles")},
         {"bottleCollection",bottle_collection::State()},
         {"survival",activePage=="survival"?workshop_survival::State(p):json(nullptr)},
@@ -302,7 +301,7 @@ void Action(const char* raw){
             }
             if(type=="cancelCraft"){crafting::Reset();normal_crafting::Reset();runtime_binding::Reset();Send();return;}
             if(type=="workshopMode"){auto mode=q.value("mode",std::string{});if(mode=="magic"||mode=="normal"){activeCraftMode=mode;crafting::Reset();normal_crafting::Reset();runtime_binding::Reset();}Send();return;}
-            if(type=="page"){auto page=q.value("page",std::string{});if(page=="equipment"||page=="craft"||page=="settings"||page=="soul"||page=="divine"||page=="bottles"||page=="survival")activePage=page;Send();return;}
+            if(type=="page"){auto page=q.value("page",std::string{});if(page=="equipment"||page=="craft"||page=="settings"||page=="soul"||page=="bottles"||page=="survival")activePage=page;Send();return;}
             if(type=="quote"||type=="craft"||type=="normalQuote"||type=="normalCraft"){
                 const bool normal=type=="normalQuote"||type=="normalCraft";
                 const auto access=crafting_access::Nearby(player);
@@ -324,7 +323,7 @@ void Action(const char* raw){
                 craft_order::Abort(craft_order::queue[index],"玩家取消制作");craft_order::queue.erase(craft_order::queue.begin()+index);++craft_order::revision;
                 ++magic_bottles::epoch;workshopReply["ok"]=true;Send("已取消制作，按未完成比例退还材料");return;
             }
-            if(type=="divineCraft"){const int count=divine_blood::Craft(player,q);workshopReply["ok"]=true;Send("已炼制 "+std::to_string(count)+" 份神之血；本次所选药水已消耗，炼金池已清空");return;}
+            if(type=="divineCraft")throw std::runtime_error("神之血炼制面板已移除，无法继续炼制。");
 #endif
             if(type=="normalQuote"){runtime_binding::Reset();crafting::Reset();normal_crafting::Quote(player,q);workshopReply["ok"]=true;Send("普通箭费用已计算，请核对后确认");
             }else if(type=="normalCraft"){normal_crafting::Commit(player,q.at("token").get<std::uint64_t>());workshopReply["ok"]=true;Send("普通箭制作完成，成品已加入背包");

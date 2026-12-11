@@ -33,22 +33,37 @@ test('crafting requires the matching nearby station and fails closed before stat
   assert.notEqual(craftingAccessError(away, false), '');
   assert.notEqual(craftingAccessError(away, true), '');
 });
-test('matching potions precede raw ingredients and unsupported families never charge', () => {
+test('matching excludes raw ingredients and preserves potion order', () => {
   const before = JSON.stringify(state.materials);
-  assert.deepEqual(matchingMaterials(state.materials, state.spells[0]).map(m => m.id), [201, 202, 203]);
+  assert.deepEqual(matchingMaterials(state.materials, state.spells[0]).map(m => m.id), [201, 202]);
   assert.deepEqual(matchingMaterials(state.materials, state.spells[1]).map(m => m.id), [204]);
   assert.equal(JSON.stringify(state.materials), before);
 });
-test('spell borders follow enough matching charge, with prepared mixtures above raw ingredients', () => {
+test('spell borders require enough potion or poison charge', () => {
   const fire = state.spells[0], ice = state.spells[1];
   assert.equal(materialHighlight(state.materials, fire), 'potion');
   assert.equal(materialHighlight(state.materials, ice), 'potion');
-  assert.equal(materialHighlight([{ id: 1, name: '火盐', kind: 'ingredient', count: 2, charges: { fire: 8 } }], fire), 'ingredient');
-  assert.equal(materialHighlight([{ id: 1, name: '抗火药水', kind: 'potion', count: 1, charges: { fire: 1 } }, { id: 2, name: '火盐', kind: 'ingredient', count: 1, charges: { fire: 10 } }], fire), 'potion');
+  assert.equal(materialHighlight([{ id: 1, name: '火盐', kind: 'ingredient', count: 2, charges: { fire: 8 } }], fire), '');
+  assert.equal(materialHighlight([{ id: 1, name: '抗火药水', kind: 'potion', count: 1, charges: { fire: 10 } }, { id: 2, name: '火盐', kind: 'ingredient', count: 1, charges: { fire: 10 } }], fire), 'potion');
   assert.equal(materialHighlight([{ id: 1, name: '火盐', kind: 'ingredient', count: 1, charges: { fire: 8 } }], fire), '');
   assert.equal(materialHighlight([{ id: 1, name: '抗冰药水', kind: 'potion', count: 2, charges: { ice: 50 } }], fire), '');
   assert.equal(materialHighlight(state.materials, state.spells[3]), '');
 });
+test('all arrow families use the shared potion and poison stock and reject ingredients', () => {
+  const families = ['fire','ice','shock','poison','blood','holy','wind','water','earth','dark','soul','arcane'];
+  const charges = Object.fromEntries(families.map(family => [family, 25]));
+  const stock = [
+    { id: 1, name: '增益药水', kind: 'potion', count: 2, charges },
+    { id: 2, name: '毒药', kind: 'poison', count: 3, charges },
+    { id: 3, name: '原料', kind: 'ingredient', count: 99, charges },
+  ];
+  for (const family of families) {
+    const spell = { craftable: true, adapter: { family, charge: 10 } };
+    assert.deepEqual(matchingMaterials(stock, spell).map(m => [m.id, m.units]), [[1,25],[2,25]]);
+    assert.equal(materialHighlight(stock, spell), 'potion');
+  }
+});
+
 test('potion and mixed-base plan computes output and costs without consuming inventory', () => {
   const before = JSON.stringify(state);
   const p = planCraft(state, selection);
@@ -129,14 +144,13 @@ test('queued crafting gates the start button on the co-save and the per-spell ce
   assert.doesNotMatch(panel, /aria-label="制作队列"/);
 });
 
-test('the charge section offers a prepared-only filler and a clear button', () => {
+test('the charge section offers one potion filler and a clear button', () => {
   const panel = readFileSync(new URL('../src/arrows/MagicCrafting.tsx', import.meta.url), 'utf8');
   assert.match(panel, /补足充能/);
-  assert.match(panel, /补足药水/);
   assert.match(panel, /不消耗炼金材料/);
-  assert.match(panel, /fillCharge\(state, previous, true\)/);
+  assert.match(panel, /fillCharge\(state, previous\)/);
   // Finished potions and poisons both fill it; raw ingredients never do.
-  assert.match(panel, /plan\.materials\.some\(m => m\.kind !== 'ingredient'\)/);
+  assert.doesNotMatch(panel, /药水 · 原材料/);
   // Clearing lives in the same action row, and the stock and charge values are two badges.
   assert.match(panel, /charge-clear/);
   assert.match(panel, /清空材料/);
@@ -147,5 +161,5 @@ test('the charge section offers a prepared-only filler and a clear button', () =
   assert.match(panel, /fillHint/);
   assert.match(panel, /先填写基材箭矢数量/);
   const quantity = readFileSync(new URL('../src/arrows/quantity.ts', import.meta.url), 'utf8');
-  assert.match(quantity, /preparedOnly && material\.kind === 'ingredient'/);
+  assert.doesNotMatch(quantity, /preparedOnly/);
 });

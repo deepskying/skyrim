@@ -23,15 +23,12 @@ inline json Info(const Adapter& a,RE::PlayerCharacter* p=nullptr){auto costs=Rec
 inline std::string Name(RE::TESForm* f){return f&&f->GetName()?f->GetName():"未命名";}
 inline MaterialKind Kind(RE::TESBoundObject* item){
     if(!item)return MaterialKind::unsupported;
-    if(item->As<RE::IngredientItem>())return MaterialKind::ingredient;
     if(auto* potion=item->As<RE::AlchemyItem>()){
         // Exclude every fixed bottle slot, including unbound/restored bottles.
         auto* data=RE::TESDataHandler::GetSingleton();
         auto* file=data?data->LookupModByName("MagicBottles.esp"):nullptr;
         const auto id=potion->GetFormID();
         if(file&&file->IsFormInMod(id)&&bottle_rules::IsBottleID(id&(file->IsLight()?0xFFFu:0xFFFFFFu)))return MaterialKind::unsupported;
-        const auto* blood=data?data->LookupModByName("The Blood of Divines.esp"):nullptr;
-        if(blood&&blood->IsFormInMod(id))return MaterialKind::unsupported;
         return potion->IsFood()?MaterialKind::food:potion->IsPoison()?MaterialKind::poison:MaterialKind::potion;
     }
     return MaterialKind::unsupported;
@@ -39,31 +36,27 @@ inline MaterialKind Kind(RE::TESBoundObject* item){
 inline const char* KindName(RE::TESBoundObject* item){
     switch(Kind(item)){case MaterialKind::ingredient:return "ingredient";case MaterialKind::potion:return "potion";case MaterialKind::poison:return "poison";default:return "unsupported";}
 }
-// Potions are shared by all recipes. Ingredients and poisons still need an arrow family.
+// Shared by arrow crafting, magic bottles and divine blood, including validation.
 inline int Units(RE::TESBoundObject* item, MaterialKind kind, int family){
-    if(kind!=MaterialKind::ingredient&&kind!=MaterialKind::potion&&kind!=MaterialKind::poison)return 0;
-    auto* ingredient=item->As<RE::IngredientItem>();
-    auto* magic=ingredient?static_cast<RE::MagicItem*>(ingredient):static_cast<RE::MagicItem*>(item->As<RE::AlchemyItem>());
+    if(kind!=MaterialKind::potion&&kind!=MaterialKind::poison)return 0;
+    auto* magic=item?item->As<RE::AlchemyItem>():nullptr;
     if(!magic)return 0;
     std::vector<EffectSample> effects;
-    const bool potion=kind==MaterialKind::potion;
-    for(std::uint32_t i=0;i<magic->effects.size()&&(!ingredient||i<4);++i){
-        auto* e=magic->effects[i];if(!e||!e->baseEffect)continue;
+    for(auto* e:magic->effects){
+        if(!e||!e->baseEffect)continue;
         auto* effect=e->baseEffect;
         using Flag=RE::EffectSetting::EffectSettingData::Flag;
         const auto flags=effect->data.flags;
-        effects.push_back({!ingredient||bool(ingredient->gamedata.knownEffectFlags&(1u<<i)),static_cast<int>(effect->GetArchetype()),
+        effects.push_back({true,static_cast<int>(effect->GetArchetype()),
             static_cast<int>(effect->data.primaryAV),static_cast<int>(effect->data.secondaryAV),
-            potion&&flags.any(Flag::kNoMagnitude)?0.f:e->effectItem.magnitude,
-            potion&&flags.any(Flag::kNoDuration)?0u:e->effectItem.duration,
+            flags.any(Flag::kNoMagnitude)?0.f:e->effectItem.magnitude,
+            flags.any(Flag::kNoDuration)?0u:e->effectItem.duration,
             flags.any(Flag::kDetrimental)});
     }
-    return MaterialUnits(kind,effects,family,GenericPercent);
+    return MaterialUnits(kind,effects,family);
 }
 inline int Units(RE::TESBoundObject* item,int family){return Units(item,Kind(item),family);}
-inline int PotionUnits(RE::AlchemyItem* item){
-    return Kind(item)==MaterialKind::potion?Units(item,MaterialKind::potion,-1):0;
-}
+inline int PotionUnits(RE::AlchemyItem* item){return Units(item,Kind(item),-1);}
 inline int Count(RE::PlayerCharacter* p,RE::TESBoundObject* item){auto inv=p->GetInventory();auto it=inv.find(item);return it==inv.end()?0:std::max(0,it->second.first);}
 inline void Sync(){
     ammoAdapters.clear();

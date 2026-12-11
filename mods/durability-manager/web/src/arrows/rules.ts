@@ -7,7 +7,7 @@ export function matchingMaterials(materials: Material[], spell?: Spell) {
   const family = spell?.adapter?.family ?? 'fire';
   const rank = (kind: string) => kind === 'potion' ? 0 : kind === 'poison' ? 1 : 2;
   return materials.map(m => ({ ...m, units: m.charges?.[family] ?? (family === 'fire' ? m.units ?? 0 : 0) }))
-    .filter(m => m.count > 0 && m.units > 0 && ['potion', 'poison', 'ingredient'].includes(m.kind))
+    .filter(m => m.count > 0 && m.units > 0 && ['potion', 'poison'].includes(m.kind))
     .sort((a, b) => rank(a.kind) - rank(b.kind) || b.units - a.units || a.name.localeCompare(b.name, 'zh-CN') || a.id - b.id);
 }
 export function materialHighlight(materials: Material[], spell?: Spell): 'potion' | 'ingredient' | '' {
@@ -16,7 +16,7 @@ export function materialHighlight(materials: Material[], spell?: Spell): 'potion
   const charge = Math.max(1, spell.adapter?.charge ?? 10);
   if (matches.reduce((total, material) => total + material.count * material.units, 0) < charge) return '';
   if (matches.some(material => material.kind === 'potion' || material.kind === 'poison')) return 'potion';
-  return matches.some(material => material.kind === 'ingredient') ? 'ingredient' : '';
+  return '';
 }
 export function selectionKey(selection: Selection) { return JSON.stringify(selection); }
 export function craftingAccessError(state: ArrowState, normal: boolean) {

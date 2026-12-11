@@ -57,7 +57,7 @@ test('queue ceilings count every batch of the same type without counting the oth
   const {planCraft}=load(resolve(root,'rules.ts'));
   const {bottlePlan}=load(resolve(root,'bottle-types.ts'));
   const entries=[{kind:'arrow',spell:901,remaining:5000},{kind:'bottle',spell:901,remaining:8000},{kind:'arrow',spell:901,remaining:4999}];
-  const state={spells:[{id:901,craftable:true,adapter:{runtime:true,charge:1,gold:0}}],arrows:[{id:1,count:2,runtimeBase:true}],materials:[{id:2,count:2,units:1,kind:'ingredient'}],orders:{entries}};
+  const state={spells:[{id:901,craftable:true,adapter:{runtime:true,charge:1,gold:0}}],arrows:[{id:1,count:2,runtimeBase:true}],materials:[{id:2,count:2,units:1,kind:'potion'}],orders:{entries}};
   assert.match(planCraft(state,{spell:901,bases:[{id:1,count:2}],materials:[{id:2,count:2}]}).error,/排队数量/);
   assert.equal(planCraft(state,{spell:901,bases:[{id:1,count:1}],materials:[{id:2,count:1}]}).error,'');
   assert.equal(bottlePlan(bottleDemo,{911:1},1,{entries}).ready,true);

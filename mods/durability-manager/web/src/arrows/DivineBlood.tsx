@@ -97,7 +97,7 @@ export function DivineBloodPage({ state, action, active }: { state: ArrowState; 
         {!soul?.deposit.length && <p className="arrow-muted">背包中没有可存入的充满灵魂石。</p>}
       </section>
       <section className="arrow-card divine-alchemy-materials"><header><div><small>POTION OFFERINGS</small><h2>药水</h2></div><span className="divine-material-symbol">▽</span></header>
-        <p className="arrow-muted">所有神血使用同一份可充能药水清单，每瓶的点数与魔法箭、魔法瓶相同。一键补充会保留已选数量并按列表顺序补满炼金池。炼制成功后消耗所选药水，超出容量的点数舍弃。</p>
+        <p className="arrow-muted">所有神血使用同一份可充能药水清单，包含数值型毒药和增益药水，排除魔法瓶成品。每瓶的点数与魔法箭、魔法瓶相同。一键补充会保留已选数量并按列表顺序补满炼金池。炼制成功后消耗所选药水，超出容量的点数舍弃。</p>
         <div className="divine-materials">{materials.map(m => <label key={m.id}><span>{m.name}<small className="divine-material-badges"><span>持有 {m.count}</span><span>每瓶 +{m.points[key]} 点</span></small></span><input type="number" min={0} max={Math.max(0,Math.min(m.count,Math.ceil((capacity-offeredPoints+(selected[m.id] ?? 0)*m.points[key])/m.points[key])))} step={1} disabled={!!pending} value={selected[m.id] ?? 0} aria-label={`${m.name}数量`} onChange={e => {const max=Math.max(0,Math.min(m.count,Math.ceil((capacity-offeredPoints+(selected[m.id] ?? 0)*m.points[key])/m.points[key])));const count=Math.min(max,Math.max(0,Math.floor(Number(e.target.value)||0)));setSelected(s=>({...s,[m.id]:count}));}} /></label>)}</div>
         {offeredPoints > points && <p className="arrow-muted">超出容量 {offeredPoints-points} 点，炼制成功时舍弃。</p>}
         {!materials.length && <p className="arrow-muted">背包里没有可充能的药水。</p>}
