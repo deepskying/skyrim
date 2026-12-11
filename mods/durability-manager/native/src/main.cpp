@@ -3026,15 +3026,6 @@ namespace
     bool g_nativeDamageWear = false;
     bool g_environmentWearReady = false;
 
-    [[nodiscard]] bool PotionOrEnchantingMenuOpen(RE::UI& ui)
-    {
-        if (!ui.IsMenuOpen(RE::CraftingMenu::MENU_NAME)) return false;
-        const auto menu = ui.GetMenu<RE::CraftingMenu>();
-        auto* subMenu = menu ? menu->GetCraftingSubMenu() : nullptr;
-        return subMenu && (skyrim_cast<RE::CraftingSubMenus::CraftingSubMenus::AlchemyMenu*>(subMenu) ||
-            skyrim_cast<RE::CraftingSubMenus::EnchantConstructMenu*>(subMenu));
-    }
-
     // Snapshot on the game thread: never retain engine inventory pointers between ticks.
     void RefreshEquippedHUD()
     {
@@ -3058,7 +3049,8 @@ namespace
             !ui->GameIsPaused() && !g_panelVisible && !otherPanelFocused && !ui->IsMenuOpen("Main Menu") &&
             !ui->IsMenuOpen("Loading Menu") && !ui->IsMenuOpen("InventoryMenu") &&
             !ui->IsMenuOpen("MagicMenu") && !ui->IsMenuOpen("ContainerMenu") &&
-            !ui->IsMenuOpen("BarterMenu") && !ui->IsMenuOpen("Dialogue Menu") && !PotionOrEnchantingMenuOpen(*ui);
+            !ui->IsMenuOpen("BarterMenu") && !ui->IsMenuOpen("Dialogue Menu") &&
+            !ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME);
         if (g_clearHudPending || (!allowed && g_gameHudAllowed)) {
             g_clearHudPending = false;
             g_hudVisible = false;
