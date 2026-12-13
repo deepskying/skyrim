@@ -9,6 +9,7 @@ Bool drawing = False
 Bool sawDrawn = False
 Bool eventsBound = False
 Float drawStarted = 0.0
+Float flashUntil = 0.0
 
 Event OnInit()
     Initialize()
@@ -122,6 +123,7 @@ Function Initialize()
     particleNodes[5] = "AAAriesDust5"
     drawing = False
     sawDrawn = False
+    flashUntil = 0.0
     eventsBound = False
     If owner && experimentBow
         BindEvents()
@@ -180,6 +182,57 @@ Function SyncView(Float particleSize, Bool firstPerson)
     EndIf
 EndFunction
 
+Bool Function IsAries()
+    If !owner || !ariesBows
+        Return False
+    EndIf
+    Int slot = ariesBows.Find(owner.GetEquippedWeapon())
+    Return slot >= 3 && slot <= 6
+EndFunction
+
+Function SyncAries(Bool firstPerson, Float dust, Float crystal, Float glint, Float burst)
+    If !NetImmerse.HasNode(owner, "AAAriesDust0", firstPerson)
+        Return
+    EndIf
+    Int i = 0
+    While i < 6
+        Float target = dust
+        If i == 0
+            target = burst
+        ElseIf i == 3
+            target = glint
+        ElseIf i == 1 || i == 4
+            target = crystal
+        EndIf
+        If Math.Abs(NetImmerse.GetNodeScale(owner, particleNodes[i], firstPerson) - target) > 0.00001
+            NetImmerse.SetNodeScale(owner, particleNodes[i], target, firstPerson)
+        EndIf
+        i += 1
+    EndWhile
+EndFunction
+
+Function RefreshAries()
+    Float now = Utility.GetCurrentRealTime()
+    Float dust = 0.0001
+    Float crystal = 0.0001
+    Float glint = 0.0001
+    Float burst = 0.0001
+    If now < flashUntil
+        burst = (flashUntil - now) / 0.24
+    ElseIf drawing
+        dust = 0.32 + (now - drawStarted) * 1.6
+        If dust > 1.0 || sawDrawn
+            dust = 1.0
+        EndIf
+        If sawDrawn
+            crystal = 1.0
+            glint = 1.0
+        EndIf
+    EndIf
+    SyncAries(False, dust, crystal, glint, burst)
+    SyncAries(True, dust, crystal, glint, burst)
+EndFunction
+
 Function SetVisible(Bool showFX)
     If !owner
         Return
@@ -194,6 +247,7 @@ Function SetVisible(Bool showFX)
 EndFunction
 
 Function ClearDraw()
+    flashUntil = 0.0
     drawing = False
     sawDrawn = False
     SetVisible(False)
@@ -208,8 +262,26 @@ Event OnAnimationEvent(ObjectReference akSource, String eventName)
             drawing = True
             drawStarted = Utility.GetCurrentRealTime()
             sawDrawn = eventName == "bowDrawn"
-            SetVisible(True)
+            flashUntil = 0.0
+            If IsAries()
+                RefreshAries()
+                UnregisterForUpdate()
+                RegisterForSingleUpdate(0.08)
+            Else
+                SetVisible(True)
+            EndIf
         EndIf
+    ElseIf eventName == "arrowRelease" && flashUntil <= Utility.GetCurrentRealTime() && IsAries() && CanShow()
+        ; Some animation sets clear the draw state before sending arrowRelease.
+        drawing = False
+        sawDrawn = False
+        flashUntil = Utility.GetCurrentRealTime() + 0.24
+        RefreshAries()
+        UnregisterForUpdate()
+        RegisterForSingleUpdate(0.06)
+    ElseIf flashUntil > Utility.GetCurrentRealTime() && eventName != "weaponSheathe"
+        ; Follow-up reset events must not truncate a confirmed release.
+        Return
     Else
         ClearDraw()
     EndIf
@@ -225,6 +297,16 @@ Event OnUpdate()
     EndIf
     If CanShow()
         Bool graphDrawn = owner.GetAnimationVariableBool("bBowDrawn")
+        Bool sample = IsAries()
+        If sample && flashUntil > 0.0
+            RefreshAries()
+            If Utility.GetCurrentRealTime() >= flashUntil
+                flashUntil = 0.0
+                SetVisible(False)
+            EndIf
+            RegisterForSingleUpdate(0.06)
+            Return
+        EndIf
         If graphDrawn
             drawing = True
             sawDrawn = True
@@ -233,8 +315,17 @@ Event OnUpdate()
             drawing = False
             sawDrawn = False
         EndIf
-        SetVisible(drawing)
-        RegisterForSingleUpdate(0.25)
+        If sample && drawing
+            RefreshAries()
+            If !sawDrawn
+                RegisterForSingleUpdate(0.08)
+            Else
+                RegisterForSingleUpdate(0.25)
+            EndIf
+        Else
+            SetVisible(drawing)
+            RegisterForSingleUpdate(0.25)
+        EndIf
     Else
         ClearDraw()
         RegisterForSingleUpdate(1.0)

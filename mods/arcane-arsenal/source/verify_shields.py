@@ -9,6 +9,8 @@ from plugin_records import records,subrecords,edid
 from apply_approved_sword_materials import shapes,texture_paths
 from shield_records import CATALOG,CHEST_FORM,NEXT_FORM
 from release_assets import runtime_paths
+from build_prism_particles import TARGETS
+from build_aries_prism import BOWS, SCRIPT
 U32=lambda b:struct.unpack('<I',b)[0]
 items=list(records(ROOT/'data/ArcaneArsenal.esp'));byform={r['form']:r for r in items}
 master=Path('C:/Users/linos/Desktop/games/+skyrim/SkyrimSE/Data/Skyrim.esm')
@@ -84,7 +86,8 @@ for spec in CATALOG:
 baseline=ROOT/'build/before-0.53.0/data'
 for rel,digest in json.loads((baseline.parent/'manifest.json').read_text()).items():
     assert hashlib.sha256((baseline/rel).read_bytes()).hexdigest()==digest
-    if rel!='ArcaneArsenal.esp':assert (ROOT/'data'/rel).read_bytes()==(baseline/rel).read_bytes(),rel
+    if Path(rel) not in {*TARGETS, *BOWS, SCRIPT, Path('ArcaneArsenal.esp')}:
+        assert (ROOT/'data'/rel).read_bytes()==(baseline/rel).read_bytes(),rel
 old=list(records(baseline/'ArcaneArsenal.esp'))
 for r in old:
     if r['sig']==b'TES4':continue
@@ -95,10 +98,10 @@ for r in old:
     else:assert current==r,edid(r)
 assert set(byform)-{r['form'] for r in old}=={0x03000000|f for f in range(0xBA0,0xBAD)}
 assert not any(0xB00<=(r['form']&0xffffff)<=0xB7F for r in items)
-assert len(runtime_paths())==246
+assert len(runtime_paths())==249
 for name in ('metal','grip'):
     raw=(ROOT/'data/textures/armor/arcanearsenal'/('shield_'+name+'_d.dds')).read_bytes()
     assert raw[:4]==b'DDS ' and struct.unpack_from('<I',raw,28)[0]==10
-report=dict(version='0.53.0',passed=True,shields=reports,previous_runtime_assets_unchanged=True,existing_plugin_records_preserved=True,runtime_files=246,gameplay_tested=False)
+report=dict(version='0.55.0',passed=True,shields=reports,non_sample_assets_unchanged=True,existing_plugin_records_preserved=True,runtime_files=249,gameplay_tested=False)
 (ROOT/'build/shields-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(report,ensure_ascii=True))
