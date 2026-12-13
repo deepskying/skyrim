@@ -19,6 +19,17 @@ struct Status {
     bool recoveryBonus = false;
 };
 
+enum class SleepBarrier { none, hunger, thirst, both };
+
+inline SleepBarrier CheckSleep(const std::array<Status, meterCount>& meters)
+{
+    const bool hungry = meters[food].current <= 0.0F;
+    const bool thirsty = meters[water].current <= 0.0F;
+    if (hungry && thirsty) return SleepBarrier::both;
+    if (hungry) return SleepBarrier::hunger;
+    return thirsty ? SleepBarrier::thirst : SleepBarrier::none;
+}
+
 inline bool RecoveryBonusActive(const Status& meter)
 {
     if (meter.capacity <= 0 || !std::isfinite(meter.current)) return false;

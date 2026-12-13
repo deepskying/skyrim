@@ -101,6 +101,28 @@ int main()
     Restore(meters[water], 30.0F);
     assert(meters[water].current == 30.0F);
 
+    for (auto reason : {SleepBarrier::hunger, SleepBarrier::thirst, SleepBarrier::both}) {
+        std::array<Status, meterCount> needs{};
+        needs[food].current = reason == SleepBarrier::thirst ? 60.0F : 36.0F;
+        needs[water].current = reason == SleepBarrier::hunger ? 60.0F : 36.0F;
+        needs[rest].current = 0.0F;
+        Clock night;
+        night.Sleep(needs, 22.0F, true);
+        for (int step = 1; step <= 12; ++step) {
+            assert(CheckSleep(needs) == SleepBarrier::none);
+            night.Sample(needs, 22.0F + step * 0.25F);
+        }
+        assert(CheckSleep(needs) == reason);
+        night.Sleep(needs, 25.0F, false);
+        assert(needs[rest].current == 36.0F && CheckSleep(needs) == reason);
+        night.Sample(needs, 26.0F);
+        assert(needs[rest].current == 30.0F);
+        Restore(needs[food], 1.0F);
+        if (reason == SleepBarrier::both) assert(CheckSleep(needs) == SleepBarrier::thirst);
+        Restore(needs[water], 1.0F);
+        assert(CheckSleep(needs) == SleepBarrier::none);
+    }
+
     std::array<Status, meterCount> overnight{};
     overnight[rest].current = 0.0F;
     Advance(overnight, 8.0F, true);

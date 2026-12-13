@@ -199,8 +199,59 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
     }
 };
 
+namespace sleep_menu {
+using Message = RE::UI_MESSAGE_TYPE;
+using Result = RE::UI_MESSAGE_RESULTS;
+inline REL::Relocation<Result (*)(RE::SleepWaitMenu*, RE::UIMessage&)> original;
+inline bool closing = false;
+
+inline void CheckNeeds(bool asleep)
+{
+    using survival_rules::SleepBarrier;
+    const char* notice = nullptr;
+    switch (survival_rules::CheckSleep(meters)) {
+    case SleepBarrier::hunger: notice = asleep ? "你被饥饿感唤醒了。" : "你太饿了，无法入睡。"; break;
+    case SleepBarrier::thirst: notice = asleep ? "你被口渴感唤醒了。" : "你太渴了，无法入睡。"; break;
+    case SleepBarrier::both: notice = asleep ? "你又饿又渴，醒了过来。" : "你又饿又渴，无法入睡。"; break;
+    default: return;
+    }
+    if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+        // The same hide message as Cancel lets the game interrupt sleep and emit SleepStop.
+        closing = true;
+        queue->AddMessage(RE::SleepWaitMenu::MENU_NAME, Message::kHide, nullptr);
+        RE::DebugNotification(notice);
+    }
+}
+
+inline Result Process(RE::SleepWaitMenu* menu, RE::UIMessage& message)
+{
+    const auto type = message.type.get();
+    if (type == Message::kShow) closing = false;
+    if (closing && type == Message::kUpdate) return Result::kHandled;
+    const auto result = original(menu, message);
+    // Native Show sets unk50 for beds. OK sets unk51 until the last time step.
+    const auto& data = menu->GetRuntimeData();
+    if (!data.unk50 || closing || !ready) return result;
+    if (type == Message::kShow) {
+        Tick();
+        if (Enabled()) CheckNeeds(false);
+    } else if (type == Message::kUpdate && data.unk51 && Enabled() && clock.sleeping) {
+        clock.Sample(meters, Hour());
+        CheckNeeds(true);
+    }
+    return result;
+}
+
+inline void Install()
+{
+    REL::Relocation<std::uintptr_t> table{RE::VTABLE_SleepWaitMenu[0]};
+    original = table.write_vfunc(0x04, Process);
+}
+}
+
 inline void Init()
 {
+    sleep_menu::Install();
     static Events events;
     if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) {
         source->AddEventSink<RE::TESEquipEvent>(&events);
