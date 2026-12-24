@@ -13,17 +13,17 @@ export type SurvivalMeter = {
   id: number; current: number; maximum: number; tier: number;
   penaltyPercent?: number; recoveryBonusPercent?: number;
 };
-export type SurvivalHudSnapshot = { meters: SurvivalMeter[]; speedModifierPercent?: number };
+type Modifiers = { speedModifierPercent?: number; carryWeightModifier?: number };
+export type SurvivalHudSnapshot = Modifiers & { meters: SurvivalMeter[] };
 type Material = { id: number; name: string; count: number; owned: number };
 type Offer = { revision: number; gain: number; cost: number; refresh: number; plans: Material[][] };
-export type SurvivalState = {
+export type SurvivalState = Modifiers & {
   enabled: boolean; legacy: boolean; gold: number;
   meters: (SurvivalMeter & { offer?: Offer })[];
-  speedModifierPercent?: number;
 };
 
 export const survivalPreview: SurvivalState = {
-  enabled: true, legacy: false, gold: 830, speedModifierPercent: -1,
+  enabled: true, legacy: false, gold: 830, speedModifierPercent: -2, carryWeightModifier: -20,
   meters: [72, 41, 86].map((current, id) => ({
     id, current, maximum: 100, tier: 0, recoveryBonusPercent: current >= 70 ? 15 : 0,
     offer: { revision: id + 1, gain: 28, cost: 500, refresh: 100,
@@ -42,7 +42,9 @@ export function normalizeSurvivalHud(value: unknown): SurvivalHudSnapshot | unde
     row.id >= 0 && row.id < meters.length && Number.isFinite(row.current) &&
     Number.isFinite(row.maximum) && row.maximum > 0 && row.current >= 0 && row.current <= row.maximum);
   const speed = 'speedModifierPercent' in snapshot ? snapshot.speedModifierPercent : undefined;
-  return { meters: readings, speedModifierPercent: typeof speed === 'number' ? speed : undefined };
+  const carry = 'carryWeightModifier' in snapshot ? snapshot.carryWeightModifier : undefined;
+  return { meters: readings, speedModifierPercent: typeof speed === 'number' ? speed : undefined,
+    carryWeightModifier: typeof carry === 'number' ? carry : undefined };
 }
 
 function Meter({ meter, showInactive = false }: { meter: SurvivalMeter; showInactive?: boolean }) {
@@ -62,17 +64,24 @@ function Meter({ meter, showInactive = false }: { meter: SurvivalMeter; showInac
   </div>;
 }
 
-function SpeedModifier({ percent = 0 }: { percent?: number }) {
-  if (!Number.isInteger(percent) || percent === 0 || Math.abs(percent) > 5) return null;
-  return <div className={`needs-speed ${percent > 0 ? 'needs-bonus' : 'needs-penalty'}`}>
-    移动速度 {percent > 0 ? '+' : '−'}{Math.abs(percent)}%
-  </div>;
+function ModifierBadges({ values, hud = false }: { values: Modifiers; hud?: boolean }) {
+  const { speedModifierPercent: speed = 0, carryWeightModifier: carry = 0 } = values;
+  function badge(label: string, value: number, limit: number, unit = '') {
+    if (!Number.isInteger(value) || !value || Math.abs(value) > limit) return null;
+    return <div className={value > 0 ? 'needs-bonus' : 'needs-penalty'}>
+      {label} {value > 0 ? '+' : '−'}{Math.abs(value)}{unit}
+    </div>;
+  }
+  const movement = badge('移动速度', speed, 10, '%');
+  const weight = badge('负重', carry, 100);
+  if (!movement && !weight) return null;
+  return hud ? <div className="needs-modifiers">{movement}{weight}</div> : <>{movement}{weight}</>;
 }
 
 export function SurvivalHud({ snapshot }: { snapshot?: SurvivalHudSnapshot }) {
   return !!snapshot?.meters.length && <section className="needs-hud" aria-label="生存状态">
     {snapshot.meters.map(meter => <Meter key={meter.id} meter={meter} />)}
-    <SpeedModifier percent={snapshot.speedModifierPercent} />
+    <ModifierBadges values={snapshot} hud />
   </section>;
 }
 
@@ -96,7 +105,7 @@ export function SurvivalPage({ state, action, alchemy, message, active }: {
       </button>)}
     </div>
     <div className="needs-summary">
-      <SpeedModifier percent={state.speedModifierPercent} />
+      <ModifierBadges values={state} />
       <span className="upgrade-wallet">持有 <b>{state.gold}</b> 金币</span>
       {reading && <span>已强化 {reading.tier} 次</span>}
     </div>

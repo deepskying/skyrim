@@ -11,6 +11,7 @@ inline std::mutex lock;
 inline std::array<float, survival_rules::meterCount> applied{};
 inline std::array<float, survival_rules::meterCount> appliedRecovery{};
 inline float appliedSpeed = 0.0F;
+inline float appliedCarryWeight = 0.0F;
 inline ULONGLONG suppressUntil = 0;
 
 inline void Update(RE::PlayerCharacter& player, std::size_t index, int percent)
@@ -63,6 +64,12 @@ inline void UpdateTemporaryBonus(RE::PlayerCharacter& player, RE::ActorValue sta
     appliedBonus += after - before;
 }
 
+inline void ApplyModifiers(RE::PlayerCharacter& player, survival_rules::SurvivalModifiers modifiers)
+{
+    UpdateTemporaryBonus(player, RE::ActorValue::kSpeedMult, appliedSpeed, static_cast<float>(modifiers.speedPercent));
+    UpdateTemporaryBonus(player, RE::ActorValue::kCarryWeight, appliedCarryWeight, static_cast<float>(modifiers.carryWeight));
+}
+
 inline void Clear()
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
@@ -71,7 +78,7 @@ inline void Clear()
         if (applied[i] > 0.0F) Update(*player, i, 0);
         UpdateTemporaryBonus(*player, recoveryValues[i], appliedRecovery[i], 0.0F);
     }
-    UpdateTemporaryBonus(*player, RE::ActorValue::kSpeedMult, appliedSpeed, 0.0F);
+    ApplyModifiers(*player, {});
 }
 
 inline void BeforeSave()
@@ -95,6 +102,7 @@ inline void Forget()
     applied = {};
     appliedRecovery = {};
     appliedSpeed = 0.0F;
+    appliedCarryWeight = 0.0F;
     suppressUntil = 0;
 }
 
@@ -115,7 +123,6 @@ inline void Sync(const std::array<survival_rules::Status, survival_rules::meterC
         const float bonus = enabled && meters[i].recoveryBonus ? survival_rules::recoveryBonusPercent : 0.0F;
         UpdateTemporaryBonus(*player, recoveryValues[i], appliedRecovery[i], bonus);
     }
-    const int speed = enabled ? survival_rules::SpeedModifierPercent(meters) : 0;
-    UpdateTemporaryBonus(*player, RE::ActorValue::kSpeedMult, appliedSpeed, static_cast<float>(speed));
+    ApplyModifiers(*player, enabled ? survival_rules::Modifiers(meters) : survival_rules::SurvivalModifiers{});
 }
 }

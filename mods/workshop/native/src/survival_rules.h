@@ -37,15 +37,21 @@ inline bool RecoveryBonusActive(const Status& meter)
     return static_cast<double>(meter.current) * 100 >= static_cast<double>(meter.capacity) * threshold;
 }
 
-inline int SpeedModifierPercent(const std::array<Status, meterCount>& meters)
+struct SurvivalModifiers {
+    int speedPercent = 0;
+    int carryWeight = 0;
+};
+
+inline SurvivalModifiers Modifiers(const std::array<Status, meterCount>& meters)
 {
     double lowest = 100.0;
     for (const auto& meter : meters) {
-        if (meter.capacity <= 0 || !std::isfinite(meter.current)) return 0;
+        if (meter.capacity <= 0 || !std::isfinite(meter.current)) return {};
         const double percent = std::max(0.0, static_cast<double>(meter.current)) * 100 / meter.capacity;
         lowest = std::min(lowest, percent);
     }
-    return static_cast<int>(std::floor((lowest - 50.0) / 10.0));
+    const auto steps = static_cast<int>(std::floor((lowest - 50.0) / 5.0));
+    return {steps, steps * 10};
 }
 
 inline int PenaltyPercent(const Status& meter)

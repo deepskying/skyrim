@@ -304,11 +304,21 @@ inline json Readouts()
     return snapshots;
 }
 
+inline void AddReadouts(json& status)
+{
+    const auto modifiers = survival_rules::Modifiers(meters);
+    status["meters"] = Readouts();
+    status["speedModifierPercent"] = modifiers.speedPercent;
+    status["carryWeightModifier"] = modifiers.carryWeight;
+}
+
 inline json Hud()
 {
     Tick();
     if (!Enabled()) return nullptr;
-    return {{"meters", Readouts()}, {"speedModifierPercent", survival_rules::SpeedModifierPercent(meters)}};
+    json status;
+    AddReadouts(status);
+    return status;
 }
 
 inline int Owned(const RE::TESObjectREFR::InventoryItemMap& inventory, RE::TESBoundObject* item)
@@ -324,8 +334,7 @@ inline json State(RE::PlayerCharacter* player)
     json status{{"enabled", Enabled()}, {"legacy", legacyNeeds},
         {"meters", json::array()}, {"gold", 0}};
     if (!Enabled() || !player) return status;
-    status["meters"] = Readouts();
-    status["speedModifierPercent"] = survival_rules::SpeedModifierPercent(meters);
+    AddReadouts(status);
     const auto inventory = player->GetInventory();
     status["gold"] = Owned(inventory, RE::TESForm::LookupByID<RE::TESBoundObject>(0xF));
     for (std::size_t i = 0; i < meters.size(); ++i) {

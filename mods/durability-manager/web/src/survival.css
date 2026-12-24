@@ -29,7 +29,11 @@
 .needs-penalty, .needs-bonus { display: block; margin-top: 4px; font-size: .92em; }
 .needs-penalty { color: #ffb3a6; }
 .needs-bonus { color: #a2e3bf; }
-.needs-speed { grid-column: 1 / -1; margin-top: 0; }
+.needs-modifiers { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.needs-modifiers > div, .needs-summary > div { margin-top: 0; }
+.needs-modifiers > div { border: 1px solid; border-radius: 4px; padding: 2px 6px; font-size: 1em; }
+.needs-modifiers .needs-bonus { background: #7adbad16; border-color: #78deb239; }
+.needs-modifiers .needs-penalty { background: #ff907516; border-color: #ff907539; }
 @media (max-width: 520px) {
   .needs-hud { grid-template-columns: 1fr; gap: 6px; }
   .needs-choices { grid-template-columns: 1fr; gap: 6px; }

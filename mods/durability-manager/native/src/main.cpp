@@ -224,7 +224,7 @@ namespace
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.15.0";
+    constexpr std::string_view kPluginVersion = "2.15.1";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
