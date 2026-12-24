@@ -1,3 +1,5 @@
+import { ExchangePreview } from './ExchangePreview';
+import { ExchangeHud, exchangePreview, type ExchangeData } from './Exchange';
 import { MagicBottlesPage } from './arrows/MagicBottles';
 import { BottleCollectionSettings } from './arrows/BottleCollectionSettings';
 import { createRecyclingCapture, recyclingKeyLabel } from './recycling-hotkey';
@@ -48,6 +50,7 @@ declare global {
       updateCraftOrders: (orders: unknown) => void;
       updateSoulPool: (pool: unknown) => void;
       updateSurvival: (readings: unknown) => void;
+      exchange: (data: ExchangeData | null) => void;
       clearHud: () => void;
       updateHudPosition: (position: unknown) => void;
       reportReady: () => void;
@@ -173,6 +176,7 @@ function normalizeState(value: unknown): PanelState {
       cards: normalizeCards(rawForge.cards),
     },
     settings: {
+      exchange: isRecord(rawSettings.exchange) ? { ...exchangePreview.settings, ...rawSettings.exchange } : undefined,
       recyclingHotkey: isRecord(rawSettings.recyclingHotkey) ? {
         enabled: flag(rawSettings.recyclingHotkey.enabled, true), holdToRecycleStack: flag(rawSettings.recyclingHotkey.holdToRecycleStack, true), legacyDetected: flag(rawSettings.recyclingHotkey.legacyDetected),
         available: flag(rawSettings.recyclingHotkey.available), label: text(rawSettings.recyclingHotkey.label),
@@ -239,7 +243,9 @@ export function App() {
   const cancelReview = useRef<HTMLButtonElement>(null);
   const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState<Settings>(state.settings);
-  const [panelVisible, setPanelVisible] = useState(import.meta.env.DEV);
+  const previewExchange = import.meta.env.DEV && new URLSearchParams(location.search).has('exchange-preview');
+  const [exchange,setExchange] = useState<ExchangeData|null>(previewExchange ? exchangePreview : null);
+  const [panelVisible, setPanelVisible] = useState(import.meta.env.DEV && !previewExchange);
   const [hud, setHud] = useState<HudMessage>();
   const [hudPosition, setHudPosition] = useState(() => normalizeHudPosition({}));
   const [equippedHud, setEquippedHud] = useState<EquippedHudItem[]>([]);
@@ -295,6 +301,7 @@ export function App() {
       clear: (id) => window.clearTimeout(id),
     });
     window.DurabilityManager = {
+      exchange: setExchange,
       receiveState: (next) => {
         const normalized = normalizeState(next);
         setState((previous) => ({ ...normalized, refreshResult: normalized.refreshResult ?? previous.refreshResult }));
@@ -346,6 +353,7 @@ export function App() {
         if (q.type === 'beginHotkeyCapture') return { ...prev, capturingHotkey: true, capturingRecyclingHotkey: false };
         if (q.type === 'beginRecyclingHotkeyCapture') return { ...prev, capturingHotkey: false, capturingRecyclingHotkey: true };
         if (q.type === 'setRecyclingEnabled' || q.type === 'setRecyclingStackEnabled') return { ...prev, settings: { ...prev.settings, recyclingHotkey: { ...prev.settings.recyclingHotkey, available: true, [q.type === 'setRecyclingEnabled' ? 'enabled' : 'holdToRecycleStack']: q.enabled } } };
+        if (q.type === 'saveExchange') return {...prev,settings:{...prev.settings,exchange:q.settings},message:'预览：换购设置已保存。'};
         if (q.type === 'saveRecyclingHotkey') return { ...prev, capturingRecyclingHotkey: false, settings: { ...prev.settings, recyclingHotkey: { ...prev.settings.recyclingHotkey, available: true, keyCode: q.keyCode, safetyCode: q.safetyCode, label: q.keyCode === q.safetyCode ? recyclingKeyLabel(q.keyCode) : `${recyclingKeyLabel(q.safetyCode)} + ${recyclingKeyLabel(q.keyCode)}` } }, message: '预览：回收快捷键已更新。' };
         if (q.type === 'cancelHotkeyCapture') return { ...prev, capturingHotkey: false, capturingRecyclingHotkey: false };
         if (q.type === 'previewCapturePanel') return { ...prev, capturingHotkey: false, settings: { ...prev.settings, hotkey: { ...prev.settings.hotkey, ...q } } };
@@ -440,7 +448,7 @@ export function App() {
 
   const hudPercentage = hud?.maximum && hud.current !== undefined ? Math.max(0, Math.min(100, hud.current / hud.maximum * 100)) : undefined;
 
-  return <>{!panelVisible && <HudFrame position={hudPosition}>{hud && <aside className={`durability-hud ${hud.kind}`} aria-live="polite">
+  return <>{previewExchange && <ExchangePreview show={setExchange}/>}{!panelVisible && exchange && <ExchangeHud data={exchange}/>}{!panelVisible && <HudFrame position={hudPosition}>{hud && <aside className={`durability-hud ${hud.kind}`} aria-live="polite">
     <svg className="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {hud.kind === 'warning'
         ? <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3v.1" /></>

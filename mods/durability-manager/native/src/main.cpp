@@ -1,6 +1,7 @@
 #include "../../../../shared/companion-equipment.h"
 #include "equipment_identity.h"
 #include "recycling_keys.h"
+#include "exchange_rules.h"
 #include "recycling_rules.h"
 #include "../../../../shared/panel-power/panel_power.h"
 #include "PrismaUI_API.h"
@@ -223,7 +224,7 @@ namespace
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.14.1";
+    constexpr std::string_view kPluginVersion = "2.15.0";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
@@ -774,9 +775,10 @@ namespace
         return stations.magic || stations.normal;
     }
 
+    bool exchangeVisible=false;
     void UpdateViewVisibility()
     {
-        if (g_prisma && g_view && !g_panelVisible && (!g_gameHudAllowed || (!g_hudVisible && !g_equippedHudVisible))) g_prisma->Hide(g_view);
+        if (g_prisma && g_view && !g_panelVisible && !exchangeVisible && (!g_gameHudAllowed || (!g_hudVisible && !g_equippedHudVisible))) g_prisma->Hide(g_view);
     }
 
     void ShowHUD(
@@ -3017,6 +3019,7 @@ namespace
     bool g_nativeDamageWear = false;
     bool g_environmentWearReady = false;
 
+    namespace barter { void Tick(); }
     // Snapshot on the game thread: never retain engine inventory pointers between ticks.
     void RefreshEquippedHUD()
     {
@@ -3055,6 +3058,7 @@ namespace
                 allowed, g_environmentWearReady, player && player->Is3DLoaded(), ui && ui->GameIsPaused(), g_panelVisible);
         }
         g_gameHudAllowed = allowed;
+        barter::Tick();
         if (!allowed) { UpdateViewVisibility(); return; }
 
         json items = json::array();
@@ -3885,6 +3889,7 @@ namespace
             } },
             { "settings", {
                 { "recyclingHotkey", RecyclingHotkeyState() },
+                { "exchange", barter::settings },
                 { "hotkey", { { "key", KeyName(g_settings.hotkey.keyCode) }, { "keyCode", g_settings.hotkey.keyCode }, { "shift", g_settings.hotkey.requireShift }, { "ctrl", g_settings.hotkey.requireCtrl }, { "alt", g_settings.hotkey.requireAlt } } },
                 { "lowDurabilityThreshold", g_settings.lowDurabilityThreshold },
                 { "uiFontScale", g_settings.uiFontScale },
@@ -4043,7 +4048,10 @@ namespace
                 return;
             }
 #endif
-            if (type == "beginRecyclingHotkeyCapture" && g_panelVisible) {
+            if (type=="saveExchange" && g_panelVisible) {
+                SendState(barter::SaveConfig(request.at("settings")) ? "换购设置已保存。" : "保存失败，请检查按键冲突或参数范围。");
+            }
+            else if (type == "beginRecyclingHotkeyCapture" && g_panelVisible) {
                 g_capturingHotkey = false; g_capturingRecyclingHotkey = true; g_recyclingCapture.Reset();
                 SendState("请按下回收按键；单独使用 Alt / Ctrl / Shift 时松开即录入，Esc 取消。");
             }
@@ -4186,6 +4194,7 @@ namespace
     void SaveState(SKSE::SerializationInterface* a_serialization)
     {
         if (!a_serialization) return;
+        barter::Save(a_serialization);
 #ifdef UNIFIED_WORKSHOP
         unified_workshop::SaveArrows(a_serialization);
 #endif
@@ -4231,6 +4240,7 @@ namespace
     void LoadState(SKSE::SerializationInterface* a_serialization)
     {
         if (!a_serialization) return;
+        barter::ResetSave();
 #ifdef UNIFIED_WORKSHOP
         unified_workshop::BeginLoadArrows(a_serialization);
 #endif
@@ -4239,6 +4249,7 @@ namespace
         std::uint32_t version = 0;
         std::uint32_t length = 0;
         while (a_serialization->GetNextRecordInfo(type, version, length)) {
+            if (type==barter::record) { barter::Read(a_serialization,version,length); continue; }
 #ifdef UNIFIED_WORKSHOP
             if (unified_workshop::LoadArrowRecord(a_serialization, type, version, length)) continue;
 #endif
@@ -4351,6 +4362,7 @@ namespace
 
     void RevertState(SKSE::SerializationInterface*)
     {
+        barter::ResetSave();
         g_environmentWearReady = false;
         g_clearHudPending = true;
 #ifdef UNIFIED_WORKSHOP
@@ -4450,6 +4462,7 @@ namespace
         g_prisma->Hide(g_view);
         LoadConfig();
         LoadRecyclingSettings();
+        barter::LoadConfig();
         if (auto* ui = RE::UI::GetSingleton()) {
             ui->AddEventSink(&g_recyclingMenuSink);
             ui->AddEventSink(&g_equippedHUDMenuSink);

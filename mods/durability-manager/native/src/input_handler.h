@@ -47,9 +47,9 @@ public:
     RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
     {
         if (pageInput_ && pageInput_()) return RE::BSEventNotifyControl::kContinue;
+        if (inventoryRecycling_) inventoryRecycling_(0, false);
         if (!a_events) return RE::BSEventNotifyControl::kContinue;
         for (auto* event = *a_events; event; event = event->next) {
-            if (inventoryRecycling_) inventoryRecycling_(0, false);
             if (event->GetEventType() != RE::INPUT_EVENT_TYPE::kButton) continue;
             const auto* button = event->AsButtonEvent();
             if (!button || (!button->IsDown() && !button->IsUp())) continue;

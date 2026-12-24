@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ROOT.parent
-VERSION = '2.14.1'
+VERSION = '2.15.0'
 RELEASE = f'AdventureWorkshop-{VERSION}'
 OUT = ROOT / 'packaging/release' / RELEASE
 PANEL_POWER = 'AdventureWorkshop.esp'
@@ -41,7 +41,7 @@ def package():
         if source.exists(): shutil.copytree(source, OUT / name)
     shutil.copytree(blood / 'data', OUT, dirs_exist_ok=True)
     shutil.copy2(blood / 'README.md', OUT / 'DivineBlood-README.md')
-    for name in ('EquipmentWorkshop.recycling.json', 'EquipmentWorkshop.recycling.rules.json', 'AdventureWorkshop.nutrition.json'):
+    for name in ('EquipmentWorkshop.exchange.json', 'EquipmentWorkshop.exchange.rules.json', 'EquipmentWorkshop.recycling.json', 'EquipmentWorkshop.recycling.rules.json', 'AdventureWorkshop.nutrition.json'):
         shutil.copy2(ROOT / 'data/SKSE/Plugins' / name, plugins / name)
     assert not (OUT / 'SimpleRecycling.esp').exists()
     assert not list(OUT.rglob('zsr*'))

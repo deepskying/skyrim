@@ -62,12 +62,15 @@ json RecyclingHotkeyState() {
         {"label", settings.key == settings.safety ? KeyName(settings.key) : KeyName(settings.safety) + " + " + KeyName(settings.key)}};
 }
 
+#include "exchange_pool.inl"
+
 struct RecyclingSelection {
     RE::FormID form = 0;
     std::uintptr_t view = 0;
     std::vector<recycling::StackPart> parts;
     std::int32_t count = 0;
     std::string name;
+    exchange_rules::Protection protection;
     bool operator==(const RecyclingSelection&) const = default;
 };
 struct RecyclingPress { RecyclingSelection selection; std::chrono::steady_clock::time_point started; };
@@ -110,23 +113,22 @@ bool RecyclingMenuReady() {
     return true;
 }
 
-std::optional<RecyclingSelection> ReadRecyclingSelection(std::string& reason) {
+std::optional<RecyclingSelection> ReadRecyclingSelection(std::string& reason, bool exchange = false) {
     if (!RecyclingMenuReady()) return std::nullopt;
     auto menu = RE::UI::GetSingleton()->GetMenu<RE::InventoryMenu>();
     auto* entry = SelectedRecyclingEntry(menu.get());
     if (!entry || entry->countDelta <= 0) { reason = "请选择背包中的物品。"; return std::nullopt; }
     auto* item = entry->object;
-    if (entry->IsQuestObject() || item->HasKeywordByEditorID("DaedricArtifact") || item->HasKeywordByEditorID("VendorItemDaedricArtifact")) { reason = "任务或唯一物品不可回收。"; return std::nullopt; }
-    if (entry->IsWorn() || entry->IsFavorited()) { reason = "请先卸下物品并取消收藏，再进行回收。"; return std::nullopt; }
-    if (const auto* weapon = item->As<RE::TESObjectWEAP>(); weapon && weapon->IsBound()) { reason = "召唤武器不可回收。"; return std::nullopt; }
+    if (barter::Equipment(item) != exchange) return std::nullopt;
     auto* player = RE::PlayerCharacter::GetSingleton();
-    auto inventory = player->GetInventory();
+    auto inventory = player->GetInventory([item](auto& object){ return &object==item; });
     const auto found = inventory.find(item);
     if (found == inventory.end() || found->second.first <= 0 || !found->second.second) return std::nullopt;
     const auto describe = [](RE::ExtraDataList* extra) {
         const auto* unique = extra->GetByType<RE::ExtraUniqueID>();
         return recycling::StackPart{reinterpret_cast<std::uintptr_t>(extra), unique ? unique->uniqueID : std::uint16_t{0}, extra->GetCount()};
     };
+    exchange_rules::Protection protection;
     std::vector<recycling::StackPart> live, row;
     if (found->second.second->extraLists) for (auto* extra : *found->second.second->extraLists)
         if (extra) live.push_back(describe(extra));
@@ -135,10 +137,19 @@ std::optional<RecyclingSelection> ReadRecyclingSelection(std::string& reason) {
         // Resolve pointers before dereferencing menu data that may have become stale.
         const auto match = std::find_if(live.begin(), live.end(), [&](const auto& part) { return part.extra == reinterpret_cast<std::uintptr_t>(extra); });
         if (match == live.end()) { reason = "背包内容已变化，请重新选择物品。"; return std::nullopt; }
-        if (extra->GetWorn() || extra->HasType<RE::ExtraWornLeft>() || extra->HasQuestObjectAlias() || extra->HasType<RE::ExtraHotkey>()) {
-            reason = "已装备、收藏或任务物品不可回收。"; return std::nullopt;
-        }
+        protection.worn |= extra->GetWorn() || extra->HasType<RE::ExtraWornLeft>();
+        protection.quest |= extra->HasQuestObjectAlias();
+        protection.favorite |= extra->HasType<RE::ExtraHotkey>();
         row.push_back(*match);
+    }
+    // Protected rows still have valid instance data for the read-only exchange preview.
+    protection.quest |= entry->IsQuestObject();
+    protection.worn |= entry->IsWorn();
+    protection.favorite |= entry->IsFavorited();
+    if (auto* weapon = item->As<RE::TESObjectWEAP>()) protection.bound = weapon->IsBound();
+    if (!exchange && (protection.Blocked() || barter::Artifact(item))) {
+        reason = "已装备、收藏、任务或唯一物品不可回收。";
+        return std::nullopt;
     }
     auto parts = recycling::ResolveStack(entry->countDelta, found->second.first, std::move(row), live);
     if (!parts) {
@@ -148,11 +159,11 @@ std::optional<RecyclingSelection> ReadRecyclingSelection(std::string& reason) {
     }
     const bool plainRemainder = std::any_of(parts->begin(), parts->end(), [](const auto& part) { return !part.extra; });
     if (plainRemainder && parts->size() != live.size() + 1) {
-        reason = "同名装备另有独立附魔或强化实例，请先把这些实例存入容器，再回收普通堆叠。";
+        reason = "同名装备另有独立附魔或强化实例，请先把这些实例存入容器，再处理普通堆叠。";
         return std::nullopt;
     }
     return RecyclingSelection{item->GetFormID(), reinterpret_cast<std::uintptr_t>(menu->uiMovie.get()),
-        std::move(*parts), entry->countDelta, entry->GetDisplayName() ? entry->GetDisplayName() : DisplayName(item)};
+        std::move(*parts), entry->countDelta, entry->GetDisplayName() ? entry->GetDisplayName() : DisplayName(item), protection};
 }
 
 RE::TESBoundObject* RecyclingForm(const json& record) {
@@ -167,7 +178,7 @@ RE::TESBoundObject* RecyclingForm(const json& record) {
 
 std::map<RE::TESBoundObject*, std::int32_t> RecyclingMaterials(RE::TESBoundObject* item, std::int32_t consumed, float weight, std::int32_t value) {
     std::map<RE::TESBoundObject*, std::int32_t> result;
-    if (!item || consumed <= 0) return result;
+    if (!item || barter::Equipment(item) || consumed <= 0) return result;
     const bool ammo = item->Is(RE::FormType::Ammo);
     // Explicit native-game clutter groups. Runtime data contains only base-game/DLC references.
     for (const auto& group : g_recyclingRules.value("groups", json::array())) {
@@ -178,8 +189,7 @@ std::map<RE::TESBoundObject*, std::int32_t> RecyclingMaterials(RE::TESBoundObjec
         if (output && output != item) result[output] = recycling::WeightedYield(weight, group.value("weightRatio", 0.2), consumed);
         return result;
     }
-    // Equipment crafting recipes support mod-added gear without referencing a recycling ESP.
-    if (item->Is(RE::FormType::Weapon) || item->Is(RE::FormType::Armor) || ammo) {
+    if (ammo) {
         auto* data = RE::TESDataHandler::GetSingleton();
         const RE::BGSConstructibleObject* best = nullptr;
         for (const auto* recipe : data->GetFormArray<RE::BGSConstructibleObject>()) {
@@ -224,6 +234,74 @@ std::map<RE::TESBoundObject*, std::int32_t> RecyclingMaterials(RE::TESBoundObjec
     return result;
 }
 
+void DeliverInventoryRewards(const RecyclingSelection* selected, RE::TESBoundObject* item, int consumed, barter::Rewards materials) {
+    auto* player=RE::PlayerCharacter::GetSingleton();
+    auto menu=RE::UI::GetSingleton()->GetMenu<RE::InventoryMenu>();
+    if (!selected || selected->protection.Blocked() || !player || !menu || materials.empty() || consumed<=0 || consumed>selected->count) return;
+    for (const auto& [material, count] : materials) {
+        if (!material || material == item || count <= 0 || player->GetItemCount(material) > INT32_MAX - count) {
+            RE::DebugNotification("回收数量无效，已保留物品。"); return;
+        }
+    }
+    std::int32_t removed = 0;
+    bool interrupted = false;
+    for (const auto& part : selected->parts) {
+        const auto amount = (std::min)(part.count, consumed - removed);
+        if (amount <= 0) break;
+        auto* extra = reinterpret_cast<RE::ExtraDataList*>(part.extra);
+        if (!extra) {
+            // With all selected extra lists consumed first, a plain-only remainder
+            // has no competing instances for the engine to choose from.
+            const auto inventory = player->GetInventory([item](auto& object){ return &object==item; });
+            const auto found = inventory.find(item);
+            if (found == inventory.end() || found->second.first < amount) { interrupted = true; break; }
+            bool tagged = false;
+            if (found->second.second && found->second.second->extraLists)
+                for (auto* candidate : *found->second.second->extraLists) if (candidate) tagged = true;
+            if (tagged) { interrupted = true; break; }
+        } else {
+            // Earlier removals may rebuild lists; resolve each remaining part afresh.
+            const auto inventory = player->GetInventory([item](auto& object){ return &object==item; });
+            const auto found = inventory.find(item);
+            bool present = false;
+            if (found != inventory.end() && found->second.second && found->second.second->extraLists)
+                for (auto* candidate : *found->second.second->extraLists)
+                    if (candidate == extra && candidate->GetCount() == part.count && !candidate->GetWorn() &&
+                        !candidate->HasType<RE::ExtraWornLeft>() && !candidate->HasQuestObjectAlias() && !candidate->HasType<RE::ExtraHotkey>()) {
+                        const auto* id=candidate->GetByType<RE::ExtraUniqueID>();
+                        present=(id ? id->uniqueID : 0)==part.unique;
+                    }
+            if (!present) { interrupted = true; break; }
+        }
+        const auto* uid=extra ? extra->GetByType<RE::ExtraUniqueID>() : nullptr;
+        const auto origin=uid ? uid->baseID : 0U;
+        const auto before = player->GetItemCount(item);
+        if (before < amount) { interrupted = true; break; }
+        player->RemoveItem(item, amount, RE::ITEM_REMOVE_REASON::kRemove, extra, nullptr);
+        const auto after = player->GetItemCount(item);
+        if (before - after != amount || (part.unique && amount == part.count && IsUniqueIDInPlayerInventory(selected->form, part.unique))) {
+            logger::error("Recycling removal mismatch {:08X}: requested={} before={} after={}", selected->form, amount, before, after);
+            interrupted = true; break;
+        }
+        removed += amount;
+        if (part.unique && amount == part.count && !IsUniqueIDInPlayerInventory(selected->form, part.unique)) {
+            const ItemKey key{selected->form, part.unique, origin};
+            { std::scoped_lock lock(g_durabilityLock); g_durability.erase(key); g_lowDurabilityWarnings.erase(key); g_pendingBreaks.erase(key); }
+            ClearEnhancementDraft(key);
+        }
+    }
+    // If the inventory changed partway through, pay only for confirmed removals.
+    if (removed != consumed) for (auto& [material, count] : materials)
+        count = static_cast<std::int32_t>(static_cast<std::int64_t>(count) * removed / consumed);
+    for (const auto& [material, count] : materials) if (count > 0) player->AddObjectToContainer(material, nullptr, count, nullptr);
+    QueuePlayerRuntimeEffectsSync();
+    if (menu && menu->GetRuntimeData().itemList) menu->GetRuntimeData().itemList->Update(player);
+    if (removed) PlayWorkshopSound(g_settings.soundSalvage);
+    if (!removed) RE::DebugNotification("物品未能移除，回收已取消。");
+    if (interrupted && removed) logger::warn("Recycling ended early after {} item(s).", removed);
+    logger::info("Native SkyUI recycling: {:08X} parts={} count={} rewards={}", selected->form, selected->parts.size(), removed, materials.size());
+}
+
 void RecycleInventorySelection(const RecyclingSelection& expected, bool entireStack, std::uint64_t epoch) {
     if (epoch != g_recyclingEpoch || !g_recyclingSettings.enabled || g_recyclingRules.is_null() || LegacyRecyclingLoaded()) return;
     std::string reason;
@@ -245,62 +323,7 @@ void RecycleInventorySelection(const RecyclingSelection& expected, bool entireSt
         const auto message = "「" + selected->name + "」没有可用的回收规则，已保留。";
         RE::DebugNotification(message.c_str()); return;
     }
-    for (const auto& [material, count] : materials) {
-        if (!material || material == item || count <= 0 || player->GetItemCount(material) > INT32_MAX - count) {
-            RE::DebugNotification("回收数量无效，已保留物品。"); return;
-        }
-    }
-    std::int32_t removed = 0;
-    bool interrupted = false;
-    for (const auto& part : selected->parts) {
-        const auto amount = (std::min)(part.count, consumed - removed);
-        if (amount <= 0) break;
-        auto* extra = reinterpret_cast<RE::ExtraDataList*>(part.extra);
-        if (!extra) {
-            // With all selected extra lists consumed first, a plain-only remainder
-            // has no competing instances for the engine to choose from.
-            const auto inventory = player->GetInventory();
-            const auto found = inventory.find(item);
-            if (found == inventory.end() || found->second.first < amount) { interrupted = true; break; }
-            bool tagged = false;
-            if (found->second.second && found->second.second->extraLists)
-                for (auto* candidate : *found->second.second->extraLists) if (candidate) tagged = true;
-            if (tagged) { interrupted = true; break; }
-        } else {
-            // Earlier removals may rebuild lists; resolve each remaining part afresh.
-            const auto inventory = player->GetInventory();
-            const auto found = inventory.find(item);
-            bool present = false;
-            if (found != inventory.end() && found->second.second && found->second.second->extraLists)
-                for (auto* candidate : *found->second.second->extraLists)
-                    if (candidate == extra && candidate->GetCount() == part.count) present = true;
-            if (!present) { interrupted = true; break; }
-        }
-        const auto before = player->GetItemCount(item);
-        if (before < amount) { interrupted = true; break; }
-        player->RemoveItem(item, amount, RE::ITEM_REMOVE_REASON::kRemove, extra, nullptr);
-        const auto after = player->GetItemCount(item);
-        if (before - after != amount || (part.unique && amount == part.count && IsUniqueIDInPlayerInventory(selected->form, part.unique))) {
-            logger::error("Recycling removal mismatch {:08X}: requested={} before={} after={}", selected->form, amount, before, after);
-            interrupted = true; break;
-        }
-        removed += amount;
-        if (part.unique && amount == part.count && !IsUniqueIDInPlayerInventory(selected->form, part.unique)) {
-            const ItemKey key{selected->form, part.unique};
-            { std::scoped_lock lock(g_durabilityLock); g_durability.erase(key); g_lowDurabilityWarnings.erase(key); g_pendingBreaks.erase(key); }
-            ClearEnhancementDraft(key);
-        }
-    }
-    // If the inventory changed partway through, pay only for confirmed removals.
-    if (removed != consumed) for (auto& [material, count] : materials)
-        count = static_cast<std::int32_t>(static_cast<std::int64_t>(count) * removed / consumed);
-    for (const auto& [material, count] : materials) if (count > 0) player->AddObjectToContainer(material, nullptr, count, nullptr);
-    QueuePlayerRuntimeEffectsSync();
-    if (menu && menu->GetRuntimeData().itemList) menu->GetRuntimeData().itemList->Update(player);
-    if (removed) PlayWorkshopSound(g_settings.soundSalvage);
-    if (!removed) RE::DebugNotification("物品未能移除，回收已取消。");
-    if (interrupted && removed) logger::warn("Recycling ended early after {} item(s).", removed);
-    logger::info("Native SkyUI recycling: {:08X} parts={} count={} rewards={}", selected->form, selected->parts.size(), removed, materials.size());
+    DeliverInventoryRewards(&*selected,item,consumed,std::move(materials));
 }
 
 bool RecyclingSafetyDown() {
@@ -311,8 +334,12 @@ bool RecyclingSafetyDown() {
     return vk && (GetAsyncKeyState(vk) & 0x8000) != 0;
 }
 
+#include "inventory_exchange.inl"
+
 bool HandleInventoryRecyclingKey(std::uint32_t key, bool down) {
+    if (barter::Handle(key,down)) { g_recyclingPress.reset(); return true; }
     if (key == 0) {
+        barter::Tick();
         if (g_recyclingPress) {
             std::string reason;
             const auto current = ReadRecyclingSelection(reason);

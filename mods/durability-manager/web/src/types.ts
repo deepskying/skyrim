@@ -65,6 +65,7 @@ export type ForgeState = {
 };
 
 export type Settings = {
+  exchange?: import("./Exchange").ExchangeSettings;
   recyclingHotkey?: { available: boolean; enabled?: boolean; holdToRecycleStack?: boolean; legacyDetected?: boolean; label?: string; keyCode?: number; safetyCode?: number };
   uiFontScale?: number;
   uiTransparency?: number;

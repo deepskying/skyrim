@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "preview": true,
+  "confirmSpecial": true,
+  "repeat": true,
+  "wrap": true,
+  "radius": 500,
+  "submit": 184,
+  "bindingVersion": 2,
+  "left": 51,
+  "right": 52,
+  "position": "row",
+  "x": 16,
+  "y": 0,
+  "scale": 100,
+  "opacity": 90,
+  "motion": 80,
+  "avoid": true,
+  "scoreRate": 1,
+  "priceRate": 1
+}

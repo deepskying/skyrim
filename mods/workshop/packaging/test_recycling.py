@@ -3,20 +3,18 @@ import unittest
 from package import OUT, PANEL_POWER, ROOT
 
 class NativeRecyclingTests(unittest.TestCase):
-    def test_reported_mod_armor_reaches_resolvable_category_fallback(self):
-        rules = json.loads((ROOT / 'data/SKSE/Plugins/EquipmentWorkshop.recycling.rules.json').read_text())
-        # ARMO metadata read from Ninirim Collection and WoW Accessories ESPs.
-        # Neither item has a crafting recipe or a material keyword.
-        examples = [
-            ('a00ClothesLinkleCape', {'ArmorClothing', 'ClothingBody', 'VendorItemClothing'}),
-            ('Sho13b', {'ArmorLight'}),
-        ]
-        for editor_id, keywords in examples:
-            with self.subTest(editor_id=editor_id):
-                match = next(r for r in rules['rules'] if r.get('formType', 26) == 26
-                             and (not r.get('keyword') or r['keyword'] in keywords))
-                self.assertEqual(match['output'], {'plugin': 'Skyrim.esm', 'id': 0x800E4})
-                self.assertGreater(match['weightRatio'], 0)
+    def test_equipment_uses_only_exchange(self):
+        plugins = ROOT / 'data/SKSE/Plugins'
+        rules = json.loads((plugins / 'EquipmentWorkshop.recycling.rules.json').read_text())
+        self.assertFalse(any(r.get('formType') in (26, 41) for r in rules['rules']))
+        self.assertTrue(any(r.get('formType') == 42 for r in rules['rules']))
+        settings = json.loads((plugins / 'EquipmentWorkshop.exchange.json').read_text())
+        self.assertEqual([settings[k] for k in ('left','right','submit')], [51,52,184])
+        self.assertTrue(settings['confirmSpecial'])
+        self.assertEqual(settings['position'], 'row')
+        pool = json.loads((plugins / 'EquipmentWorkshop.exchange.rules.json').read_text())
+        self.assertEqual(pool['weights'], dict(alchemy=73, metal=15, gem=7, soul=2, filledSoul=3))
+        self.assertNotIn('include', pool)
 
     def test_rules_reference_only_native_masters(self):
         rules = json.loads((ROOT / 'data/SKSE/Plugins/EquipmentWorkshop.recycling.rules.json').read_text())
@@ -28,6 +26,8 @@ class NativeRecyclingTests(unittest.TestCase):
 
     def test_package_has_no_old_recycling_runtime(self):
         self.assertTrue((OUT / 'SKSE/Plugins/EquipmentWorkshop.dll').is_file())
+        for suffix in ('.json', '.rules.json'):
+            self.assertTrue((OUT / ('SKSE/Plugins/EquipmentWorkshop.exchange' + suffix)).is_file())
         self.assertTrue((OUT / 'SKSE/Plugins/EquipmentWorkshop.recycling.rules.json').is_file())
         self.assertEqual({PANEL_POWER, 'MagicArrows.esp', 'MagicBottles.esp', 'The Blood of Divines.esp'},
                          {p.name for p in OUT.glob('*.esp')})

@@ -1,0 +1,10 @@
+{
+  "weights": {
+    "alchemy": 73,
+    "metal": 15,
+    "gem": 7,
+    "soul": 2,
+    "filledSoul": 3
+  },
+  "exclude": []
+}

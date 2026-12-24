@@ -46,18 +46,6 @@ rule(ref(0x33761), type=23)
 rule(ref(0x33761), type=27)
 rule(ref(0x6F993), type=31)
 rule(ref(0x67181), type=52, ratio=3)
-materials = [('Daedric',0x5AD9D),('Dragonbone',0x3ADA4),('Dragonplate',0x3ADA4),('Dragonscale',0x3ADA3),
-    ('Dwarven',0xDB8A2),('Ebony',0x5AD9D),('Elven',0x5AD9F),('Glass',0x5ADA1),('Orcish',0x5AD99),
-    ('Silver',0x5ACE3),('Steel',0x5ACE5),('Iron',0x5ACE4),('Draugr',0x5ACE4)]
-for material, id in materials:
-    rule(ref(id), type=41, keyword='WeapMaterial'+material, ratio=.1)
-    rule(ref(id), type=26, keyword='ArmorMaterial'+material, ratio=.05)
-rule(ref(0x2B06B,'Dragonborn.esm'), type=41, keyword='DLC2WeaponMaterialStalhrim', ratio=.1)
-rule(ref(0x2B06B,'Dragonborn.esm'), type=26, keyword='DLC2ArmorMaterialStalhrimHeavy', ratio=.05)
-rule(ref(0x2E4E2), type=41, keyword='WeapTypeStaff')
-rule(ref(0x5ACDF), type=26, keyword='VendorItemJewelry', ratio=.05)
-rule(ref(0x800E4), type=41, ratio=.1)
-rule(ref(0x800E4), type=26, ratio=.05)
 rule(ref(0x6F993), type=42)
 payload = {'version':1,'groups':compiled,'rules':rules}
 # Validate every reference against the actual base-game records before publishing rules.
