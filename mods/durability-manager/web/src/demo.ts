@@ -1,7 +1,7 @@
 import type { PanelState } from './types';
 
 export const demoState: PanelState = {
-  version: '2.6.1',
+  version: '2.14.1',
   unified: true,
   capturingHotkey: false,
   message: '可随时查看强化方案；强化和刷新需靠近附魔台或锻造设备。',
@@ -12,7 +12,6 @@ export const demoState: PanelState = {
     weaponDisplaySeconds: 3,
     enableLowDurabilityWarning: true,
     enableWorkshopSounds: true,
-    allowEnchantedItemsToBreak: true,
   },
   forge: {
     enhancementAvailable: new URLSearchParams(window.location.search).get('stations') !== 'none', active: new URLSearchParams(window.location.search).get('stations') === 'forge', station: '锻造熔炉', gold: 1234, refreshCost: 80, refreshes: 0,
@@ -34,7 +33,8 @@ export const demoState: PanelState = {
 export const maintenanceDemo: Record<number, PanelState['equipped']> = {
   20: [...demoState.equipped,...demoState.repairQueue],
   0xA2C94: [
-    {...structuredClone(demoState.equipped[0]),id:'77495:1:666772',name:'莱迪亚的钢剑',current:25,maximum:100,enhancementLevel:0,enchanted:false,enchantment:undefined},
+    {...structuredClone(demoState.equipped[0]),id:'77495:1:666772',name:'莱迪亚的钢剑',current:25,maximum:100,enhancementLevel:0,enchanted:false,enchantment:undefined,
+      chargeCurrent:undefined,chargeCapacity:undefined,chargeBonus:undefined,wearRateLabel:'每次近战命中'},
     {...structuredClone(demoState.equipped[1]),id:'77496:2:666772',name:'莱迪亚的钢制胸甲',current:60,maximum:100,equipped:true},
   ],
 };

@@ -367,6 +367,8 @@ void Action(const char* raw){
                 b.code=*code;if(!SaveConfig(b)){Send("配置文件保存失败，快捷键未更改");return;}binding=b;Send("快捷键已保存，立即生效");
             }else if(type=="soulUpgrade"){
                 soul_pool::Upgrade(player,q.value("option",0));Send("灵魂池已扩容");
+            }else if(type=="soulRefresh"){
+                const int cost=soul_pool::Refresh(player);Send("扩容方案已刷新，消耗 "+std::to_string(cost)+" 金币");
             }else if(type=="soulConvert"){
                 std::vector<soul_pool::Request> requests;
                 if(q.contains("items")&&q.at("items").is_array())

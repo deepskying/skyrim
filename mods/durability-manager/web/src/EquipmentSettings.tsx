@@ -38,11 +38,11 @@ export function EquipmentSettings({ draft, setDraft, send }: { state: PanelState
             <span className="setting-icon">↕</span><span className="setting-copy"><h3>浮窗垂直位置</h3><p>距屏幕底部的距离；数值越大，越靠上。</p></span>
             <span className="range-control"><output>{position.hudBottomPercent}<small>%</small></output><input aria-label="浮窗垂直位置" type="range" min="0" max="100" step="0.5" value={position.hudBottomPercent} onChange={e => setDraft({ ...draft, hudBottomPercent: Number(e.target.value) })} /><span className="range-labels"><span>靠下</span><span>靠上</span></span></span>
           </label>
-          <footer className="setting-actions"><button className="save" type="button" onClick={() => setDraft({ ...draft, hudRightPercent: 100, hudBottomPercent: 2 })}>恢复默认位置</button><button className="save" onClick={() => send('saveSettings', { ...position, hudMaxItems: normalizeHudMaxItems(draft.hudMaxItems), lowDurabilityThreshold: draft.lowDurabilityThreshold, weaponDisplaySeconds: draft.weaponDisplaySeconds, enableLowDurabilityWarning: draft.enableLowDurabilityWarning, allowEnchantedItemsToBreak: draft.allowEnchantedItemsToBreak })} type="button">保存配置</button></footer>
+          <footer className="setting-actions"><button className="save" type="button" onClick={() => setDraft({ ...draft, hudRightPercent: 100, hudBottomPercent: 2 })}>恢复默认位置</button><button className="save" onClick={() => send('saveSettings', { ...position, hudMaxItems: normalizeHudMaxItems(draft.hudMaxItems), lowDurabilityThreshold: draft.lowDurabilityThreshold, weaponDisplaySeconds: draft.weaponDisplaySeconds, enableLowDurabilityWarning: draft.enableLowDurabilityWarning })} type="button">保存配置</button></footer>
         </section>
         <aside className="settings-aside">
           <section className="hud-position-preview"><h3>浮窗位置预览</h3><div className="hud-preview-screen" role="img" aria-label={`浮窗位置示意：距右侧 ${position.hudRightPercent}%，距底部 ${position.hudBottomPercent}%`}><span>游戏画面</span><div className="hud-preview-item" style={{ right: `${preview.right / 3.2}%`, bottom: `${preview.bottom / 1.8}%` }}><b>◇ 21 · 角色状态</b><span>钢剑 · 80 / 100</span><i /></div></div><p>示意预览；实际位置会按浮窗大小限制在屏幕内。角色状态、耐久列表和临时提示一起移动，保存后生效。</p></section>
-          <section className="settings-note"><span>i</span><div><h3>提示规则</h3><p>武器收起后仍显示耐久；其他装备低于阈值时加入，卸下或修复后移除。</p></div></section>
+          <section className="settings-note"><span>i</span><div><h3>提示规则</h3><p>武器收起后仍显示耐久；其他装备低于阈值时加入，卸下或修复后移除。</p><p>仅任务物品受保护。其他装备强化失败或耐久归零时会永久分解，无回收配方时不返还材料。</p></div></section>
         </aside>
       </div>
 </>;

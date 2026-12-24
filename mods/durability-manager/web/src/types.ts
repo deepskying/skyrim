@@ -76,7 +76,6 @@ export type Settings = {
   hudMaxItems?: number;
   enableLowDurabilityWarning: boolean;
   enableWorkshopSounds: boolean;
-  allowEnchantedItemsToBreak: boolean;
 };
 
 export type PanelState = {

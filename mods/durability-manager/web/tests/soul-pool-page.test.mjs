@@ -11,12 +11,26 @@ function load(name, reactOverride) {
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } }).outputText;
   const exports = {};
   const require = createRequire(import.meta.url);
-  new Function('require', 'exports', compiled)(id => id === 'react' && reactOverride ? reactOverride : id === './SoulGemIcon' ? load('arrows/SoulGemIcon.tsx') : id === './divine-demo' ? load('arrows/divine-demo.ts') : require(id), exports);
+  new Function('require', 'exports', compiled)(id => id === 'react' && reactOverride ? reactOverride : id === '../UpgradePlan' ? load('UpgradePlan.tsx') : id === './SoulGemIcon' ? load('arrows/SoulGemIcon.tsx') : id === './divine-demo' ? load('arrows/divine-demo.ts') : require(id), exports);
   return exports;
 }
 const { arrowDemo } = load('arrows/demo.ts');
 const { SoulPoolPage } = load('arrows/SoulPool.tsx');
 const markup = renderToStaticMarkup(createElement(SoulPoolPage, { state: arrowDemo, action: () => {}, active: true }));
+
+test('refresh shows the native fee and disables unavailable or unaffordable requests', () => {
+  const button = changes => {
+    const state = { ...arrowDemo, soulPool: { ...arrowDemo.soulPool, ...changes } };
+    const html = renderToStaticMarkup(createElement(SoulPoolPage, { state, action: () => {}, active: true }));
+    return html.match(/<button[^>]*>刷新方案 · [\s\S]*?<\/button>/)?.[0];
+  };
+  assert.match(button({}), /刷新方案 · 200 金币/);
+  assert.doesNotMatch(button({ gold: 200 }), /disabled/);
+  for (const changes of [{ gold: 199 }, { enabled: false }, { available: false }, { canRefresh: false }, { refreshGold: undefined }, { canRefresh: undefined }]) {
+    assert.match(button(changes), /disabled/);
+  }
+  assert.match(markup, /20% 重抽增幅及两套材料和数量/);
+});
 
 test('the withdrawal card retains candidate inputs and the batch action', () => {
   assert.match(markup, /role="group"/);
@@ -79,7 +93,7 @@ test('an unrolled pool explains itself instead of showing a dead button', () => 
   const blank = { ...arrowDemo, soulPool: { ...arrowDemo.soulPool, options: [{ id: 0, materials: [] }, { id: 1, materials: [] }] } };
   const blankMarkup = renderToStaticMarkup(createElement(SoulPoolPage, { state: blank, action: () => {}, active: true }));
   assert.match(blankMarkup, /本级别暂无可用材料/, 'an empty plan names the real problem');
-  assert.equal(blankMarkup.includes('材料或金币不足'), false, 'the generic hint does not cover an empty roll');
+  assert.equal(blankMarkup.includes('材料不足'), false, 'the generic hint does not cover an empty roll');
 });
 
 test('upgrade requirements are inline badges with a count, one set per plan', () => {
@@ -91,9 +105,9 @@ test('upgrade requirements are inline badges with a count, one set per plan', ()
   assert.match(markup, /8\/4/);
   assert.match(markup, /1850\/1000/);
   assert.match(markup, /按方案乙扩容/, 'the affordable plan keeps its own confirm button');
-  assert.match(markup, /材料或金币不足/, 'the plan that is short stays locked');
-  assert.match(markup, /soul-requirement-source/, '每一格都写出材料来源插件');
-  assert.match(markup, /Complete Alchemy &amp; Cooking Overhaul\.esp/, '来源写着具体插件名');
+  assert.match(markup, /材料不足[\s\S]*?class="arrow-primary soul-plan-action" disabled/, 'the short plan stays locked');
+  assert.doesNotMatch(markup.replace(/<[^>]*>/g, ''), /Skyrim\.esm|Complete Alchemy &amp; Cooking Overhaul\.esp/);
+  assert.match(markup, /title="[^"]*来源：Complete Alchemy &amp; Cooking Overhaul\.esp"/, '材料来源只在悬停提示中显示');
   assert.equal(markup.includes('缺 1'), false, 'the missing hint is gone');
 });
 
@@ -108,7 +122,7 @@ test('upgrade preview uses the saved random gain for both plans', () => {
     assert.match(html, /扩容后上限/);
     assert.ok(html.indexOf('soul-upgrade-preview') < html.indexOf('soul-plans'));
     assert.match(html, /1～100/);
-    assert.match(html, /读完存档不会改变/);
+    assert.match(html, /读档不会改变方案/);
   }
 });
 
@@ -117,7 +131,7 @@ test('ten material kinds per plan stay visible and the confirm action repeats th
   const pool = { ...arrowDemo.soulPool, upgradeGain: 100, options: [0, 1].map(id => ({ id,
     materials: Array.from({ length: 10 }, (_, n) => ({ id: id * 100 + n, name: `材料${n + 1}`, source: 'Skyrim.esm', count: n + 1, owned: 10 })) })) };
   const html = renderToStaticMarkup(createElement(SoulPoolPage, { state: { ...arrowDemo, soulPool: pool }, action: () => {}, active: true }));
-  assert.equal((html.match(/10 种材料/g) ?? []).length, 2);
+  assert.equal((html.match(/class="plan-caption">10 种材料/g) ?? []).length, 2);
   assert.equal((html.match(/class="soul-requirement-label"/g) ?? []).length, 20);
   assert.match(html, /按方案甲扩容 · \+100 点/);
   assert.match(html, /按方案乙扩容 · \+100 点/);
@@ -136,4 +150,20 @@ test('panel soul segments retain exact fractions after expansion and handle empt
   assert.deepEqual(widths(20,20),Array(20).fill(100));
   assert.deepEqual(widths(30,20),Array(20).fill(100));
   assert.deepEqual(widths(12,0),Array(20).fill(0));
+});
+
+
+test('pool summary, collapsed rules and shared upgrade states', () => {
+  assert.match(markup, /class="pool-stats"/);
+  assert.match(markup, /<details class="upgrade-rules"><summary>扩容规则/);
+  assert.ok(markup.indexOf('soul-plans') < markup.indexOf('upgrade-rules'));
+  const { UpgradePlan } = load('UpgradePlan.tsx');
+  const render = overrides => renderToStaticMarkup(createElement(UpgradePlan, {
+    label: '方案甲', kind: '强化', materials: [{id: 1, name: '小麦', count: 2, owned: 2}],
+    gold: 500, cost: 500, gain: 28, onApply() {}, ...overrides,
+  }));
+  assert.match(render({}), /可强化/);
+  assert.doesNotMatch(render({}), /disabled/);
+  assert.match(render({ gold: 499 }), /金币不足[\s\S]*disabled/);
+  assert.match(render({ blocked: '需靠近炼金台' }), /需靠近炼金台[\s\S]*disabled/);
 });

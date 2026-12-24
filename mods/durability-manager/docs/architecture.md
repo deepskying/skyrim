@@ -19,7 +19,7 @@ The review no longer stores an acknowledgement state or renders a checkbox. Its 
 
 ## Equipped enhancement, fees and feedback (0.1.40)
 
-`WorkshopEquipmentRestore` keeps only the instance key and original equip-slot FormID across immediate, non-forced engine calls. Each call is followed by a fresh inventory lookup; no extra-data pointer is retained across unequip/equip. Worn stacks with shared counts or ambiguous hand flags are rejected. Original weapon hands and armor slot conflicts are checked before restoration so another mod's new equipment is not displaced. A failed restoration retains the successfully enhanced item and reports manual recovery. Ordinary roll failure leaves the target unequipped before removal; protected failure leaves it unequipped and downgraded. Enchantment writes retain their unequipped-only guard, and protected items still cannot replace enchantments. This flow requires engine acceptance with both hands, two-handed weapons, shields, clothing and identical copies.
+`WorkshopEquipmentRestore` keeps only the instance key and original equip-slot FormID across immediate, non-forced engine calls. Each call is followed by a fresh inventory lookup; no extra-data pointer is retained across unequip/equip. Worn stacks with shared counts or ambiguous hand flags are rejected. Original weapon hands and armor slot conflicts are checked before restoration so another mod's new equipment is not displaced. A failed restoration retains the successfully enhanced item and reports manual recovery. A failed roll removes non-quest equipment. Quest items remain unequipped and lose one level. Enchantment writes retain their unequipped-only guard, and unique and quest items still cannot replace enchantments. This flow requires engine acceptance with both hands, two-handed weapons, shields, clothing and identical copies.
 
 `cost.baseGold` is optional in schema 1 (default 100, finite range 1–100000). `GoldFee` combines base gold multiplied by existing level/tier cost scale with the existing post-50 quadratic gold fee. Native card material aggregation merges Gold001 with any recipe gold, checks int32 bounds, and the existing single payment/refund ledger handles both gold and other materials. Displayed prices are authoritative card requirements; no client fee is charged. Probability failure spends the attempt; recognized precondition failures do not charge, and recognized post-payment write/state failures refund the ledger. Repair pricing is unchanged.
 
@@ -63,12 +63,11 @@ Enchantment ranking overrides resolve at DataLoaded by plugin-local FormID or Ed
 - Successful player melee hits consume the equipped weapon's type-specific base wear. Power attacks multiply that cost; misses, bashes, unarmed attacks, bound weapons, and hits caused by other actors are ignored. Warhammers are distinguished from battleaxes through the standard `WeapTypeWarhammer` keyword.
 - Bows lose configured wear only after a completed `TESPlayerBowShotEvent` (cancelled draws cost nothing); crossbows use their separate configured base cost. Bound weapons are excluded. Wear-reduction is applied after the base cost and is clamped by the configured global cap.
 - When the player receives a physical `TESHitEvent`, one worn non-jewelry armor/clothing instance is selected by slot coverage and loses its configured base wear. A blocked hit targets a worn shield only; a weapon-only block causes no armor wear. Staff/spell and self-inflicted hits are ignored. Incoming power attacks apply the armor-specific multiplier.
-- Ordinary non-unique equipment at zero durability is removed and converted into half of the best matching forge recipe, with at least one of each component returned. Equipment without a usable recipe is retained rather than silently destroyed.
-- `AllowEnchantedItemsToBreak` defaults to `true`: when enabled, ordinary enchanted equipment follows the same break-and-salvage rule; when disabled, it becomes `broken` instead.
-- Quest equipment and items carrying Skyrim's standard `DaedricArtifact` or `MagicDisallowEnchanting` keyword always become `broken`; they are unequipped and cannot be used until repaired, regardless of the enchanted-item setting.
+- At zero durability only a live quest alias protects the instance. The item is unequipped and remains broken until repaired.
+- Other items, including artifacts and enchanted gear, are removed. A matching salvage recipe returns half the ingredients (minimum one each). Missing recipes return nothing.
 - Broken retained items are collected from their persistent instance IDs into `repairQueue`, so they remain selectable after being unequipped. Zero-durability records loaded from older saves enter the same resolution path after load.
 - Repair costs are calculated by missing-durability band and recipe material, then shown before consuming anything.
-- Recipe-less armor and clothing use a repair-only fallback (iron ingots or leather strips) so the new incoming-hit wear cannot create permanently unusable equipment; they are still retained rather than auto-salvaged at zero.
+- Recipe-less armor and clothing use a repair-only fallback (iron ingots or leather strips) so the new incoming-hit wear cannot create permanently unusable equipment.
 - Numeric enhancement cards consume their displayed materials before the native roll. Success stores the bounded value and increments the exact instance's rank. Ordinary failure removes only that instance and returns half of its forge-recipe materials; quest and recognized unique items remain and lose one rank with proportional bonus reduction.
 - Performance uses the instance's native `ExtraHealth` temper factor. The plugin records the vanilla temper baseline and its last applied value, so later grindstone/workbench or third-party deltas are folded into that baseline without baking in the mod's previous contribution a second time.
 - Charge capacity uses the instance's native `ExtraEnchantment` charge value. Capacity changes preserve the weapon's current charge percentage and never modify the shared base enchantment form.
@@ -125,7 +124,7 @@ open panel near a forge
   -> revalidate nearby facilities, material inventory, outcome and limits again
   -> consume displayed materials and roll natively
   -> success: apply the bounded numeric result or selected instance enchantment, then increase rank
-  -> failure: dismantle ordinary equipment, or downgrade protected equipment
+  -> failure: dismantle non-quest equipment, or downgrade quest equipment
   -> refresh panel state; persist the changed instance in the next co-save
 ```
 

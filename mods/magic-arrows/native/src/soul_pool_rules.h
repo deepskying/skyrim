@@ -34,6 +34,7 @@ inline int Convertible(int points,int gold,Cost cost){
 }
 // Gold retains the tier formula; every ten gain points add a material kind.
 inline int UpgradeGold(int tier){return 500+500*std::max(0,tier);}
+inline int RefreshGold(int tier){return UpgradeGold(tier)/5;}
 inline int UpgradeKinds(int gain){return (std::clamp(gain,minUpgrade,maxUpgrade)+9)/10;}
 template<class Random>
 inline std::vector<int> RollUpgradeCounts(int kinds,Random& rng){

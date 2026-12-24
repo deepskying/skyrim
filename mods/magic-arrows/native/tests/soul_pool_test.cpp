@@ -15,6 +15,8 @@ int main(){
     check(Convertible(4,10000,GemCost(5))==0);   // four points never buy a grand gem
     check(Convertible(15,10000,BlackGemCost())==3);
     check(UpgradeGold(0)==500&&UpgradeGold(2)==1500);
+    check(RefreshGold(0)==100&&RefreshGold(1)==200&&RefreshGold(2)==300);
+    check(RefreshGold(maxTier-1)==UpgradeGold(maxTier-1)/5);
     check(maxMaterials==10&&maxMaterialCount==10&&upgradeOptions==2);
     for(int gain=1;gain<=100;++gain)check(UpgradeKinds(gain)==(gain+9)/10);
     check(UpgradeKinds(1)==1&&UpgradeKinds(10)==1&&UpgradeKinds(11)==2&&UpgradeKinds(20)==2);

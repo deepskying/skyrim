@@ -12,10 +12,10 @@ test('equipped enhancement source contract: validate, unequip, re-resolve, then 
   assert.ok(apply.indexOf('player->GetItemCount(material)') < apply.indexOf('equipment.Prepare()'));
   assert.ok(apply.indexOf('equipment.Prepare()') < apply.indexOf('player->RemoveItem(material, count'));
   assert.equal((apply.match(/player->RemoveItem\(material, count/g) ?? []).length, 1);
-  assert.match(apply, /instance = ResolveEquipmentInstance\(\*key\);/);
+  assert.match(apply, /instance = ResolveEquipmentInstance\(\*key, owner\);/);
   assert.match(apply, /const auto restored = equipment.Restore\(\);/);
   assert.ok(apply.indexOf('equipment.LeaveUnequipped()') < apply.indexOf('DowngradeProtectedEquipment'));
-  assert.ok(apply.indexOf('equipment.LeaveUnequipped()') < apply.indexOf('player->RemoveItem(instance->item'));
+  assert.ok(apply.indexOf('equipment.LeaveUnequipped()') < apply.indexOf('owner->RemoveItem(instance->item'));
   assert.match(apply, /金币和材料已退还/);
 });
 
@@ -24,12 +24,12 @@ test('restore source contract: exact instance, original hands, occupied-slot gua
   assert.match(restore, /ItemKey key_;/);
   assert.match(restore, /GetCount\(\) > 1/);
   assert.match(restore, /slotID_ = .*0x13F45.*left \? 0x13F43 : 0x13F42/);
-  assert.match(restore, /player->GetEquippedObject\(false\)/);
-  assert.match(restore, /player->GetEquippedObject\(true\)/);
+  assert.match(restore, /owner_->GetEquippedObject\(false\)/);
+  assert.match(restore, /owner_->GetEquippedObject\(true\)/);
   assert.match(restore, /otherArmor->GetSlotMask\(\)/);
   assert.match(restore, /UnequipObject\(.*false, false, false, true\)/);
   assert.match(restore, /EquipObject\(.*false, false, false, true\)/);
-  assert.ok((restore.match(/ResolveEquipmentInstance\(key_\)/g) ?? []).length >= 4);
+  assert.ok((restore.match(/ResolveEquipmentInstance\(key_, owner_\)/g) ?? []).length >= 4);
 });
 
 test('one gold fee feeds the same material ledger as recipe gold', () => {
@@ -88,4 +88,14 @@ test('magic arrow audio surrounds only committed crafting, after both native out
   }
   assert.match(native, /ArrowCraftFeedback::ArrowCraftFeedback\(\) \{ PlayWorkshopClick\(\); \}/);
   assert.match(native, /PlayWorkshopSound\(success \? g_settings\.soundArrowCraft : g_settings\.soundFailure\)/);
+});
+
+test('stale maintenance actions cannot charge the player or change another actor', () => {
+  const dispatch = native.slice(native.indexOf('type == "selectEquipment"'), native.indexOf('type == "hudHidden"'));
+  assert.match(dispatch, /actorID != g_maintenanceActor/);
+  assert.match(dispatch, /equipmentEpoch.*g_stateEpoch/);
+  assert.match(dispatch, /ApplyEnhancementCard\(owner,/);
+  assert.match(apply, /WorkshopEquipmentRestore equipment\(\*key, owner\)/);
+  assert.match(apply, /owner->RemoveItem\(instance->item/);
+  assert.doesNotMatch(apply, /player->RemoveItem\(instance->item|owner->RemoveItem\(material/);
 });

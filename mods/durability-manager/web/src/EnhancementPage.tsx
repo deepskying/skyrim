@@ -6,16 +6,33 @@ import type { EnhancementCard, EquipmentItem, ForgeState, MaterialRequirement, R
 
 let refreshSequence = 0;
 
-export function MaterialList({ materials }: { materials: MaterialRequirement[] }) {
-  return <div className="materials">{materials.map((material, index) => <span className={material.owned < material.required ? 'missing' : ''} key={`${material.name}-${index}`}>{material.name}<b>{material.owned} / {material.required}</b></span>)}</div>;
+export function MaterialList({ materials, badges = false }: { materials: MaterialRequirement[]; badges?: boolean }) {
+  if (!materials.length) return null;
+  return <div className={badges ? 'material-badges' : 'materials'}>
+    {badges && <div className="material-caption">所需材料 <span>持有 / 需要</span></div>}
+    {materials.map(({ name, owned, required, isGold }, index) => {
+      const shortage = required - owned;
+      const tone = shortage > 0 ? 'missing' : isGold ? 'gold' : '';
+      return <span key={`${name}-${index}`} className={tone}
+        title={`${name} · 持有 ${owned}，需要 ${required}${shortage > 0 ? `，还缺 ${shortage}` : ''}`}>
+        {name}<b>{owned} / {required}</b>
+      </span>;
+    })}
+  </div>;
+}
+
+function CardEffect({ card }: { card: EnhancementCard }) {
+  const change = card.preview.find(row => row.label !== '强化等级');
+  if (!change || card.type === 'enchantment') return <strong>{card.value}</strong>;
+  return <strong title={card.value}>{change.label.split('（')[0]} <span>{change.before} → </span>{change.after}</strong>;
 }
 
 function Comparison({ card }: { card: EnhancementCard }) {
   return <table className="enhancement-comparison"><caption>成功后的变化</caption><thead><tr><th>属性</th><th>当前</th><th>强化后</th></tr></thead><tbody>{card.preview.map((row, index) => <tr key={index}><th scope="row">{row.label}</th><td>{row.before}</td><td>{row.after}</td></tr>)}</tbody></table>;
 }
 
-export function EnhancementPage({ item, forge, revision, refreshResult, backLabel = '返回装备详情', onBack, onAction }: {
-  item: EquipmentItem; forge: ForgeState; revision: number; refreshResult?: RefreshResult; backLabel?: string; onBack: () => void;
+export function EnhancementPage({ item, forge, revision, refreshResult, children, cancelButton, onAction }: {
+  item: EquipmentItem; forge: ForgeState; revision: number; refreshResult?: RefreshResult; children: React.ReactNode; cancelButton: React.RefObject<HTMLButtonElement>;
   onAction: (type: string, data: Record<string, unknown>) => void;
 }) {
   const [review, setReview] = useState<{ id: string; key: string }>();
@@ -26,9 +43,9 @@ export function EnhancementPage({ item, forge, revision, refreshResult, backLabe
   }));
   const refreshing = refresh.phase !== 'idle';
   const locked = busy || refreshing;
-  const available = forge.enhancementAvailable === true;
+  const identified = !/^\d+:0(?::\d+)?$/.test(item.id);
+  const available = identified && !item.broken && (forge.enhancementAvailable ?? forge.active);
   const submitted = useRef(false);
-  const cancelButton = useRef<HTMLButtonElement>(null);
   const cards = forge.cards.filter((card) => card.equipmentId === item.id);
   const offer = cards.find((card) => card.id === review?.id);
   const reviewed = offer && !offer.blockedReason && confirmationKey(item, offer) === review?.key ? offer : undefined;
@@ -50,11 +67,11 @@ export function EnhancementPage({ item, forge, revision, refreshResult, backLabe
     onAction(type, data);
   };
 
-  return <section className="enhancement-page">
-    <header className="enhancement-heading"><button type="button" disabled={locked && refresh.phase !== 'timeout'} onClick={() => { onAction('playWorkshopClick', {}); onBack(); }}>← {backLabel}</button><div><p>ENHANCEMENT WORKSHOP</p><h2>{item.name} <span>+{item.enhancementLevel}</span></h2></div><span>{item.quest || item.unique ? '受保护 · 失败降级' : '普通装备 · 失败分解'}</span></header>
-    <p className="enhancement-help">三选一，每次只应用一张卡片。查看变化后再确认；取消不会消耗金币或材料，也不会更换卡片。已装备物品会临时卸下，成功后恢复原槽位。</p>
-    {!available && <p className="forge-hint" role="status">需要靠近附魔台或锻造设备才能强化或刷新卡片；当前可查看方案。</p>}
-    <div className="card-heading"><div><h3>本轮强化方案</h3><p>已刷新 {forge.refreshes} 次 · 持有 {forge.gold} 金币</p></div><button disabled={!available || locked || !cards.length || Boolean(reviewed) || forge.gold < forge.refreshCost} onClick={() => {
+  return <section className="care-panel">
+    <div className="card-heading">
+      <span>持有 <b>{forge.gold}</b> 金币 · 已刷新 {forge.refreshes} 次 <small>金币和材料由玩家支付</small></span>
+      {!available && <span className="care-hint" role="status">{!identified ? '请先装备一次以建立独立实例' : item.broken ? '装备已损坏，请先修复' : '强化和刷新需要靠近附魔台或锻造设备'}</span>}
+      <button disabled={!available || locked || !cards.length || Boolean(reviewed) || forge.gold < forge.refreshCost} onClick={() => {
       if (!available || busy || transition.isPending()) return;
       const requestId = `refresh-${Date.now()}-${++refreshSequence}`;
       if (transition.start(requestId, item.id, cards)) onAction('refreshEnhancements', { id: item.id, requestId });
@@ -67,15 +84,24 @@ export function EnhancementPage({ item, forge, revision, refreshResult, backLabe
       <h4>本次消耗 <small>持有 / 需要</small></h4><MaterialList materials={reviewed.materials} />
       <div className="enhancement-risk"><strong>成功率 {reviewed.successChance}% · 失败率 {100 - reviewed.successChance}%</strong><p>{failureDescription(item)}</p><p>成功或失败都会消耗上列金币和材料。{reviewed.type === 'enchantment' && '成功后原附魔被整体覆盖，不能通过本面板恢复；成功后自动恢复原装备槽位；恢复失败时请手动装备。'}</p></div>
       <footer><button ref={cancelButton} onClick={() => setReview(undefined)} type="button">取消，返回卡片</button><button className="confirm-enhancement" disabled={!available || locked || Boolean(missingCost(reviewed.materials))} onClick={() => {
-        if (available && reviewed && !locked && !missingCost(reviewed.materials)) dispatch('applyEnhancement', { equipmentId: item.id, cardId: reviewed.id });
+        if (available && reviewed && !locked && !missingCost(reviewed.materials)) dispatch('applyEnhancement', { equipmentId: item.id, cardId: reviewed.id, quest: item.quest });
       }} type="button">尝试强化 · {costLabel(reviewed.materials)}</button></footer>
-    </section> : <div className={`enhancement-cards refresh-${refresh.phase}`} aria-busy={refreshing}>{displayedCards.map((card) => <article className={`enhancement-card ${card.type} tier-${card.tier}`} key={`${refresh.phase === 'revealing' ? refreshResult?.requestId : 'card'}-${card.id}`}>
-      <header><span>{cardIcons[card.type]}</span><small>{cardLabels[card.type]}</small><b>{card.tier}</b></header><h4>{card.title}</h4><strong>{card.value}</strong><p>{card.description}</p>
-      <Comparison card={card} /><h5>本次材料 · 持有 / 需要</h5><MaterialList materials={card.materials} />
-      <footer><span>成功率 {card.successChance}%<small>失败：{item.quest || item.unique ? '降级' : '分解'}</small></span><button disabled={locked || Boolean(card.blockedReason) || Boolean(missingCost(card.materials))} onClick={() => { if (transition.isPending()) return; onAction('playWorkshopClick', {}); setReview({ id: card.id, key: confirmationKey(item, card) }); }} type="button">{missingCost(card.materials) ?? card.blockedReason ?? '查看并确认'} · {costLabel(card.materials)}</button></footer>
-    </article>)}</div>}
+    </section> : <div className={`care-grid refresh-${refresh.phase}`} aria-busy={refreshing}>
+      {children}
+      {displayedCards.map((card) => <article className={`care-card enhancement-card ${card.type} tier-${card.tier}`} key={`${refresh.phase === 'revealing' ? refreshResult?.requestId : 'card'}-${card.id}`}>
+        <header><span>{cardIcons[card.type]}</span>{card.title}<b>{card.tier} · {cardLabels[card.type]}</b></header>
+        <CardEffect card={card} />
+        <MaterialList materials={card.materials} badges />
+        <footer><small>成功率 {card.successChance}% · 失败{item.quest ? '降级' : '分解'}</small>
+          <button type="button" title={costLabel(card.materials)} disabled={locked || item.broken || Boolean(card.blockedReason) || Boolean(missingCost(card.materials))}
+            onClick={() => { if (transition.isPending()) return; onAction('playWorkshopClick', {}); setReview({ id: card.id, key: confirmationKey(item, card) }); }}>
+            {item.broken ? '请先修复' : missingCost(card.materials) ?? card.blockedReason ?? '查看并确认'}
+          </button>
+        </footer>
+      </article>)}
+    </div>}
     {busy && <p className="card-loading" role="status">正在等待游戏处理，请勿重复操作……</p>}
     {!cards.length && <p className="card-loading">正在同步所选装备的强化卡片……</p>}
-    <p className="enhancement-help">预览为成功后的本模组数值。攻击 / 防御不包含技能、药水与其他模组的最终结算；攻速上限为武器基础速度的 2 倍。每次耐久损耗以对应普通动作计。</p>
+    {reviewed && <p className="enhancement-help">已装备物品会临时卸下，成功后尝试恢复原槽位。预览为成功后的本模组数值。攻击 / 防御不包含技能、药水与其他模组的最终结算；攻速上限为武器基础速度的 2 倍。每次耐久损耗以对应普通动作计。</p>}
   </section>;
 }

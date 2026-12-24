@@ -44,7 +44,9 @@ test('changed offer, costs, instance, durability or protection invalidate confir
 test('risk copy distinguishes destruction, protected downgrade and level zero', () => {
   assert.match(failureDescription({ quest: false, unique: false, enhancementLevel: 4 }), /失败会分解/);
   assert.match(failureDescription({ quest: true, unique: false, enhancementLevel: 4 }), /降至 \+3/);
-  assert.match(failureDescription({ quest: false, unique: true, enhancementLevel: 0 }), /降至 \+0/);
+  assert.match(failureDescription({ quest: false, unique: true, enchanted: true, enhancementLevel: 0 }), /失败会分解/);
+  assert.match(failureDescription({ quest: false, unique: true, enchanted: false, enhancementLevel: 8 }), /失败会分解/);
+  assert.match(failureDescription({ quest: true, unique: true, enhancementLevel: 0 }), /降至 \+0/);
 });
 
 test('review has no acknowledgement gate but retains risks, cost and duplicate-submit guards', () => {
@@ -57,4 +59,27 @@ test('review has no acknowledgement gate but retains risks, cost and duplicate-s
   assert.match(page, /if \(!available \|\| submitted.current \|\| transition.isPending\(\)\) return/);
   assert.match(page, /confirmationKey\(item, offer\) === review\?\.key/);
   assert.match(page, /取消，返回卡片/);
+});
+
+test('only a live quest alias preserves a failed or worn-out instance', () => {
+  const native = readFileSync(new URL('../../native/src/main.cpp', import.meta.url), 'utf8');
+  const failure = native.slice(native.indexOf('equipment.LeaveUnequipped();'), native.indexOf('void ResolveZeroDurability(', native.indexOf('equipment.LeaveUnequipped();')));
+  const broken = native.slice(native.indexOf('const auto brokenItemName ='), native.indexOf('const auto brokenMessage ='));
+  assert.match(failure, /if \(instance->extraList->HasQuestObjectAlias\(\)\)[\s\S]*DowngradeProtectedEquipment[\s\S]*owner->RemoveItem/);
+  assert.match(broken, /if \(extraList->HasQuestObjectAlias\(\)\)[\s\S]*else \{[\s\S]*RemoveItem\(item, 1/);
+  assert.doesNotMatch(failure + broken, /IsProtectedUniqueItem|IsInstanceEnchanted|materials\.empty\(\)/);
+  assert.doesNotMatch(native, /AllowEnchantedItemsToBreak/i);
+  const salvage = native.slice(native.indexOf('GetSalvageMaterials(RE::'), native.indexOf('bool IsTemperingBench', native.indexOf('GetSalvageMaterials(RE::')));
+  assert.match(salvage, /if \(!recipe\) return materials/);
+  assert.doesNotMatch(salvage, /GetRepairFallback/);
+});
+
+test('changing quest protection invalidates the review and is rechecked around payment', () => {
+  assert.notEqual(confirmationKey({quest:true}, card), confirmationKey({quest:false}, card));
+  const native = readFileSync(new URL('../../native/src/main.cpp', import.meta.url), 'utf8');
+  const apply = native.slice(native.indexOf('void ApplyEnhancementCard('), native.indexOf('equipment.LeaveUnequipped();'));
+  assert.match(apply, /HasQuestObjectAlias\(\) != expectedQuest[\s\S]*player->RemoveItem\(material, count[\s\S]*HasQuestObjectAlias\(\) != expectedQuest[\s\S]*AddObjectToContainer/);
+  const page = readFileSync(new URL('../src/EnhancementPage.tsx', import.meta.url), 'utf8');
+  assert.match(page, /quest: item.quest/);
+  assert.doesNotMatch(page, /item.quest \|\| item.unique/);
 });

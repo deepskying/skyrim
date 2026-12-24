@@ -10,7 +10,7 @@ test('nearby access has no activation event or expiring unlock dependency', () =
   assert.match(native, /ForEachReferenceInRange\(player, workshop::kRadius/);
   assert.match(native, /station->IsDeleted\(\).*station->IsDisabled\(\).*station->Is3DLoaded\(\)/);
   assert.match(app, /附近无锻造设施/);
-  assert.match(app, /强化和刷新需要靠近附魔台或锻造设备/);
+  assert.match(readFileSync(new URL('../src/EnhancementPage.tsx', import.meta.url), 'utf8'), /强化和刷新需要靠近附魔台或锻造设备/);
   assert.doesNotMatch(app, /两分钟/);
 });
 
@@ -25,7 +25,7 @@ test('enhancement mutations require stations while preview stays available', () 
   }
   assert.doesNotMatch(native, /if \(!result.active\) ClearForgeContext/);
   assert.match(native, /"cards", CanPreviewEnhancement\(\) \? EnhancementCardsJson/);
-  assert.match(app, /enhancing \? <EnhancementPage/);
+  assert.match(app, /<EnhancementPage item=/);
   const preview = native.indexOf('void SelectEquipmentForForge(');
   assert.match(native.slice(preview, preview + 300), /CanPreviewEnhancement/);
   const gate = native.indexOf('bool CanEnhanceEquipment()');

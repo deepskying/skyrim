@@ -43,13 +43,13 @@ inline std::vector<RE::TESBoundObject*> Candidates(){
         for(auto id:soul_pool_rules::emptyGems)if(auto* gem=RE::TESForm::LookupByID<RE::TESSoulGem>(id))list.push_back(gem);
     return list;
 }
-inline void RollNext(){
-    for(auto& option:pool.options)option.materials.clear();
-    pool.gold=soul_pool_rules::UpgradeGold(pool.tier);pool.rolled=true;
-    std::mt19937 rng{static_cast<std::uint32_t>(GetTickCount64())^static_cast<std::uint32_t>(pool.tier*2654435761u)};
-    if(pool.upgradeGain==0)pool.upgradeGain=std::uniform_int_distribution<int>(soul_pool_rules::minUpgrade,soul_pool_rules::maxUpgrade)(rng);
-    auto list=Candidates();if(list.empty()){pool.rolled=false;logger::warn("Soul pool upgrade roll found no materials");return;}
-    const int kinds=std::min<int>(soul_pool_rules::UpgradeKinds(pool.upgradeGain),static_cast<int>(list.size()));
+inline void RollNext(Pool& target=pool){
+    for(auto& option:target.options)option.materials.clear();
+    target.gold=soul_pool_rules::UpgradeGold(target.tier);target.rolled=true;
+    static std::mt19937 rng{static_cast<std::uint32_t>(GetTickCount64())};
+    if(target.upgradeGain==0)target.upgradeGain=std::uniform_int_distribution<int>(soul_pool_rules::minUpgrade,soul_pool_rules::maxUpgrade)(rng);
+    auto list=Candidates();if(list.empty()){target.rolled=false;logger::warn("Soul pool upgrade roll found no materials");return;}
+    const int kinds=std::min<int>(soul_pool_rules::UpgradeKinds(target.upgradeGain),static_cast<int>(list.size()));
     const auto quantities=soul_pool_rules::RollUpgradeCounts(kinds,rng);
     // Deal both plans from one shuffled deck: the alternatives then share as few materials
     // as the candidate pool allows, and each plan still keeps its own picks unique.
@@ -57,7 +57,7 @@ inline void RollNext(){
     for(std::size_t i=0;i<deck.size();++i)deck[i]=i;
     std::shuffle(deck.begin(),deck.end(),rng);
     std::size_t cursor=0;
-    for(auto& option:pool.options){
+    for(auto& option:target.options){
         std::vector<std::size_t> picked;
         while(static_cast<int>(picked.size())<kinds){
             if(cursor>=deck.size()){std::shuffle(deck.begin(),deck.end(),rng);cursor=0;}
@@ -67,7 +67,7 @@ inline void RollNext(){
             option.materials.push_back({list[index]->GetFormID(),quantities[picked.size()-1]});
         }
     }
-    logger::info("Soul pool tier={} capacity={} next gain={} offers {} plan(s) of {} kind(s), {} gold",pool.tier,pool.capacity,pool.upgradeGain,pool.options.size(),kinds,pool.gold);
+    logger::info("Soul pool tier={} capacity={} next gain={} offers {} plan(s) of {} kind(s), {} gold",target.tier,target.capacity,target.upgradeGain,target.options.size(),kinds,target.gold);
 }
 inline void EnsureRolled(){if(enabled&&!pool.rolled)RollNext();}
 inline json State(RE::PlayerCharacter* player){
@@ -110,11 +110,26 @@ inline json State(RE::PlayerCharacter* player){
         }
     }
     return {{"available",available},{"enabled",enabled},{"points",pool.points},{"capacity",capacity},{"tier",pool.tier},{"absorbed",pool.absorbed},
-        {"upgradeGold",pool.gold},{"upgradeGain",pool.upgradeGain},{"options",options},{"gems",gems},{"deposit",deposit},
+        {"upgradeGold",pool.gold},{"refreshGold",soul_pool_rules::RefreshGold(pool.tier)},{"canRefresh",enabled&&available&&pool.tier<soul_pool_rules::maxTier},{"upgradeGain",pool.upgradeGain},{"options",options},{"gems",gems},{"deposit",deposit},
         {"gold",player?crafting::Count(player,Bound(0xF)):0}};
 }
 // The bottom-left HUD only needs the readout, so it never walks the inventory.
 inline json Hud(){return {{"enabled",enabled&&available},{"points",pool.points},{"capacity",Capacity()},{"tier",pool.tier}};}
+inline int Refresh(RE::PlayerCharacter* player){
+    if(!player||!enabled||!available)throw std::runtime_error("灵魂池尚未启用或准备好");
+    if(pool.tier>=soul_pool_rules::maxTier)throw std::runtime_error("已达到扩容上限");
+    const int cost=soul_pool_rules::RefreshGold(pool.tier);
+    auto* gold=Bound(0xF);
+    if(!gold||crafting::Count(player,gold)<cost)throw std::runtime_error("刷新所需金币不足");
+    // Prepare a complete replacement before charging or touching the saved offer.
+    Pool next=pool;next.upgradeGain=0;next.rolled=false;RollNext(next);
+    if(!next.rolled||std::any_of(next.options.begin(),next.options.end(),[](const auto& plan){return plan.materials.empty();}))
+        throw std::runtime_error("暂无可用扩容材料，未扣除刷新费用");
+    player->RemoveItem(gold,cost,RE::ITEM_REMOVE_REASON::kRemove,nullptr,nullptr);
+    pool=std::move(next);
+    logger::info("Soul pool offers refreshed tier={} gain={} cost={}",pool.tier,pool.upgradeGain,cost);
+    return cost;
+}
 inline bool Upgrade(RE::PlayerCharacter* player,int option=0){
     EnsureRolled();if(!player)throw std::runtime_error("尚未准备好");
     if(option<0||static_cast<std::size_t>(option)>=pool.options.size())throw std::runtime_error("无效的扩容方案");

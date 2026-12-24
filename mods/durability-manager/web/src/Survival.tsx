@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { WorkshopAction } from './bridge';
+import { UpgradePlan, UpgradePreview } from './UpgradePlan';
 import './survival.css';
 
 const meters = [
@@ -44,7 +45,7 @@ export function normalizeSurvivalHud(value: unknown): SurvivalHudSnapshot | unde
   return { meters: readings, speedModifierPercent: typeof speed === 'number' ? speed : undefined };
 }
 
-function Meter({ meter }: { meter: SurvivalMeter }) {
+function Meter({ meter, showInactive = false }: { meter: SurvivalMeter; showInactive?: boolean }) {
   const kind = meters[meter.id];
   if (!kind) return null;
   const penalty = meter.penaltyPercent ?? 0;
@@ -55,6 +56,7 @@ function Meter({ meter }: { meter: SurvivalMeter }) {
     <div className="needs-track" role="progressbar" aria-label={kind.name} aria-valuemin={0} aria-valuenow={meter.current} aria-valuemax={meter.maximum}>
       <i style={{ width: `${meter.maximum > 0 ? Math.max(0, Math.min(100, meter.current / meter.maximum * 100)) : 0}%` }} />
     </div>
+    {showInactive && !penalized && !bonus && <span className="needs-inactive">恢复加成未激活</span>}
     {penalized && <span className="needs-penalty">{kind.affected}上限 −{penalty}%</span>}
     {!penalized && Number.isFinite(bonus) && bonus > 0 && <span className="needs-bonus">{kind.affected}恢复 +{bonus}%</span>}
   </div>;
@@ -89,39 +91,28 @@ export function SurvivalPage({ state, action, alchemy, message, active }: {
   };
   return <section className="arrows-page needs-page">
     <div className="needs-choices" role="group" aria-label="强化项目">
-      {state.meters.map(meter => <button key={meter.id} type="button" aria-pressed={selected === meter.id} onClick={() => select(meter.id)}>
-        <Meter meter={meter} /><small>{meters[meter.id]?.recovery}</small>
+      {state.meters.map(meter => <button key={meter.id} className={`needs-meter-${meter.id}`} type="button" aria-pressed={selected === meter.id} onClick={() => select(meter.id)}>
+        <Meter meter={meter} showInactive /><small>{meters[meter.id]?.recovery}</small>
       </button>)}
-      <SpeedModifier percent={state.speedModifierPercent} />
     </div>
-    <section className="arrow-card needs-upgrade">
-      <header><div><h2>{meters[selected].name}上限</h2>{reading && <small>已强化 {reading.tier} 次 · {state.gold} 金币</small>}</div>
+    <div className="needs-summary">
+      <SpeedModifier percent={state.speedModifierPercent} />
+      <span className="upgrade-wallet">持有 <b>{state.gold}</b> 金币</span>
+      {reading && <span>已强化 {reading.tier} 次</span>}
+    </div>
+    <section className="upgrade-panel">
+      <header className="upgrade-heading">
+        <h2>{meters[selected].name}上限</h2>
+        {offer && reading && <UpgradePreview current={reading.maximum} gain={offer.gain} />}
         {offer && <button type="button" disabled={!alchemy || state.gold < offer.refresh} onClick={() => send('survivalRefresh')}>
           刷新方案 · {offer.refresh} 金币
         </button>}
       </header>
-      {offer && reading ? <>
-        <div className="soul-upgrade-preview"><div className="soul-upgrade-gain"><span>本次增幅</span><strong>+{offer.gain}</strong></div>
-          <div className="soul-upgrade-result"><span>强化后上限</span><div>{reading.maximum} <i aria-hidden="true">→</i> <b>{reading.maximum + offer.gain}</b></div></div>
-        </div>
-        <div className="soul-plans">
-          {offer.plans.map((materials, index) => {
-            const label = index === 0 ? '方案甲' : '方案乙';
-            const affordable = materials.length > 0 && materials.every(material => material.owned >= material.count) && state.gold >= offer.cost;
-            return <article key={label} className={'soul-plan' + (affordable ? ' ready' : '')}>
-              <header><b>{label}</b><span>{offer.cost} 金币</span></header>
-              <div className="soul-requirements">{materials.map(material =>
-                <span key={material.id} className={'soul-requirement' + (material.owned >= material.count ? ' met' : '')}>
-                  <span className="soul-requirement-label">{material.name}<b>{material.owned}/{material.count}</b></span>
-                </span>)}</div>
-              <button type="button" className="arrow-primary soul-plan-action" disabled={!alchemy || !affordable}
-                onClick={() => send('survivalUpgrade', index)}>
-                {!alchemy ? '需靠近炼金台' : !affordable ? '材料或金币不足' : '使用' + label + '强化'}
-              </button>
-            </article>;
-          })}
-        </div>
-      </> : <p className="arrow-muted">暂无可用强化方案。</p>}
+      {offer && reading ? <div className="soul-plans" role="list">
+        {offer.plans.map((materials, index) => <UpgradePlan key={index} kind="强化" label={index === 0 ? '方案甲' : '方案乙'}
+          materials={materials} gold={state.gold} cost={offer.cost} gain={offer.gain}
+          blocked={alchemy ? undefined : '需靠近炼金台'} onApply={() => send('survivalUpgrade', index)} />)}
+      </div> : <p className="arrow-muted">暂无可用强化方案。</p>}
       {message && <p role="status" className="arrow-muted">{message}</p>}
     </section>
   </section>;

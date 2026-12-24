@@ -54,7 +54,6 @@ namespace
         bool enableWorkshopSounds = true;
         int uiFontScale = 100;
         int uiTransparency = 16;
-        bool allowEnchantedItemsToBreak = true;
         float daggerHitWear = 0.35F;
         float swordHitWear = 0.50F;
         float warAxeHitWear = 0.65F;
@@ -214,8 +213,7 @@ namespace
         bool initialized = false;
     };
 
-    SpeedGraphBridgeState g_rightSpeedBridge;
-    SpeedGraphBridgeState g_leftSpeedBridge;
+    std::unordered_map<RE::FormID, std::array<SpeedGraphBridgeState, 2>> g_speedBridges;
     bool g_playerRuntimeSyncQueued = false;
     std::mutex g_playerRuntimeLock;
 
@@ -225,7 +223,7 @@ namespace
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.9.10";
+    constexpr std::string_view kPluginVersion = "2.14.1";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
@@ -355,7 +353,6 @@ namespace
                    << "\nWeaponDisplaySeconds=" << g_settings.weaponDisplaySeconds
                    << "\nEnableLowDurabilityWarning=" << (g_settings.enableLowDurabilityWarning ? "true" : "false")
                    << "\nEnableWorkshopSounds=" << (g_settings.enableWorkshopSounds ? "true" : "false");
-        configFile << "\n\n[Breakage]\nAllowEnchantedItemsToBreak=" << (g_settings.allowEnchantedItemsToBreak ? "true" : "false") << '\n';
         configFile << "\n[Wear]\nDaggerHitWear=" << g_settings.daggerHitWear
                    << "\nSwordHitWear=" << g_settings.swordHitWear
                    << "\nWarAxeHitWear=" << g_settings.warAxeHitWear
@@ -434,8 +431,6 @@ namespace
                 } catch (const std::exception&) {
                     logger::warn("Ignoring invalid DurabilityManager.ini value for {}.", key);
                 }
-            } else if (section == "[BREAKAGE]" && key == "ALLOWENCHANTEDITEMSTOBREAK") {
-                g_settings.allowEnchantedItemsToBreak = ParseBool(value, g_settings.allowEnchantedItemsToBreak);
             } else if (section == "[WEAR]") {
                 try {
                     if (key == "DAGGERHITWEAR") g_settings.daggerHitWear = std::clamp(std::stof(value), 0.1F, 100.0F);
@@ -939,16 +934,10 @@ namespace
         std::map<RE::TESBoundObject*, std::int32_t> materials;
         if (!a_item) return materials;
 
-        // Salvaging returns half of what a repair would ask for, so it walks the same ladder.
+        // Repair fallback costs are not salvage recipes.
         const auto* recipe = FindSalvageRecipe(a_item);
         if (!recipe) recipe = FindSalvageRecipe(EquipmentTemplate(a_item));
-        if (!recipe) {
-            const auto fallback = GetRepairFallback(a_item);
-            if (fallback.material) {
-                materials[fallback.material] = (std::max)(1, static_cast<std::int32_t>(fallback.fullCount / 2.0F));
-            }
-            return materials;
-        }
+        if (!recipe) return materials;
 
         recipe->requiredItems.ForEachContainerObject([&materials](RE::ContainerObject& a_ingredient) {
             if (!a_ingredient.obj || a_ingredient.count <= 0) return RE::BSContainer::ForEachResult::kContinue;
@@ -1122,19 +1111,18 @@ namespace
         RE::ExtraDataList* extraList = nullptr;
     };
 
-    [[nodiscard]] std::optional<ResolvedEquipmentInstance> ResolveEquipmentInstance(const ItemKey& a_key)
+    [[nodiscard]] std::optional<ResolvedEquipmentInstance> ResolveEquipmentInstance(const ItemKey& a_key, RE::Actor* owner = RE::PlayerCharacter::GetSingleton())
     {
-        auto* player = RE::PlayerCharacter::GetSingleton();
         auto* item = RE::TESForm::LookupByID<RE::TESBoundObject>(a_key.baseFormID);
-        if (!player || !item) return std::nullopt;
-        const auto inventory = player->GetInventory();
+        if (!owner || !item) return std::nullopt;
+        const auto inventory = owner->GetInventory();
         const auto found = inventory.find(item);
         auto* entry = found != inventory.end() && found->second.second ? found->second.second.get() : nullptr;
         if (a_key.uniqueID == 0 && found != inventory.end() && found->second.first > 0) {
             return ResolvedEquipmentInstance{ item, nullptr };
         }
         auto* extraList = FindExtraListByKey(entry, a_key);
-        if (!extraList) return std::nullopt;
+        if (!extraList || found->second.first <= 0) return std::nullopt;
         return ResolvedEquipmentInstance{ item, extraList };
     }
 
@@ -1507,7 +1495,6 @@ namespace
             a_key.uniqueID,
             a_enchantment->GetFormID(),
             a_charge);
-        if (auto* player = RE::PlayerCharacter::GetSingleton()) player->AddChange(RE::TESObjectREFR::ChangeFlags::kInventory);
         return true;
     }
 
@@ -1741,18 +1728,25 @@ namespace
             }
         }
         std::size_t synced = 0;
-        for (const auto& key : keys) {
-            const auto instance = ResolveEquipmentInstance(key);
-            if (!instance || !instance->extraList) continue;
-            SyncInstanceRuntimeEffects(key, instance->item, instance->extraList);
-            ++synced;
+        for (auto* owner : EquipmentOwners()) {
+            if (!MaintenanceActor(owner->GetFormID())) continue;
+            const auto inventory = owner->GetInventory();
+            for (const auto& key : keys) {
+                if (!key.originFormID && owner != RE::PlayerCharacter::GetSingleton()) continue;
+                auto* item = RE::TESForm::LookupByID<RE::TESBoundObject>(key.baseFormID);
+                const auto found = inventory.find(item);
+                if (found == inventory.end() || found->second.first <= 0) continue;
+                auto* extra = FindExtraListByKey(found->second.second.get(), key);
+                if (!extra) continue;
+                SyncInstanceRuntimeEffects(key, item, extra);
+                ++synced;
+            }
         }
         logger::info("Synchronized runtime effects for {} carried enhancement records.", synced);
     }
 
-    [[nodiscard]] float EquippedAttackSpeedBonus(const bool a_leftHand)
+    [[nodiscard]] float EquippedAttackSpeedBonus(RE::Actor* player, const bool a_leftHand)
     {
-        auto* player = RE::PlayerCharacter::GetSingleton();
         auto* entry = player ? player->GetEquippedEntryData(a_leftHand) : nullptr;
         auto* weapon = entry && entry->object ? entry->object->As<RE::TESObjectWEAP>() : nullptr;
         if (!weapon || weapon->IsBound()) return 0.0F;
@@ -1762,7 +1756,7 @@ namespace
     }
 
     void ApplyAttackSpeedGraphForHand(
-        RE::PlayerCharacter* a_player,
+        RE::Actor* a_player,
         const bool a_leftHand,
         const float a_desiredBonus)
     {
@@ -1776,7 +1770,7 @@ namespace
         float appliedBonus = 0.0F;
         {
             std::scoped_lock lock(g_playerRuntimeLock);
-            auto& bridge = a_leftHand ? g_leftSpeedBridge : g_rightSpeedBridge;
+            auto& bridge = g_speedBridges[a_player->GetFormID()][a_leftHand ? 1 : 0];
             const auto baseline = bridge.initialized && std::abs(currentValue - bridge.lastTarget) <= 0.001F ?
                                       currentValue - bridge.appliedBonus :
                                       currentValue;
@@ -1796,12 +1790,11 @@ namespace
             appliedBonus);
     }
 
-    void SyncAttackSpeedRuntimeEffects()
+    void SyncAttackSpeedRuntimeEffects(RE::Actor* player)
     {
-        auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player) return;
-        ApplyAttackSpeedGraphForHand(player, false, EquippedAttackSpeedBonus(false));
-        ApplyAttackSpeedGraphForHand(player, true, EquippedAttackSpeedBonus(true));
+        ApplyAttackSpeedGraphForHand(player, false, EquippedAttackSpeedBonus(player, false));
+        ApplyAttackSpeedGraphForHand(player, true, EquippedAttackSpeedBonus(player, true));
     }
 
     struct WeightReductionSummary
@@ -1810,10 +1803,9 @@ namespace
         float wornArmor = 0.0F;
     };
 
-    [[nodiscard]] WeightReductionSummary CalculateWeightReduction()
+    [[nodiscard]] WeightReductionSummary CalculateWeightReduction(RE::Actor* player)
     {
         WeightReductionSummary result;
-        auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player) return result;
 
         std::unordered_map<ItemKey, float, ItemKeyHash> reductions;
@@ -1847,19 +1839,18 @@ namespace
         return result;
     }
 
-    void SyncWeightRuntimeEffect()
+    void SyncWeightRuntimeEffect(RE::Actor* player)
     {
-        auto* player = RE::PlayerCharacter::GetSingleton();
         auto* changes = player ? player->GetInventoryChanges() : nullptr;
         if (!changes) return;
-        const auto reduction = CalculateWeightReduction();
+        const auto reduction = CalculateWeightReduction(player);
         changes->changed = true;
         const auto rawTotalWeight = changes->GetInventoryWeight();
         const auto rawArmorWeight = changes->armorWeight;
         changes->totalWeight = (std::max)(0.0F, rawTotalWeight - reduction.total);
         changes->armorWeight = (std::max)(0.0F, rawArmorWeight - reduction.wornArmor);
         logger::debug(
-            "Synced player weight cache {:.2F} -> {:.2F}; worn armor reduction {:.2F}.",
+            "Synced inventory weight cache {:.2F} -> {:.2F}; worn armor reduction {:.2F}.",
             rawTotalWeight,
             changes->totalWeight,
             reduction.wornArmor);
@@ -1867,8 +1858,11 @@ namespace
 
     void SyncPlayerRuntimeEffects()
     {
-        SyncAttackSpeedRuntimeEffects();
-        SyncWeightRuntimeEffect();
+        for (auto* actor : EquipmentOwners()) {
+            if (!MaintenanceActor(actor->GetFormID())) continue;
+            SyncAttackSpeedRuntimeEffects(actor);
+            SyncWeightRuntimeEffect(actor);
+        }
     }
 
     void QueuePlayerRuntimeEffectsSync()
@@ -2232,7 +2226,8 @@ namespace
             }
         }
         auto* player = RE::PlayerCharacter::GetSingleton();
-        const auto instance = selected ? ResolveEquipmentInstance(*selected) : std::nullopt;
+        const auto instance = selected ? ResolveEquipmentInstance(*selected, MaintenanceActor(g_maintenanceActor)) : std::nullopt;
+        if (!instance) return json::array();
         const auto durability = selected ? GetDurability(*selected) : DurabilitySnapshot{};
         const auto eligible = instance ? EligibleCardTypes(instance->item, instance->extraList, durability) : std::vector<EnhancementCardType>{};
         json result = json::array();
@@ -2295,7 +2290,7 @@ namespace
         return enhancement::RefreshCost(a_refreshes);
     }
 
-    void SelectEquipmentForForge(const std::string_view a_equipmentID)
+    void SelectEquipmentForForge(RE::Actor* owner, const std::string_view a_equipmentID)
     {
         if (!CanPreviewEnhancement()) return;
         const auto key = ParseItemKey(a_equipmentID);
@@ -2303,7 +2298,7 @@ namespace
             SendState("无法为无效的装备实例生成强化卡片。");
             return;
         }
-        const auto instance = ResolveEquipmentInstance(*key);
+        const auto instance = ResolveEquipmentInstance(*key, owner);
         if (!instance) {
             SendState("所选装备已不在背包中。");
             return;
@@ -2329,7 +2324,7 @@ namespace
             { "success", a_success }, { "goldSpent", a_goldSpent }, { "message", a_message } });
     }
 
-    void RefreshEnhancementCards(const std::string_view a_equipmentID, const std::string_view a_requestID)
+    void RefreshEnhancementCards(RE::Actor* owner, const std::string_view a_equipmentID, const std::string_view a_requestID)
     {
         WorkshopFeedback feedback;
         if (!CanEnhanceEquipment()) {
@@ -2341,9 +2336,9 @@ namespace
             SendRefreshResult(a_equipmentID, a_requestID, false, 0, "刷新失败：装备实例标识无效。");
             return;
         }
-        const auto instance = ResolveEquipmentInstance(*key);
-        if (!instance) {
-            SendRefreshResult(a_equipmentID, a_requestID, false, 0, "刷新失败：所选装备已不在背包中。");
+        const auto instance = ResolveEquipmentInstance(*key, owner);
+        if (!instance || !instance->extraList || GetDurability(*key).current <= 0.0F) {
+            SendRefreshResult(a_equipmentID, a_requestID, false, 0, "刷新失败：请确认装备仍在背包中、已独立识别且未损坏。");
             return;
         }
 
@@ -2384,6 +2379,7 @@ namespace
 
     [[nodiscard]] std::string SalvageDescription(const std::map<RE::TESBoundObject*, std::int32_t>& a_materials)
     {
+        if (a_materials.empty()) return "无可用回收配方，未返还材料。";
         std::string description = "已回收：";
         bool first = true;
         for (const auto& [material, count] : a_materials) {
@@ -2487,12 +2483,12 @@ namespace
     class WorkshopEquipmentRestore
     {
     public:
-        explicit WorkshopEquipmentRestore(ItemKey a_key) : key_(a_key) {}
+        explicit WorkshopEquipmentRestore(ItemKey a_key, RE::Actor* owner) : key_(a_key), owner_(owner) {}
         ~WorkshopEquipmentRestore() { if (!finished_) Restore(); }
 
         bool Prepare()
         {
-            const auto instance = ResolveEquipmentInstance(key_);
+            const auto instance = ResolveEquipmentInstance(key_, owner_);
             if (!instance || !instance->extraList) return false;
             wasEquipped_ = instance->extraList->GetWorn();
             if (!wasEquipped_) return true;
@@ -2506,12 +2502,11 @@ namespace
                 // Master EQUP records: RightHand 13F42, LeftHand 13F43, BothHands 13F45.
                 slotID_ = baseSlot && baseSlot->GetFormID() == 0x13F45 ? 0x13F45 : left ? 0x13F43 : 0x13F42;
             }
-            auto* player = RE::PlayerCharacter::GetSingleton();
             auto* manager = RE::ActorEquipManager::GetSingleton();
             auto* slot = slotID_ ? RE::TESForm::LookupByID<RE::BGSEquipSlot>(slotID_) : nullptr;
-            if (!player || !manager || (slotID_ && !slot)) return false;
-            manager->UnequipObject(player, instance->item, instance->extraList, 1, slot, false, false, false, true);
-            const auto refreshed = ResolveEquipmentInstance(key_);
+            if (!owner_ || !manager || (slotID_ && !slot)) return false;
+            manager->UnequipObject(owner_, instance->item, instance->extraList, 1, slot, false, false, false, true);
+            const auto refreshed = ResolveEquipmentInstance(key_, owner_);
             return refreshed && refreshed->extraList && !refreshed->extraList->GetWorn();
         }
 
@@ -2519,18 +2514,17 @@ namespace
         {
             finished_ = true;
             if (!wasEquipped_) return true;
-            const auto instance = ResolveEquipmentInstance(key_);
-            auto* player = RE::PlayerCharacter::GetSingleton();
+            const auto instance = ResolveEquipmentInstance(key_, owner_);
             auto* manager = RE::ActorEquipManager::GetSingleton();
-            if (!instance || !instance->extraList || !player || !manager || GetDurability(key_).current <= 0) return false;
+            if (!instance || !instance->extraList || !owner_ || !manager || GetDurability(key_).current <= 0) return false;
             if (instance->extraList->GetWorn()) return MatchesSlot(instance->extraList);
             // Do not displace something another mod equipped in the meantime.
-            if ((slotID_ == 0x13F42 || slotID_ == 0x13F45) && player->GetEquippedObject(false)) return false;
-            if ((slotID_ == 0x13F43 || slotID_ == 0x13F45) && player->GetEquippedObject(true)) return false;
+            if ((slotID_ == 0x13F42 || slotID_ == 0x13F45) && owner_->GetEquippedObject(false)) return false;
+            if ((slotID_ == 0x13F43 || slotID_ == 0x13F45) && owner_->GetEquippedObject(true)) return false;
             if (const auto* armor = instance->item->As<RE::TESObjectARMO>()) {
-                if (armor->IsShield() && player->GetEquippedObject(true)) return false;
+                if (armor->IsShield() && owner_->GetEquippedObject(true)) return false;
                 const auto mask = static_cast<std::uint32_t>(armor->GetSlotMask());
-                const auto inventory = player->GetInventory();
+                const auto inventory = owner_->GetInventory();
                 for (const auto& [other, entry] : inventory) {
                     const auto* otherArmor = other ? other->As<RE::TESObjectARMO>() : nullptr;
                     if (!otherArmor || entry.first <= 0 || !entry.second || !entry.second->extraLists ||
@@ -2540,8 +2534,8 @@ namespace
             }
             auto* slot = slotID_ ? RE::TESForm::LookupByID<RE::BGSEquipSlot>(slotID_) : nullptr;
             if (slotID_ && !slot) return false;
-            manager->EquipObject(player, instance->item, instance->extraList, 1, slot, false, false, false, true);
-            const auto refreshed = ResolveEquipmentInstance(key_);
+            manager->EquipObject(owner_, instance->item, instance->extraList, 1, slot, false, false, false, true);
+            const auto refreshed = ResolveEquipmentInstance(key_, owner_);
             return refreshed && refreshed->extraList && MatchesSlot(refreshed->extraList);
         }
 
@@ -2555,12 +2549,13 @@ namespace
             return a_extra->GetWorn();
         }
         ItemKey key_;
+        RE::Actor* owner_;
         RE::FormID slotID_ = 0;
         bool wasEquipped_ = false;
         bool finished_ = false;
     };
 
-    void ApplyEnhancementCard(const std::string_view a_equipmentID, const std::string_view a_cardID)
+    void ApplyEnhancementCard(RE::Actor* owner, const std::string_view a_equipmentID, const std::string_view a_cardID, bool expectedQuest)
     {
         WorkshopFeedback feedback;
         if (!CanEnhanceEquipment()) {
@@ -2603,9 +2598,9 @@ namespace
             SendState("强化失败：" + card.blockedReason + "。");
             return;
         }
-        auto instance = ResolveEquipmentInstance(*key);
+        auto instance = ResolveEquipmentInstance(*key, owner);
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!instance || !player) {
+        if (!instance || !instance->extraList || !player) {
             SendState("强化失败：所选装备已不在背包中。");
             return;
         }
@@ -2649,18 +2644,19 @@ namespace
             }
             materials.emplace_back(material, requirement.count);
         }
-        WorkshopEquipmentRestore equipment(*key);
+        WorkshopEquipmentRestore equipment(*key, owner);
         if (!equipment.Prepare()) {
             const auto restored = equipment.Restore();
             SendState(restored ? "无法安全卸下目标装备，本次未扣费。若为同名堆叠装备，请先手动卸下并拆分。" :
                 "无法安全处理装备，本次未扣费；请检查背包和装备槽后重试。");
             return;
         }
-        instance = ResolveEquipmentInstance(*key);
+        instance = ResolveEquipmentInstance(*key, owner);
         const auto canPay = std::all_of(materials.begin(), materials.end(), [player](const auto& cost) {
             return player->GetItemCount(cost.first) >= cost.second;
         });
-        if (!instance || !instance->extraList || instance->extraList->GetWorn() || !CanEnhanceEquipment() || !canPay) {
+        if (!instance || !instance->extraList || instance->extraList->GetWorn() ||
+            instance->extraList->HasQuestObjectAlias() != expectedQuest || !CanEnhanceEquipment() || !canPay) {
             equipment.Restore();
             SendState("装备或材料状态已变化，强化已取消，本次未扣费；请检查装备状态。");
             return;
@@ -2669,8 +2665,9 @@ namespace
             player->RemoveItem(material, count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
         }
 
-        instance = ResolveEquipmentInstance(*key);
-        if (!instance || !instance->extraList || instance->extraList->GetWorn()) {
+        instance = ResolveEquipmentInstance(*key, owner);
+        if (!instance || !instance->extraList || instance->extraList->GetWorn() ||
+            instance->extraList->HasQuestObjectAlias() != expectedQuest) {
             for (const auto& [material, count] : materials) player->AddObjectToContainer(material, nullptr, count, nullptr);
             equipment.Restore();
             SendState("装备状态意外变化，已退还本次金币和材料；请检查装备状态。");
@@ -2699,11 +2696,12 @@ namespace
                 return;
             }
             ApplySuccessfulCard(*key, instance->item, card);
+            owner->AddChange(RE::TESObjectREFR::ChangeFlags::kInventory);
             SyncInstanceRuntimeEffects(*key, instance->item, instance->extraList);
             const auto restored = equipment.Restore();
             QueuePlayerRuntimeEffectsSync();
             const auto result = GetDurability(*key);
-            if (const auto refreshed = ResolveEquipmentInstance(*key)) SetNextEnhancementDraft(*key, refreshed->item, refreshed->extraList);
+            if (const auto refreshed = ResolveEquipmentInstance(*key, owner)) SetNextEnhancementDraft(*key, refreshed->item, refreshed->extraList);
             else ClearEnhancementDraft(*key);
             logger::info(
                 "Enhancement succeeded for {:08X}:{:04X}; card={}, roll={}, chance={}, newLevel={}.",
@@ -2723,8 +2721,7 @@ namespace
         }
 
         equipment.LeaveUnequipped();
-        const auto protectedItem = instance->extraList->HasQuestObjectAlias() || IsProtectedUniqueItem(instance->item);
-        if (protectedItem) {
+        if (instance->extraList->HasQuestObjectAlias()) {
             DowngradeProtectedEquipment(*key);
             SyncInstanceRuntimeEffects(*key, instance->item, instance->extraList);
             QueuePlayerRuntimeEffectsSync();
@@ -2737,16 +2734,14 @@ namespace
                 roll,
                 card.successChance,
                 result.enhancementLevel);
-            SendState(itemName + "强化失败，已卸下并保留；强化等级降至 +" + std::to_string(result.enhancementLevel) + "。");
+            SendState(itemName + "强化失败，任务物品已卸下并保留，强化等级降至 +" + std::to_string(result.enhancementLevel) + "。");
             return;
         }
 
         const auto salvage = GetSalvageMaterials(instance->item);
-        player->RemoveItem(instance->item, 1, RE::ITEM_REMOVE_REASON::kRemove, instance->extraList, nullptr);
-        if (IsUniqueIDInPlayerInventory(key->baseFormID, key->uniqueID)) {
-            const auto retainedInstance = ResolveEquipmentInstance(*key);
-            if (retainedInstance) SetNextEnhancementDraft(*key, retainedInstance->item, retainedInstance->extraList);
-            else ClearEnhancementDraft(*key);
+        owner->RemoveItem(instance->item, 1, RE::ITEM_REMOVE_REASON::kRemove, instance->extraList, nullptr);
+        if (const auto retainedInstance = ResolveEquipmentInstance(*key, owner)) {
+            SetNextEnhancementDraft(*key, retainedInstance->item, retainedInstance->extraList);
             logger::error("Could not remove failed enhancement item {:08X}:{:04X}.", key->baseFormID, key->uniqueID);
             QueuePlayerRuntimeEffectsSync();
             SendState(itemName + "强化失败，但装备移除失败；装备已保留，尝试材料仍然消耗。");
@@ -2769,7 +2764,7 @@ namespace
             card.successChance,
             salvage.size());
         feedback.resultSound = g_settings.soundEnhanceDismantle;
-        SendState(itemName + "强化失败，装备已分解。" + (salvage.empty() ? "" : SalvageDescription(salvage)));
+        SendState(itemName + "强化失败，装备已分解。" + SalvageDescription(salvage));
     }
 
     void ResolveZeroDurability(const ItemKey a_key, const std::uint64_t a_epoch, const bool a_notifyFollower)
@@ -2814,21 +2809,17 @@ namespace
 
         const auto brokenItemName = std::string(player->GetName()) + "的" + InstanceDisplayName(item, extraList);
         const auto followerOwned = player != RE::PlayerCharacter::GetSingleton();
-        const auto questItem = extraList->HasQuestObjectAlias();
-        const auto uniqueItem = IsProtectedUniqueItem(item);
-        const auto preserveEnchanted = IsInstanceEnchanted(item, extraList) && !g_settings.allowEnchantedItemsToBreak;
-        auto materials = GetSalvageMaterials(item);
-        const auto preserve = questItem || uniqueItem || preserveEnchanted || materials.empty();
-        if (preserve) {
+        if (extraList->HasQuestObjectAlias()) {
             if (auto* equipManager = RE::ActorEquipManager::GetSingleton()) equipManager->UnequipObject(player, item, extraList);
-            const auto reason = questItem || uniqueItem ? "受保护物品已损坏，需要在装备工坊修复。" : preserveEnchanted ? "附魔物品已损坏，需要在装备工坊修复。" : "未找到可用的锻造配方，物品已保留为损坏状态。";
+            const auto reason = "任务物品已保留，请在装备工坊修复。";
             ShowHUD("warning", brokenItemName, reason, g_settings.weaponDisplaySeconds, 0.0F, GetDurability(a_key).maximum);
             if (followerOwned && a_notifyFollower) {
                 const auto notification = "「" + brokenItemName + "」耐久耗尽。" + reason;
                 RE::DebugNotification(notification.c_str());
             }
-            logger::info("Preserved broken item {:08X}:{:04X} (quest={}, unique={}, enchanted-protected={}, recipe-missing={}).", a_key.baseFormID, a_key.uniqueID, questItem, uniqueItem, preserveEnchanted, materials.empty());
+            logger::info("Preserved broken quest item {:08X}:{:04X}.", a_key.baseFormID, a_key.uniqueID);
         } else {
+            const auto materials = GetSalvageMaterials(item);
             player->RemoveItem(item, 1, RE::ITEM_REMOVE_REASON::kRemove, extraList, nullptr);
             const auto remaining = player->GetInventory();
             const auto remainingItem = remaining.find(item);
@@ -3422,10 +3413,12 @@ namespace
         RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
-            if(a_event && a_event->actor && (a_event->actor.get()==player || companion_equipment::Contains(g_companionEquipment,a_event->actor->GetFormID()))) QueueEquipmentSnapshot();
+            if(a_event && a_event->actor && (a_event->actor.get()==player || companion_equipment::Contains(g_companionEquipment,a_event->actor->GetFormID()))) {
+                QueueEquipmentSnapshot();
+                QueuePlayerRuntimeEffectsSync();
+            }
             if (!a_event || !player || a_event->actor.get() != player) return RE::BSEventNotifyControl::kContinue;
             if (RE::TESForm::LookupByID<RE::TESObjectARMO>(a_event->baseObject)) g_movementTravel.Reset();
-            QueuePlayerRuntimeEffectsSync();
             if (!a_event->equipped) return RE::BSEventNotifyControl::kContinue;
             const auto* weapon = RE::TESForm::LookupByID<RE::TESObjectWEAP>(a_event->baseObject);
             if (weapon) {
@@ -3473,7 +3466,9 @@ namespace
             if (!a_event || !player) return RE::BSEventNotifyControl::kContinue;
             const auto playerID = player->GetFormID();
             if(a_event->oldContainer==playerID||a_event->newContainer==playerID||companion_equipment::Contains(g_companionEquipment,a_event->oldContainer)||companion_equipment::Contains(g_companionEquipment,a_event->newContainer)) QueueEquipmentSnapshot();
-            if (a_event->oldContainer == playerID || a_event->newContainer == playerID) QueuePlayerRuntimeEffectsSync();
+            if (a_event->oldContainer == playerID || a_event->newContainer == playerID ||
+                companion_equipment::Contains(g_companionEquipment, a_event->oldContainer) ||
+                companion_equipment::Contains(g_companionEquipment, a_event->newContainer)) QueuePlayerRuntimeEffectsSync();
             return RE::BSEventNotifyControl::kContinue;
         }
 
@@ -3861,7 +3856,7 @@ namespace
         }
         auto* player = RE::PlayerCharacter::GetSingleton();
         auto* owner = MaintenanceActor(g_maintenanceActor);
-        if(!owner) { g_maintenanceActor=0x14; owner=player; }
+        if(!owner) { ClearForgeContext(); g_maintenanceActor=0x14; owner=player; refreshes=0; }
         json actors=json::array();
         if(player) actors.push_back({{"id",0x14},{"name","玩家"}});
         for(std::uint32_t i=0;i<g_companionEquipment.count;++i)
@@ -3899,8 +3894,7 @@ namespace
                 { "hudBottomPercent", g_settings.hudBottomPercent },
                 { "hudMaxItems", g_settings.hudMaxItems },
                 { "enableLowDurabilityWarning", g_settings.enableLowDurabilityWarning },
-                { "enableWorkshopSounds", g_settings.enableWorkshopSounds },
-                { "allowEnchantedItemsToBreak", g_settings.allowEnchantedItemsToBreak }
+                { "enableWorkshopSounds", g_settings.enableWorkshopSounds }
             } },
 #ifdef UNIFIED_WORKSHOP
             { "pageKeyboard", g_prisma && g_prisma->views != nullptr },
@@ -4106,7 +4100,6 @@ namespace
                 g_settings.weaponDisplaySeconds = std::clamp(request.value("weaponDisplaySeconds", g_settings.weaponDisplaySeconds), 0.5F, 10.0F);
                 g_settings.enableLowDurabilityWarning = request.value("enableLowDurabilityWarning", g_settings.enableLowDurabilityWarning);
                 g_settings.enableWorkshopSounds = request.value("enableWorkshopSounds", g_settings.enableWorkshopSounds);
-                g_settings.allowEnchantedItemsToBreak = request.value("allowEnchantedItemsToBreak", g_settings.allowEnchantedItemsToBreak);
                 WriteConfig();
                 SendState("配置已保存至 DurabilityManager.ini。");
             } else if (type == "playWorkshopClick") {
@@ -4117,14 +4110,26 @@ namespace
                 RepairEquipment(request.value("id", ""), request.value("actorId",0x14U),g_stateEpoch);
             } else if (type == "selectMaintenanceActor") {
                 const auto id=request.value("actorId",0x14U);
-                if(MaintenanceActor(id)) g_maintenanceActor=id;
+                if (id != g_maintenanceActor && MaintenanceActor(id)) {
+                    ClearForgeContext();
+                    g_maintenanceActor = id;
+                }
                 SendState();
-            } else if (type == "selectEquipment") {
-                SelectEquipmentForForge(request.value("id", ""));
-            } else if (type == "refreshEnhancements") {
-                RefreshEnhancementCards(request.value("id", ""), request.value("requestId", ""));
-            } else if (type == "applyEnhancement") {
-                ApplyEnhancementCard(request.value("equipmentId", ""), request.value("cardId", ""));
+            } else if (type == "selectEquipment" || type == "refreshEnhancements" || type == "applyEnhancement") {
+                const auto actorID = request.value("actorId", 0U);
+                auto* owner = MaintenanceActor(actorID);
+                if (!g_panelVisible || !owner || actorID != g_maintenanceActor ||
+                    request.value("equipmentEpoch", "") != std::to_string(g_stateEpoch)) {
+                    constexpr auto message = "强化已取消：养护角色或存档已变化。";
+                    if (type == "refreshEnhancements") SendRefreshResult(request.value("id", ""), request.value("requestId", ""), false, 0, message);
+                    else SendState(message);
+                    return;
+                }
+                if (type == "selectEquipment") SelectEquipmentForForge(owner, request.value("id", ""));
+                else if (type == "refreshEnhancements") RefreshEnhancementCards(owner, request.value("id", ""), request.value("requestId", ""));
+                else if (request.contains("quest") && request["quest"].is_boolean())
+                    ApplyEnhancementCard(owner, request.value("equipmentId", ""), request.value("cardId", ""), request.at("quest").get<bool>());
+                else SendState("请重新查看强化风险后确认。");
             } else if (type == "hudHidden") {
                 if (request.value("id", 0U) == g_hudSequence) {
                     g_hudVisible = false;
@@ -4390,6 +4395,7 @@ namespace
                 std::memcpy(&state,message->data,sizeof(state));
                 if(companion_equipment::Valid(state) && state!=g_companionEquipment) {
                     g_companionEquipment=state;
+                    QueuePlayerRuntimeEffectsSync();
                     if(g_panelVisible) SendState();
                 }
             });

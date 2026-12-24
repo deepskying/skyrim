@@ -63,7 +63,7 @@ const emptyState: PanelState = {
   version: '2.9.10',
   equipped: [], repairQueue: [], capturingHotkey: false,
   forge: { active: false, station: '', gold: 0, refreshCost: 0, refreshes: 0, cards: [] },
-  settings: { hotkey: { key: 'A', keyCode: 0x1E, shift: true, ctrl: false, alt: false }, lowDurabilityThreshold: 30, hudMaxItems: 8, weaponDisplaySeconds: 3, enableLowDurabilityWarning: true, enableWorkshopSounds: true, allowEnchantedItemsToBreak: true },
+  settings: { hotkey: { key: 'A', keyCode: 0x1E, shift: true, ctrl: false, alt: false }, lowDurabilityThreshold: 30, hudMaxItems: 8, weaponDisplaySeconds: 3, enableLowDurabilityWarning: true, enableWorkshopSounds: true },
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -193,7 +193,6 @@ function normalizeState(value: unknown): PanelState {
       weaponDisplaySeconds: finiteNumber(rawSettings.weaponDisplaySeconds, emptyState.settings.weaponDisplaySeconds),
       enableLowDurabilityWarning: flag(rawSettings.enableLowDurabilityWarning, emptyState.settings.enableLowDurabilityWarning),
       enableWorkshopSounds: flag(rawSettings.enableWorkshopSounds, true),
-      allowEnchantedItemsToBreak: flag(rawSettings.allowEnchantedItemsToBreak, emptyState.settings.allowEnchantedItemsToBreak),
     },
   };
 }
@@ -214,6 +213,21 @@ function itemIcon(item: EquipmentItem) {
   return item.category === 'armor' ? '◈' : '◇';
 }
 
+const statPaths = {
+  health: 'M3 18 12 9l3 3-9 9-3-3zM8 5l4-3 10 10-4 4L8 5z',
+  attack: 'M8 13 17 4l4-1-1 5-9 9M5 11l8 8M4 20l5-5M3 19l2 2',
+  defense: 'M12 2 4 5v6c0 5 4 8 8 11 4-3 8-6 8-11V5zM12 6v11',
+  weight: 'M9 7a3 3 0 1 1 6 0 3 3 0 1 1-6 0M6 10h12l3 11H3z',
+  speed: 'M14 2 4 14h7l-1 8 10-13h-7z',
+  charge: 'M12 2 15 9l7 3-7 3-3 7-3-7-7-3 7-3z',
+};
+
+function StatIcon({ kind }: { kind: keyof typeof statPaths }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+    <path d={statPaths[kind]} />
+  </svg>;
+}
+
 export function App() {
   const arrows = useArrowBridge();
   const [settingsTab, setSettingsTab] = useState('general');
@@ -222,7 +236,7 @@ export function App() {
   const [filter, setFilter] = useState('all');
   const [tab, setTab] = useState<Tab>('workshop');
   const [selectedId, setSelectedId] = useState<string>();
-  const [enhancingId, setEnhancingId] = useState<string>();
+  const cancelReview = useRef<HTMLButtonElement>(null);
   const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState<Settings>(state.settings);
   const [panelVisible, setPanelVisible] = useState(import.meta.env.DEV);
@@ -271,7 +285,7 @@ export function App() {
   const rows = useRef(new Map<string, HTMLButtonElement>());
   escapeAction.current = () => {
     if (state.capturingHotkey || state.capturingRecyclingHotkey) send('cancelHotkeyCapture');
-    else if (enhancingId) setEnhancingId(undefined);
+    else if (tab === 'workshop' && cancelReview.current) cancelReview.current.click();
     else send('close');
   };
 
@@ -290,7 +304,6 @@ export function App() {
       },
       setPanelVisible: (visible) => {
         setPanelVisible(visible);
-        if (!visible) setEnhancingId(undefined);
       },
       showHud: hudReceiver.receive,
       updateHudPosition: position => setHudPosition(normalizeHudPosition(position)),
@@ -302,7 +315,7 @@ export function App() {
       clearHud: () => { hudReceiver.clear(); setEquippedHud([]); setPlayerHud(undefined); setCraftOrders(undefined); setSurvival(undefined); setSoulPool(undefined); },
       reportReady: () => send('ready', { version: emptyState.version }),
       escape: () => escapeAction.current(),
-      openArrows: () => { setTab('arrows'); setEnhancingId(undefined); },
+      openArrows: () => { setTab('arrows'); },
       navigateEquipment: (direction) => { navigateAction.current(direction); },
     };
     send('ready', { version: emptyState.version });
@@ -356,14 +369,15 @@ export function App() {
   const canRepair = Boolean(selected?.repairable && state.forge.active && hasRepairMaterials);
   const selectedWearRate = optionalFiniteNumber(selected?.wearRate);
   const canEnhance = state.forge.enhancementAvailable ?? state.forge.active;
-  const enhancing = visibleEquipment.find((item) => item.id === enhancingId);
+  const actorId = state.maintenanceActorId ?? 0x14;
+  const equipmentEpoch = state.equipmentEpoch ?? "";
   const isEditing = () => !!document.activeElement?.closest('input, textarea, select, [contenteditable="true"]');
   const chooseEquipment = (id: string) => {
     focusSelection.current = true;
     setSelectedId(id);
   };
   navigateAction.current = (direction) => {
-    if (!panelVisible || tab !== 'workshop' || enhancingId || state.capturingHotkey || isEditing()) return false;
+    if (!panelVisible || tab !== 'workshop' || cancelReview.current || state.capturingHotkey || isEditing()) return false;
     const id = adjacentEquipment(filteredEquipment.map((item) => item.id), selected?.id, direction);
     if (!id) return false;
     chooseEquipment(id);
@@ -415,18 +429,14 @@ export function App() {
   }, [state.capturingRecyclingHotkey, state.pageKeyboard]);
 
   useEffect(() => {
-    if (!enhancing) setEnhancingId(undefined);
-  }, [enhancing]);
-
-  useEffect(() => {
     if (tab !== 'settings' && (state.capturingHotkey || state.capturingRecyclingHotkey)) send('cancelHotkeyCapture');
   }, [tab, state.capturingHotkey, state.capturingRecyclingHotkey]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!panelVisible || tab !== 'workshop' || !selected) return;
     if (selectedId !== selected.id) setSelectedId(selected.id);
-    if(!followerSelected) send('selectEquipment', { id: selected.id });
-  }, [canEnhance, selected?.id,followerSelected]);
+    send('selectEquipment', { id: selected.id, actorId, equipmentEpoch });
+  }, [panelVisible, tab, canEnhance, selected?.id, actorId, equipmentEpoch]);
 
   const hudPercentage = hud?.maximum && hud.current !== undefined ? Math.max(0, Math.min(100, hud.current / hud.maximum * 100)) : undefined;
 
@@ -450,40 +460,106 @@ export function App() {
       {hud.detail && <span className="hud-detail">{hud.detail}</span>}
     </div>
   </aside>}{(playerHud || !!craftOrders?.entries.length || equippedHud.length > 0 || soulPool?.enabled || !!survival?.meters.length) && <div className="character-hud-panel">{playerHud && <PlayerHud state={playerHud} />}<SurvivalHud snapshot={survival} /><AfflictionHud items={playerHud?.afflictions} /><SoulPoolHud pool={soulPool} /><CraftOrderHud orders={craftOrders} /><EquippedHud items={equippedHud} hasNotification={!!hud} maximum={hudMaxItems} /></div>}</HudFrame>}{panelVisible && <main className={`forge-shell${tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'survival' ? ' arrows-active' : ''}`} style={{ '--workshop-font-scale': (draft.uiFontScale ?? 100) / 100, '--workshop-background-alpha': 1 - (draft.uiTransparency ?? 16) / 100 } as CSSProperties}>
-    <WorkshopNavigation tab={tab} forge={state.forge.active} arrows={!!state.unified || import.meta.env.DEV} onChange={next => { setTab(next); setEnhancingId(undefined); send('cancelHotkeyCapture'); if(next !== 'arrows') arrows.action('page', {page: next === 'workshop' ? 'equipment' : next}); }} /><div className="workshop-workspace">
-    <header className="forge-header"><div><p className="workshop-eyebrow">{tab === 'survival' ? 'SURVIVAL' : tab === 'bottles' ? 'MAGIC BOTTLES' : tab === 'soul' ? 'SOUL POOL' : tab === 'arrows' ? 'MAGIC ARROWS' : tab === 'settings' ? 'YOUR PREFERENCES' : 'YOUR EQUIPMENT'}</p><h1>{tab === 'survival' ? '体质强化' : tab === 'bottles' ? '魔法瓶工坊' : tab === 'soul' ? '灵魂池' : tab === 'arrows' ? '魔法箭工坊' : tab === 'settings' ? '工坊设置' : '每一次冒险，都值得悉心准备。'}</h1><p className="workshop-subtitle">{tab === 'survival' ? '消耗炼金材料和金币，提升饱食、水分和精神上限。' : tab === 'bottles' ? '封存增益，饮下魔法，为旅途留一份从容。' : tab === 'settings' ? '按你的习惯，设置工坊操作与提示。' : tab === 'soul' ? '吸魂自动入池，兑换成灵魂石后照常交给附魔台。' : tab === 'arrows' ? '整理箭矢，封存法术，为下一次冒险做好准备。' : '查看装备状态，修复磨损，探索新的强化。'}</p></div><div className="workshop-header-actions"><span className={`forge-context ${((tab === 'bottles' || tab === 'survival') ? arrows.state.craftingAccess?.alchemy : enhancing ? canEnhance : state.forge.active) ? 'active' : ''}`}>{(tab === 'bottles' || tab === 'survival') ? (arrows.state.craftingAccess?.alchemy ? '炼金台可用' : '需靠近炼金台') : enhancing ? (canEnhance ? '附魔台／锻造设备可用' : '需靠近附魔台或锻造设备') : state.forge.active ? `⚒ ${state.forge.station}` : '附近无锻造设施'}</span><button className="close" onClick={() => send('close')} aria-label="关闭面板" type="button">×</button></div></header>
+    <WorkshopNavigation tab={tab} forge={state.forge.active} arrows={!!state.unified || import.meta.env.DEV} onChange={next => { setTab(next); send('cancelHotkeyCapture'); if(next !== 'arrows') arrows.action('page', {page: next === 'workshop' ? 'equipment' : next}); }} /><div className="workshop-workspace">
+    <header className={tab === 'workshop' ? 'forge-header care-header' : 'forge-header'}>
+      {tab === 'workshop' ? (
+      <div className="maintenance-actor">
+        <div className="actor-options" role="radiogroup" aria-labelledby="actor-label">
+          <span id="actor-label">养护角色</span>
+          {(state.equipmentActors?.length ? state.equipmentActors : [{ id: 0x14, name: '玩家' }]).map(actor => (
+            <label className="actor-badge" key={actor.id}>
+              <input type="radio" name="maintenance-actor" value={actor.id} checked={actor.id === actorId}
+                onChange={() => {
+                  setSelectedId(undefined);
+                  send('selectMaintenanceActor', { actorId: actor.id });
+                }} />
+              <span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <circle cx="10" cy="6" r="3.3" />
+                  <path d="M3.5 17a6.5 5.5 0 0 1 13 0" />
+                </svg>
+                {actor.name}
+              </span>
+            </label>
+          ))}
+        </div>
+        {followerSelected && <small>{state.followerDurability ? '随从耐久已开启' : '随从耐久已关闭，已有损伤仍可修理'}</small>}
+        <button onClick={() => send('refresh')} type="button">刷新</button>
+      </div>
+      ) : <div><p className="workshop-eyebrow">{tab === 'survival' ? 'SURVIVAL' : tab === 'bottles' ? 'MAGIC BOTTLES' : tab === 'soul' ? 'SOUL POOL' : tab === 'arrows' ? 'MAGIC ARROWS' : tab === 'settings' ? 'YOUR PREFERENCES' : 'YOUR EQUIPMENT'}</p><h1>{tab === 'survival' ? '体质强化' : tab === 'bottles' ? '魔法瓶工坊' : tab === 'soul' ? '灵魂池' : tab === 'arrows' ? '魔法箭工坊' : tab === 'settings' ? '工坊设置' : '每一次冒险，都值得悉心准备。'}</h1><p className="workshop-subtitle">{tab === 'survival' ? '消耗炼金材料和金币，提升饱食、水分和精神上限。' : tab === 'bottles' ? '封存增益，饮下魔法，为旅途留一份从容。' : tab === 'settings' ? '按你的习惯，设置工坊操作与提示。' : tab === 'soul' ? '吸魂自动入池，兑换成灵魂石后照常交给附魔台。' : tab === 'arrows' ? '整理箭矢，封存法术，为下一次冒险做好准备。' : '查看装备状态，修复磨损，探索新的强化。'}</p></div>}<div className="workshop-header-actions"><span className={`forge-context ${((tab === 'bottles' || tab === 'survival') ? arrows.state.craftingAccess?.alchemy : canEnhance || state.forge.active) ? 'active' : ''}`}>{(tab === 'bottles' || tab === 'survival') ? (arrows.state.craftingAccess?.alchemy ? '炼金台可用' : '需靠近炼金台') : state.forge.active ? `⚒ ${state.forge.station}` : canEnhance ? '附魔台可用' : '附近无锻造设施'}</span><button className="close" onClick={() => send('close')} aria-label="关闭面板" type="button">×</button></div></header>
 
     <ArrowWorkshop state={arrows.state} action={arrows.action} active={panelVisible && tab === 'arrows'} />
     <MagicBottlesPage state={arrows.state} action={arrows.action} active={panelVisible && tab === 'bottles'} />
     <SoulPoolPage state={arrows.state} action={arrows.action} active={panelVisible && tab === 'soul'} />
     <SurvivalPage state={arrows.state.survival ?? (import.meta.env.DEV ? survivalPreview : null)} action={arrows.action} alchemy={!!arrows.state.craftingAccess?.alchemy} message={arrows.state.message} active={panelVisible && tab === 'survival'} />
     <div className="equipment-pane" hidden={tab === 'bottles' || tab === 'arrows' || tab === 'soul' || tab === 'survival' || tab === 'settings'}>
-    <div className="maintenance-actor"><label htmlFor="maintenance-actor">养护角色</label><select id="maintenance-actor" value={state.maintenanceActorId??0x14} onChange={e=>{setEnhancingId(undefined);setSelectedId(undefined);send('selectMaintenanceActor',{actorId:Number(e.target.value)});}}>{(state.equipmentActors?.length?state.equipmentActors:[{id:0x14,name:'玩家'}]).map(actor=><option key={actor.id} value={actor.id}>{actor.name}</option>)}</select><span>{followerSelected?(state.followerDurability?'随从耐久已开启':'随从耐久已关闭，已有损伤仍可修理'):'查看玩家装备'} · 修复材料从玩家背包扣除</span><button onClick={()=>send('refresh')} type="button">刷新</button></div>
-    {enhancing ? <EnhancementPage key={enhancing.id} item={enhancing} forge={state.forge} revision={revision} refreshResult={state.refreshResult} backLabel="返回装备详情" onBack={() => setEnhancingId(undefined)} onAction={send} /> : <section className="workshop-layout">
+    <section className="workshop-layout">
       <aside className="equipment-list"><div className="list-heading"><div><p>INVENTORY EQUIPMENT</p><h2>背包装备</h2></div><span>{visibleEquipment.length} 件</span></div>
         <div className="equipment-tools"><input aria-label="搜索装备" placeholder="搜索装备名称…" value={search} onChange={(e) => setSearch(e.target.value)} /><div>{[['all','全部'],['weapon','武器'],['armor','护甲'],['clothing','衣物'],['worn','已装备']].map(([id,label]) => <button key={id} className={filter === id ? 'active' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div></div>
         <div className="list-scroll">{filteredEquipment.map((item) => <button className={`equipment-row ${selected?.id === item.id ? 'selected' : ''} ${item.broken ? 'broken' : ''}`} key={item.id} ref={(node) => { if (node) rows.current.set(item.id, node); else rows.current.delete(item.id); }} aria-pressed={selected?.id === item.id} onClick={() => chooseEquipment(item.id)} type="button"><span className="item-icon">{itemIcon(item)}</span><span className="row-main"><b>{item.name} {item.enhancementLevel > 0 && <em>+{item.enhancementLevel}</em>} {item.quantity > 1 && <em>×{item.quantity}</em>}</b><small>{item.broken ? '已损坏 · 等待修复' : item.slot} · 耐久 {formatDurability(item.current)}/{formatDurability(item.maximum)}</small><i><i style={{ width: `${percentage(item)}%` }} /></i></span><span className="row-status"><EquippedBadge equipped={item.equipped} />{item.enchanted && <span className="enchanted" title="已附魔">✦</span>}</span></button>)}{!filteredEquipment.length && <p className="empty">没有符合条件的装备。</p>}</div>
       </aside>
 
-      {selected ? <section className="equipment-detail" key={`${state.maintenanceActorId??20}:${selected.id}`}><div className="detail-title"><div><p>{selected.slot.toUpperCase()}</p><h2>{selected.name} {selected.enhancementLevel > 0 && <span>+{selected.enhancementLevel}</span>}</h2></div><div className={`condition ${selected.broken ? 'broken' : percentage(selected) < state.settings.lowDurabilityThreshold ? 'warning' : ''}`}>{selected.broken ? '已破损' : `${Math.round(percentage(selected))}%`}</div></div>
-        <div className="detail-tags"><EquippedBadge equipped={selected.equipped} /><span>{selected.category === 'weapon' ? '武器' : selected.category === 'armor' ? '护甲' : '服装'}</span>{selected.enchanted && <span>✦ 已附魔</span>}{selected.unique && <span>唯一物品</span>}{selected.quest && <span>任务物品</span>}</div>
-        <div className="stat-grid"><div><small>耐久</small><b>{formatDurability(selected.current)} <span>/ {formatDurability(selected.maximum)}</span></b></div>{selected.category === 'weapon' && <div><small>攻击</small><b>{selected.damage ?? 0}</b></div>}{selected.category === 'armor' && <div><small>防御</small><b>{selected.armor ?? 0}</b></div>}<div><small>重量</small><b>{selected.weight.toFixed(1)}</b></div>{selected.category === 'weapon' && <div><small>攻速</small><b>{(selected.attackSpeed ?? 0).toFixed(2)}×</b></div>}{selected.chargeCapacity !== undefined && <div><small>附魔充能</small><b>{Math.round(selected.chargeCurrent ?? selected.chargeCapacity)} <span>/ {Math.round(selected.chargeCapacity)}</span></b>{(selected.chargeBonus ?? 0) > 0 && <i>容量强化 +{Math.round((selected.chargeBonus ?? 0) * 100)}%</i>}</div>}<div className="wear-stat"><small>耐久损耗</small><b>{selectedWearRate === undefined ? '—' : `-${selectedWearRate.toFixed(2)}`}<span>{selectedWearRate === undefined ? ' ' + selected.wearRateLabel : ` / ${selected.wearRateLabel}`}</span></b>{selectedWearRate !== undefined && <i>耐磨减免 {Math.round((selected.wearReduction ?? 0) * 100)}%</i>}{selected.movementWearRate !== undefined && <i>移动 −{selected.movementWearRate.toFixed(3)} / 1,000 距离单位</i>}</div></div>
-        <div className="detail-bar"><i style={{ width: `${percentage(selected)}%` }} /></div>
-        <section className="enchantment-info"><small>当前附魔</small><b>{selected.enchantment ?? '无'}</b>{!selected.enchantmentReplaceable && <span>此物品不可替换附魔</span>}</section>
-        <section className="action-cards">
-          <article className={"action-card repair" + (canRepair ? "" : " blocked")}>
-            <header><span className="action-card-icon">⚒</span><div><p>修复</p><small>{selected.current >= selected.maximum ? '耐久已满，无需修复' : !state.forge.active ? '需靠近锻造设施' : '恢复耐久，消耗材料'}</small></div></header>
-            <div className="action-card-body">{selected.current >= selected.maximum ? <small>耐久已满</small> : selected.repairMaterials.length ? <MaterialList materials={selected.repairMaterials} /> : <small>没有找到可用的锻造或强化配方</small>}</div>
-            <button disabled={!canRepair} onClick={() => send('repair', { id: selected.id,actorId:state.maintenanceActorId??0x14,equipmentEpoch:state.equipmentEpoch??'' })} type="button">{!state.forge.active ? '需锻造设施' : !selected.repairable ? '无法修复' : !hasRepairMaterials ? missingCost(selected.repairMaterials) ?? '材料不足' : '⚒ 修复'}{selected.repairable && <> · {costLabel(selected.repairMaterials)}</>}</button>
+      {selected ? <section className="equipment-detail" key={`${equipmentEpoch}:${actorId}:${selected.id}`}>
+        <header className="care-summary">
+          <div className="detail-title">
+            <h2 title={selected.slot}>{selected.name} {selected.enhancementLevel > 0 && <span>+{selected.enhancementLevel}</span>}</h2>
+            <div className="detail-tags">
+              <EquippedBadge equipped={selected.equipped} />
+              <span>{selected.category === 'weapon' ? '武器' : selected.category === 'armor' ? '护甲' : '服装'}</span>
+              {selected.enchanted && <span>✦ 已附魔</span>}
+              {selected.unique && <span>唯一物品</span>}
+              {selected.quest
+                ? <span className="quest-protection">任务保护 · 失败降级，耐久归零保留</span>
+                : <span className="breakage-risk">强化失败或耐久归零会分解</span>}
+            </div>
+          </div>
+          <div className="care-stats">
+            <div className={`care-stat health ${selected.broken ? 'broken' : percentage(selected) < state.settings.lowDurabilityThreshold ? 'warning' : ''}`}>
+              <span><StatIcon kind="health" />耐久 <em>{selected.broken ? '已破损' : `${Math.round(percentage(selected))}%`}</em></span>
+              <b>{formatDurability(selected.current)} <small>/ {formatDurability(selected.maximum)}</small></b>
+              <i style={{ width: `${percentage(selected)}%` }} />
+            </div>
+            {selected.category === 'weapon' && <div className="care-stat attack">
+              <span><StatIcon kind="attack" />攻击</span><b>{selected.damage ?? 0}</b>
+            </div>}
+            {selected.category === 'armor' && <div className="care-stat defense">
+              <span><StatIcon kind="defense" />防御</span><b>{selected.armor ?? 0}</b>
+            </div>}
+            <div className="care-stat weight">
+              <span><StatIcon kind="weight" />重量</span><b>{selected.weight.toFixed(1)}</b>
+            </div>
+            {selected.category === 'weapon' && <div className="care-stat speed">
+              <span><StatIcon kind="speed" />攻速</span><b>{(selected.attackSpeed ?? 0).toFixed(2)}×</b>
+            </div>}
+            {selected.chargeCapacity !== undefined && <div className="care-stat charge">
+              <span><StatIcon kind="charge" />充能</span>
+              <b>{Math.round(selected.chargeCurrent ?? selected.chargeCapacity)} <small>/ {Math.round(selected.chargeCapacity)}</small></b>
+            </div>}
+          </div>
+          <div className="care-badges">
+            <span className="enchant-badge">✦ {selected.enchantment ?? '无附魔'}{!selected.enchantmentReplaceable && '（不可替换）'}</span>
+            {(selected.chargeBonus ?? 0) > 0 && <span>充能容量 <b>+{Math.round((selected.chargeBonus ?? 0) * 100)}%</b></span>}
+            <span>损耗 <b>{selectedWearRate === undefined ? '—' : `-${selectedWearRate.toFixed(2)}`}</b> {selected.wearRateLabel}</span>
+            {selectedWearRate !== undefined && <span>耐磨减免 <b>{Math.round((selected.wearReduction ?? 0) * 100)}%</b></span>}
+            {selected.movementWearRate !== undefined && <span>移动损耗 <b>{selected.movementWearRate.toFixed(3)}</b> / 1,000 距离单位</span>}
+          </div>
+        </header>
+        {tab === 'workshop' && <EnhancementPage item={selected} forge={state.forge} revision={revision}
+          refreshResult={state.refreshResult} cancelButton={cancelReview}
+          onAction={(type, data) => send(type, { ...data, actorId, equipmentEpoch })}>
+          <article className="care-card repair">
+            <header><span>⚒</span>装备修复<b>养护</b></header>
+            <strong>耐久 <span>{formatDurability(selected.current)} → </span>{formatDurability(selected.maximum)}</strong>
+            {selected.current >= selected.maximum ? <small>耐久已满，无需修复</small> : selected.repairMaterials.length
+              ? <MaterialList materials={selected.repairMaterials} badges /> : <small>没有可用的修复配方</small>}
+            <footer><button disabled={!canRepair} onClick={() => send('repair', { id: selected.id, actorId, equipmentEpoch })} type="button">
+              {selected.current >= selected.maximum ? '耐久已满' : !state.forge.active ? '需锻造设施' : !selected.repairable ? '无法修复' : !hasRepairMaterials ? missingCost(selected.repairMaterials) ?? '材料不足' : '修复'}
+              {selected.repairable && <> · {costLabel(selected.repairMaterials)}</>}
+            </button></footer>
           </article>
-          {!followerSelected&&<article className={"action-card enhance" + (selected.broken ? " blocked" : "")}>
-            <header><span className="action-card-icon">✦</span><div><p>强化</p><small>{selected.broken ? '装备已损坏，请先修复' : '查看并挑选强化方案'}</small></div></header>
-            <div className="action-card-body"><small>可随时查看方案；强化和刷新需要靠近附魔台或锻造设备。</small></div>
-            <button disabled={selected.broken} onClick={() => { send('playWorkshopClick'); setEnhancingId(selected.id); }} type="button">{selected.broken ? '请先修复装备' : '✦ 进入强化'}</button>
-          </article>}
-        </section>
+        </EnhancementPage>}
       </section> : <section className="detail-empty">选择一件装备以查看详情。</section>}
-    </section>}
+    </section>
     </div>
     <section className="settings-page" hidden={tab !== 'settings'}>
       <div className="workshop-tabs settings-tabs" role="tablist" aria-label="设置分类"><button role="tab" aria-selected={settingsTab === 'general'} className={settingsTab === 'general' ? 'active' : ''} onClick={() => { setSettingsTab('general'); send('cancelHotkeyCapture'); }}>通用设置</button><button role="tab" aria-selected={settingsTab === 'equipment'} className={settingsTab === 'equipment' ? 'active' : ''} onClick={() => { setSettingsTab('equipment'); send('cancelHotkeyCapture'); }}>装备养护</button>{(state.unified || import.meta.env.DEV) && <>

@@ -7,6 +7,7 @@ export const arrowDemo: ArrowState = {
   ammoQueue: { available: true, enabled: true, ids: [21, 10], limit: 64 },
   followers: { available: true, consumeMagicArrows: true },
   soulPool: {
+    refreshGold: 200, canRefresh: true,
     available: true, enabled: true, points: 12, capacity: 20, tier: 1, absorbed: 37, upgradeGold: 1000, upgradeGain: 20, gold: 1850,
     options: [
       { id: 0, materials: [{ id: 203, name: '火盐', source: 'Skyrim.esm', count: 4, owned: 8 }, { id: 205, name: '死亡钟花', source: 'Skyrim.esm', count: 7, owned: 6 }] },
