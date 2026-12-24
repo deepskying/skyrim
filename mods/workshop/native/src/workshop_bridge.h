@@ -25,4 +25,5 @@ std::string CraftOrderJson();
 // Soul pool readout for the equipment HUD: enabled, points, capacity and tier only.
 std::string SoulPoolHudJson();
 std::string SurvivalHudJson();
+bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeated);
 }

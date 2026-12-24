@@ -1,3 +1,4 @@
+import { quickDefaults } from './QuickNeeds';
 import { ExchangePreview } from './ExchangePreview';
 import { ExchangeHud, exchangePreview, type ExchangeData } from './Exchange';
 import { MagicBottlesPage } from './arrows/MagicBottles';
@@ -176,6 +177,7 @@ function normalizeState(value: unknown): PanelState {
       cards: normalizeCards(rawForge.cards),
     },
     settings: {
+      quickNeeds: isRecord(rawSettings.quickNeeds) ? { ...quickDefaults, ...rawSettings.quickNeeds } : undefined,
       exchange: isRecord(rawSettings.exchange) ? { ...exchangePreview.settings, ...rawSettings.exchange } : undefined,
       recyclingHotkey: isRecord(rawSettings.recyclingHotkey) ? {
         enabled: flag(rawSettings.recyclingHotkey.enabled, true), holdToRecycleStack: flag(rawSettings.recyclingHotkey.holdToRecycleStack, true), legacyDetected: flag(rawSettings.recyclingHotkey.legacyDetected),
@@ -353,6 +355,7 @@ export function App() {
         if (q.type === 'beginHotkeyCapture') return { ...prev, capturingHotkey: true, capturingRecyclingHotkey: false };
         if (q.type === 'beginRecyclingHotkeyCapture') return { ...prev, capturingHotkey: false, capturingRecyclingHotkey: true };
         if (q.type === 'setRecyclingEnabled' || q.type === 'setRecyclingStackEnabled') return { ...prev, settings: { ...prev.settings, recyclingHotkey: { ...prev.settings.recyclingHotkey, available: true, [q.type === 'setRecyclingEnabled' ? 'enabled' : 'holdToRecycleStack']: q.enabled } } };
+        if (q.type === 'saveQuickNeeds') return {...prev,settings:{...prev.settings,quickNeeds:q.settings},message:'预览：生存快捷操作已保存。'};
         if (q.type === 'saveExchange') return {...prev,settings:{...prev.settings,exchange:q.settings},message:'预览：换购设置已保存。'};
         if (q.type === 'saveRecyclingHotkey') return { ...prev, capturingRecyclingHotkey: false, settings: { ...prev.settings, recyclingHotkey: { ...prev.settings.recyclingHotkey, available: true, keyCode: q.keyCode, safetyCode: q.safetyCode, label: q.keyCode === q.safetyCode ? recyclingKeyLabel(q.keyCode) : `${recyclingKeyLabel(q.safetyCode)} + ${recyclingKeyLabel(q.keyCode)}` } }, message: '预览：回收快捷键已更新。' };
         if (q.type === 'cancelHotkeyCapture') return { ...prev, capturingHotkey: false, capturingRecyclingHotkey: false };

@@ -511,6 +511,9 @@ bool unified_workshop::InstallArrows(){
 }
 std::string unified_workshop::CraftOrderJson(){return magic_bottles::Hud().dump();}
 std::string unified_workshop::SoulPoolHudJson(){return soul_pool::Hud().dump();}
+bool unified_workshop::QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeated) {
+    return workshop_survival::QuickConsume(waterKey, alcohol, overflow, repeated);
+}
 std::string unified_workshop::SurvivalHudJson(){return workshop_survival::Hud().dump();}
 void unified_workshop::ArrowMessage(SKSE::MessagingInterface::Message* message){Message(message);}
 #else

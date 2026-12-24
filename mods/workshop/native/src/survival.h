@@ -38,6 +38,13 @@ inline RE::TESQuest* iNeedQuest = nullptr;
 inline RE::SpellItem* iNeedAbility = nullptr;
 inline std::unordered_map<RE::FormID, survival_nutrition::Override> nutritionOverrides;
 
+struct PendingMeal {
+    RE::FormID id;
+    std::size_t meter;
+    ULONGLONG deadline;
+};
+inline PendingMeal meal{};
+
 inline bool Enabled() { return ready && !legacyNeeds; }
 inline int RefreshGold(int tier) { return soul_pool_rules::UpgradeGold(tier) / 5; }
 inline bool LegacyNeedsActive()
@@ -85,11 +92,13 @@ inline void Reset()
     meters = {};
     offers = {};
     clock = {};
+    meal = {};
     ready = false;
     workshop_survival_effects::Forget();
 }
 inline void Suspend()
 {
+    meal = {};
     ready = false;
     clock = {};
     workshop_survival_effects::BeforeLoad();
@@ -139,7 +148,7 @@ inline void LoadNutritionOverrides(RE::TESDataHandler* data)
     }
 }
 
-inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item)
+inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item, std::optional<bool> waterKey = {}, bool alcohol = false)
 {
     // ALCH forms do not reliably expose EditorID in the unmodified game.
     using EditorID = const char* (*)(RE::FormID);
@@ -154,8 +163,58 @@ inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item)
         if (keyword && keyword->GetFormEditorID()) keywords.emplace_back(keyword->GetFormEditorID());
     const auto registered = nutritionOverrides.find(item->GetFormID());
     const auto rule = registered != nutritionOverrides.end() ? std::optional{registered->second} : std::nullopt;
-    return survival_nutrition::Calculate({item->IsFood(), item->IsPoison() || item->IsMedicine(),
-        editor ? editor : "", name ? name : "", keywords, rule});
+    const survival_nutrition::Item input{item->IsFood(), item->IsPoison() || item->IsMedicine(),
+        editor ? editor : "", name ? name : "", keywords, rule};
+    if (!waterKey) return survival_nutrition::Calculate(input);
+    auto* file = item->GetFile(0);
+    if (survival_nutrition::KnownRaw(item->GetFormID(), file ? file->GetFilename() : std::string_view{})) return {};
+    return survival_nutrition::QuickNutrition(input, *waterKey, alcohol);
+}
+
+// Called on the game thread. Only the normal equip event credits nutrition.
+inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeated)
+{
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    if (!ready || !player || player->IsDead()) return false;
+    Tick();
+    if (!Enabled() || clock.sleeping) return false;
+    const auto now = GetTickCount64();
+    if (meal.id && now < meal.deadline) return false;
+    meal = {};
+    const auto target = waterKey ? survival_rules::water : survival_rules::food;
+    const auto& meter = meters[target];
+    const float missing = survival_nutrition::Missing(meter.current, meter.capacity);
+    if (missing <= 0) {
+        if (!repeated) RE::DebugNotification(waterKey ? "水分已满。" : "饱食已满。");
+        return false;
+    }
+    survival_nutrition::Candidate best{};
+    const auto inventory = player->GetInventory([](RE::TESBoundObject& obj) { return obj.Is(RE::FormType::AlchemyItem); });
+    for (const auto& [object, stack] : inventory) {
+        const auto& [count, entry] = stack;
+        if (count <= 0 || !entry || entry->IsQuestObject() || entry->IsFavorited()) continue;
+        auto* item = object->As<RE::AlchemyItem>();
+        if (!item || item->IsDeleted() || item->IsIgnored() || !item->GetName() || !*item->GetName()) continue;
+        const auto amount = Nutrition(item, waterKey, alcohol);
+        const int gain = waterKey ? amount.water : amount.food;
+        if (!gain) continue;
+        const survival_nutrition::Candidate candidate{gain, item->GetGoldValue(), item->GetFormID()};
+        if (survival_nutrition::Prefer(candidate, best, missing, overflow)) best = candidate;
+    }
+    if (!best.id) {
+        RE::DebugNotification(waterKey ? "背包中没有合适的补水物品。" : "背包中没有合适的食物。");
+        return false;
+    }
+    auto* item = RE::TESForm::LookupByID<RE::AlchemyItem>(best.id);
+    if (!item) return false;
+    meal = {best.id, target, now + 2000};
+    const auto before = player->GetItemCount(item);
+    if (before <= 0 || !player->DrinkPotion(item, nullptr) || player->GetItemCount(item) != before - 1) {
+        meal = {};
+        RE::DebugNotification("未能确认单次消耗，已停止补充。");
+        return false;
+    }
+    return true;
 }
 
 class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
@@ -171,9 +230,19 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
         if (restore.food > 0 || restore.water > 0) {
             Tick();
             if (!Enabled()) return RE::BSEventNotifyControl::kContinue;
+            const bool quick = meal.id == event->baseObject && GetTickCount64() <= meal.deadline;
+            const auto index = quick ? meal.meter : survival_rules::food;
+            const auto before = meters[index].current;
             survival_rules::Restore(meters[survival_rules::food], static_cast<float>(restore.food));
             survival_rules::Restore(meters[survival_rules::water], static_cast<float>(restore.water));
             SyncEffects();
+            if (quick) {
+                meal = {};
+                const auto roundValue = [](float v) { return std::to_string(static_cast<int>(std::ceil(v))); };
+                const auto message = std::string(item->GetName() ? item->GetName() : "食物") + " · " + names[index] +
+                    " " + roundValue(before) + " → " + roundValue(meters[index].current);
+                RE::DebugNotification(message.c_str());
+            }
         }
         return RE::BSEventNotifyControl::kContinue;
     }

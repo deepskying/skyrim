@@ -1,6 +1,9 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <tuple>
+#include <cmath>
 #include <cstddef>
 #include <initializer_list>
 #include <optional>
@@ -133,8 +136,9 @@ struct Item {
     std::optional<Override> rule;
 };
 
-inline Restore Calculate(const Item& item)
+inline Restore Calculate(const Item& item, Kind* classified = nullptr)
 {
+    if (classified) *classified = Kind::excluded;
     const auto keyword = [&](std::initializer_list<std::string_view> keys) {
         return std::ranges::any_of(keys, [&](auto key) {
             return std::ranges::find(item.keywords, key) != item.keywords.end();
@@ -193,6 +197,7 @@ inline Restore Calculate(const Item& item)
         else if (meat && raw) kind = Kind::rawMeat;
         else kind = solid.value_or(drink ? Kind::ordinaryDrink : Kind::ordinaryFood);
     }
+    if (classified) *classified = kind;
     auto result = amounts[static_cast<std::size_t>(kind)];
     const bool halfPortion = item.rule && item.rule->halfPortion ?
         *item.rule->halfPortion : (Small(editor) || Small(name));
@@ -201,5 +206,66 @@ inline Restore Calculate(const Item& item)
         result.water = (result.water + 1) / 2;
     }
     return result;
+}
+
+// Raw animal products can lack the raw keyword and localized names may omit "raw".
+inline bool KnownRaw(std::uint32_t id, std::string_view source)
+{
+    if (id < 0x01000000) {
+        return (id >= 0x65C99 && id <= 0x65C9F) || id == 0x669A2 || id == 0x669A4 ||
+            id == 0xF2011 || id == 0xEDB2E || id == 0xEBA03 || id == 0x10211A;
+    }
+    const auto local = id & 0xFFFFFF;
+    return (local == 0x3540 && Lower(source) == "hearthfires.esm") ||
+        ((local == 0x3BD14 || local == 0x3BD15) && Lower(source) == "dragonborn.esm");
+}
+
+inline Restore QuickNutrition(const Item& item, bool waterKey, bool allowAlcohol)
+{
+    Kind kind;
+    const auto amount = Calculate(item, &kind);
+    if (kind == Kind::excluded || kind == Kind::rawMeat) return {};
+    const auto editor = Lower(item.editor);
+    const auto name = Lower(item.name);
+    const auto tagged = [&](std::string_view key) {
+        return std::ranges::find(item.keywords, key) != item.keywords.end();
+    };
+    if (HasWord(name, "raw") || Has(name, {"生肉","生鱼","生鮮肉","生牛肉","生鹿肉","生鸡肉","生鲑鱼","未煮熟","uncooked"}) ||
+        Has(editor, {"rawmeat","rawfish","uncooked"}) || HasWord(editor,"raw")) return {};
+    const bool meat = tagged("VendorItemFoodMeat") || tagged("VendorItemFoodFish") ||
+        tagged("VendorItemFoodSeafood") || tagged("MAG_FoodTypeMeat") || tagged("MAG_FoodTypeFish");
+    const bool raw = tagged("VendorItemFoodRaw") || tagged("VendorItemFoodUncooked");
+    if (raw && (meat || (kind != Kind::produce && kind != Kind::milk && kind != Kind::water && kind != Kind::teaJuice))) return {};
+    if (kind == Kind::ordinaryFood && (Has(editor, {"beef", "venison", "salmon", "pheasant", "rabbit", "chicken", "horker", "seafood"}) ||
+        Has(name, {"肉", "鱼", "魚", "鲑", "鮭", "鹿腿", "鸡腿", "蟹腿", "虾", "salmon", "chicken", "venison", "beef"}))) return {};
+    if (meat && kind != Kind::cookedMeat && kind != Kind::soup && kind != Kind::stew) return {};
+    const bool alcohol = kind == Kind::beerMead || kind == Kind::wine || kind == Kind::spirits ||
+        tagged("VendorItemDrinkAlcohol") || tagged("MAG_FoodTypeAle") || tagged("MAG_FoodTypeWine") ||
+        tagged("MAG_FoodTypeMead") || Alcohol(editor) || Alcohol(name) || name.ends_with("酒");
+    if (alcohol && (!waterKey || !allowAlcohol)) return {};
+    return amount;
+}
+
+// Match the HUD: do not spend another item on a fractional deficit.
+inline float Missing(float current, int capacity)
+{
+    if (!std::isfinite(current) || capacity <= 0) return 0;
+    return (std::max)(0.0F, static_cast<float>(capacity) - std::ceil(current));
+}
+
+struct Candidate {
+    int gain;
+    int price;
+    std::uint32_t id;
+};
+
+inline bool Prefer(Candidate item, Candidate best, float missing, bool overflow)
+{
+    if (!std::isfinite(missing) || missing <= 0 || item.gain <= 0 || (!overflow && item.gain > missing)) return false;
+    if (!best.id) return true;
+    const auto rank = [missing](Candidate c) {
+        return std::tuple{c.gain > missing, std::abs(missing - c.gain), c.price, c.id};
+    };
+    return rank(item) < rank(best);
 }
 }

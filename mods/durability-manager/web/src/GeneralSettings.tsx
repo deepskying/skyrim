@@ -1,3 +1,4 @@
+import { QuickNeeds } from './QuickNeeds';
 import { ExchangeOptions } from './Exchange';
 import type { Dispatch, SetStateAction } from 'react';
 import type { PanelState, Settings } from './types';
@@ -9,6 +10,7 @@ export function GeneralSettings({ state, draft, setDraft, send }: { state: Panel
   return <>
     <div className="section-heading settings-heading"><div><p>GENERAL SETTINGS</p><h2>通用设置</h2></div><span className="settings-status">调整即时预览，保存后保留</span></div>
     <div className="settings-common"><div><h3>工坊快捷键</h3><p>{state.capturingHotkey ? '按下新的组合键，Esc 取消。' : '所有工坊栏目共用，录入后自动保存。'}</p></div><div className="hotkey-combo">{parts.map((part, i) => <span key={String(part)}>{i > 0 && <i>+</i>}<kbd>{part}</kbd></span>)}</div><button className="capture-button" onClick={() => send(state.capturingHotkey ? 'cancelHotkeyCapture' : 'beginHotkeyCapture')}>{state.capturingHotkey ? '取消等待' : '修改工坊快捷键'}</button></div>
+    {(state.unified || import.meta.env.DEV) && <QuickNeeds settings={state.settings} send={send}/> }
     <ExchangeOptions value={state.settings.exchange} send={send}/>
     <div className="settings-common"><div><h3>SkyUI 回收快捷键</h3><p>{state.capturingRecyclingHotkey ? '按下新按键，Esc 取消。单独使用左右 Alt / Ctrl / Shift 时，松开完成录入。' : '仅用于箭矢等非装备物品。装备请使用商人换购。支持单键或搭配一个修饰键；立即保存到工坊配置，跨存档生效。'}</p></div><div className="hotkey-combo"><kbd>{state.settings.recyclingHotkey?.label ?? '回收模块未就绪'}</kbd></div><button className="capture-button" disabled={!state.settings.recyclingHotkey?.available || state.savingRecyclingHotkey} onClick={() => send(state.capturingRecyclingHotkey ? 'cancelHotkeyCapture' : 'beginRecyclingHotkeyCapture')}>{state.savingRecyclingHotkey ? '正在更新…' : state.capturingRecyclingHotkey ? '取消回收键录入' : '录入回收快捷键'}</button></div>
     {state.settings.recyclingHotkey?.legacyDetected && <p className="forge-hint">检测到旧回收插件仍在加载。请停用 SimpleRecycling.esp 后重启游戏，避免重复回收。</p>}

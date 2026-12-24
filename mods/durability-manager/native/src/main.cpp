@@ -224,7 +224,7 @@ namespace
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.15.1";
+    constexpr std::string_view kPluginVersion = "2.16.0";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
@@ -3820,6 +3820,7 @@ namespace
     }
 
     #include "inventory_recycling.inl"
+    #include "survival_hotkeys.inl"
 
     void SaveRecyclingHotkey(std::uint32_t key, std::uint32_t safety)
     {
@@ -3890,6 +3891,9 @@ namespace
             { "settings", {
                 { "recyclingHotkey", RecyclingHotkeyState() },
                 { "exchange", barter::settings },
+#ifdef UNIFIED_WORKSHOP
+                { "quickNeeds", quick_needs::settings },
+#endif
                 { "hotkey", { { "key", KeyName(g_settings.hotkey.keyCode) }, { "keyCode", g_settings.hotkey.keyCode }, { "shift", g_settings.hotkey.requireShift }, { "ctrl", g_settings.hotkey.requireCtrl }, { "alt", g_settings.hotkey.requireAlt } } },
                 { "lowDurabilityThreshold", g_settings.lowDurabilityThreshold },
                 { "uiFontScale", g_settings.uiFontScale },
@@ -4019,6 +4023,12 @@ namespace
             SendState("请选择字母、F1–F12 或 Delete，可搭配 Shift / Ctrl / Alt。"); return true;
         }
         const HotkeyConfig binding{a_key, a_shift, a_ctrl, a_alt};
+#ifdef UNIFIED_WORKSHOP
+        if (quick_needs::Conflicts(binding,quick_needs::settings)) {
+            g_capturingHotkey=false;
+            SendState("此按键已用于快捷进食或饮水。"); return true;
+        }
+#endif
         g_settings.hotkey = binding;
         InputHandler::GetSingleton()->SetHotkey(binding);
         g_capturingHotkey = false;
@@ -4046,6 +4056,9 @@ namespace
                 const bool shift = request.value("shift", false), ctrl = request.value("ctrl", false), alt = request.value("alt", false);
                 (void)CaptureHotkey(*key, shift, ctrl, alt);
                 return;
+            }
+            if (type=="saveQuickNeeds" && g_panelVisible && g_prisma && g_view && g_prisma->HasFocus(g_view)) {
+                SendState(quick_needs::Save(request.at("settings"))); return;
             }
 #endif
             if (type=="saveExchange" && g_panelVisible) {
@@ -4472,6 +4485,8 @@ namespace
         const auto input = InputHandler::GetSingleton();
         input->SetHotkey(g_settings.hotkey);
 #ifdef UNIFIED_WORKSHOP
+        quick_needs::Load();
+        input->SetNeedsCallback(quick_needs::Handle);
         input->SetPageInputCallback([] { return g_prisma && g_prisma->views && g_prisma->HasFocus(g_view); });
 #endif
         input->SetToggleCallback(TogglePanel);
