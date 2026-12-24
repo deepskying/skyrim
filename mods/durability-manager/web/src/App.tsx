@@ -576,7 +576,7 @@ export function App() {
     <section className="settings-page" hidden={tab !== 'settings'}>
       <div className="workshop-tabs settings-tabs" role="tablist" aria-label="设置分类"><button role="tab" aria-selected={settingsTab === 'general'} className={settingsTab === 'general' ? 'active' : ''} onClick={() => { setSettingsTab('general'); send('cancelHotkeyCapture'); }}>通用设置</button><button role="tab" aria-selected={settingsTab === 'equipment'} className={settingsTab === 'equipment' ? 'active' : ''} onClick={() => { setSettingsTab('equipment'); send('cancelHotkeyCapture'); }}>装备养护</button>{(state.unified || import.meta.env.DEV) && <>
         <button role="tab" aria-selected={settingsTab === 'arrows'} className={settingsTab === 'arrows' ? 'active' : ''} onClick={() => { setSettingsTab('arrows'); send('cancelHotkeyCapture'); }}>魔法箭</button>
-        <button role="tab" aria-selected={settingsTab === 'bottleCollection'} className={settingsTab === 'bottleCollection' ? 'active' : ''} onClick={() => { setSettingsTab('bottleCollection'); send('cancelHotkeyCapture'); }}>魔法瓶采集</button>
+        <button role="tab" aria-selected={settingsTab === 'bottleCollection'} className={settingsTab === 'bottleCollection' ? 'active' : ''} onClick={() => { setSettingsTab('bottleCollection'); send('cancelHotkeyCapture'); }}>自动采集</button>
       </>}</div>
       <div hidden={settingsTab !== 'general'}><GeneralSettings active={tab === 'settings' && settingsTab === 'general'} state={state} draft={draft} setDraft={setDraft} send={send} /></div>
       <div hidden={settingsTab !== 'equipment'}><EquipmentSettings state={state} draft={draft} setDraft={setDraft} send={send} /></div>

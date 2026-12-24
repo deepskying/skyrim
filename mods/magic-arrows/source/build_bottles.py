@@ -1,5 +1,6 @@
 """Build stable ESL potion slots; the workshop restores their spell effects per save."""
 import struct
+from panel_power_records import build as build_power
 from paths import GAME, ROOT
 from plugin_records import records, subrecords, edid, sub, encode, group
 
@@ -55,6 +56,8 @@ def build():
         payload = sub(b'EDID', f'MBSlot{index:03}'.encode() + b'\0')
         payload += sub(b'FULL', '魔法瓶〔绑定待恢复〕'.encode() + b'\0')
         for key, value in retained:
+            if key == b'DATA':
+                value = struct.pack('<f', 0.0)
             if key == b'ENIT':
                 value = struct.pack('<II', 0, 0x10001) + value[8:]
             payload += sub(key, value)
@@ -72,22 +75,32 @@ def build():
         payload += sub(b'DNAM', b'\0')
         proxies.append(dict(sig=b'MGEF', form=0x01000900 + index, data=payload))
     shaders = {edid(r): r for r in records(GAME / 'Data/Skyrim.esm', {b'EFSH'})}
+    # Preserve D00/D01 for previously bound potions only.
     collection_effect, collection_spell = collection_recipe()
+    power = dict(build_power(0x01000D03, 0x01000D04, 'MBAutoCollect', '自动采集',
+                            '自动采集附近物品，持续 180 秒。再次使用可关闭。每株植物、每组散落物、每只昆虫或每条炼金鱼消耗 1 点法力，每具敌人尸体消耗 5 点。法力不足时暂停。',
+                            '开启或关闭自动采集。'))
     particles = collection_particles(shaders['HealCircleFXS'])
-    header = sub(b'HEDR', struct.pack('<fII', 1.7, len(slots) + len(proxies) + 7, 0xD03))
+    header = sub(b'HEDR', struct.pack('<fII', 1.7, len(slots) + len(proxies) + 9, 0xD05))
     header += sub(b'CNAM', b'linos\0') + sub(b'MAST', b'Skyrim.esm\0') + sub(b'DATA', bytes(8))
     output = ROOT / 'bottles/data/MagicBottles.esp'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(encode(dict(sig=b'TES4', flags=0x200, form=0, data=header))
-                       + group(b'MGEF', proxies + [collection_effect])
-                       + group(b'SPEL', [collection_spell]) + group(b'ALCH', slots)
+                       + group(b'MGEF', proxies + [collection_effect] + power[b'MGEF'])
+                       + group(b'SPEL', [collection_spell] + power[b'SPEL']) + group(b'ALCH', slots)
                        + group(b'EFSH', [particles]))
     actual = list(records(output))
-    assert len(actual) == 1156 and len({r['form'] for r in actual}) == 1156
-    assert all(0x01000800 <= r['form'] < 0x01000D03 for r in actual[1:])
-    assert len([r for r in actual if r['sig'] == b'MGEF']) == 1025
+    assert len(actual) == 1158 and len({r['form'] for r in actual}) == 1158
+    assert all(0x01000800 <= r['form'] < 0x01000D05 for r in actual[1:])
+    assert len([r for r in actual if r['sig'] == b'MGEF']) == 1026
+    assert all(struct.unpack('<f', next(v for k, v in subrecords(r['data']) if k == b'DATA'))[0] == 0.0 for r in actual if r['sig'] == b'ALCH')
     assert all(not any(k == b'EFID' for k, _ in subrecords(r['data'])) for r in actual if r['sig'] == b'ALCH')
-    spell = next(r for r in actual if r['sig'] == b'SPEL')
+    ability = next(r for r in actual if r['form'] == 0x01000D03)
+    fields = dict(subrecords(ability['data']))
+    assert ability['sig'] == b'SPEL' and struct.unpack('<I', fields[b'ETYP'])[0] == 0x25BEE
+    assert struct.unpack_from('<III', fields[b'SPIT']) == (0, 0xB00001, 3)
+    assert struct.unpack('<I', fields[b'EFID'])[0] == 0x01000D04
+    spell = next(r for r in actual if r['form'] == collection_spell['form'])
     fields = dict(subrecords(spell['data']))
     assert struct.unpack('<I', fields[b'EFID'])[0] == collection_effect['form']
     assert struct.unpack('<fII', fields[b'EFIT']) == (0, 0, 120)

@@ -1,5 +1,6 @@
 #pragma once
-#include "bottle_collection_rules.h"
+#include "collection_critters.h"
+#include <mutex>
 
 namespace bottle_collection {
 using json = nlohmann::json;
@@ -9,6 +10,7 @@ inline constexpr std::uint32_t record = 0x42434F4C;
 inline constexpr float radius = 500.f;
 inline Settings settings = Defaults();
 inline RE::EffectSetting* effect = nullptr;
+inline RE::SpellItem* power = nullptr;
 inline RE::SpellItem* recipe = nullptr;
 inline RE::TESEffectShader* particleShader = nullptr;
 inline std::array<RE::AlchemyItem*, divine_blood::recipes.size()> blood{};
@@ -16,10 +18,59 @@ inline ULONGLONG nextScan = 0;
 inline ULONGLONG lastTick = 0;
 inline float seconds = 0.f;
 inline std::atomic<bool> drank{false};
-inline bool showVisual = false;
+inline std::atomic<bool> toggleRequested{false};
+inline bool checkLegacyEffect = true;
+inline bool grantPower = true;
 inline std::unordered_map<RE::FormID, RE::ObjectRefHandle> combatants;
 inline std::unordered_set<RE::FormID> diagnosed;
 inline REL::Relocation<bool (*)(RE::Actor*, RE::AlchemyItem*, RE::ExtraDataList*)> originalDrink;
+
+struct CatchTarget { RE::FormID loot; Setting category; };
+inline std::unordered_map<RE::FormID, CatchTarget> critters;
+struct PendingCatch { RE::ObjectRefHandle ref; RE::FormID id, base, loot; float timeout; };
+inline std::vector<PendingCatch> pending;
+inline std::mutex awardLock;
+inline std::unordered_map<RE::FormID, unsigned> awards;
+
+inline void ClearCatches() {
+    pending.clear();
+    std::scoped_lock lock(awardLock);
+    awards.clear();
+}
+
+// Critter.OnActivate disables its reference then grants loot asynchronously.
+// One AddItem event can contain multiple wings and pays for exactly one catch.
+inline void SettleCatches(RE::PlayerCharacter& player, float elapsed) {
+    if (pending.empty()) return;
+    unsigned paid = 0;
+    {
+        std::scoped_lock lock(awardLock);
+        std::erase_if(pending, [&](PendingCatch& entry) {
+            const auto ref = entry.ref.get();
+            const bool gone = !ref || ref->IsDisabled() || ref->IsDeleted();
+            if (ConfirmCatch(gone, awards[entry.loot])) {
+                logger::info("Auto catch success ref={:08X} base={:08X} loot={:08X}", entry.id, entry.base, entry.loot);
+                ++paid;
+                return true;
+            }
+            entry.timeout -= elapsed;
+            if (entry.timeout > 0.f) return false;
+            logger::warn("Auto catch timeout ref={:08X} base={:08X} loot={:08X} gone={} unmatchedAwards={} cost=0",
+                entry.id, entry.base, entry.loot, gone, awards[entry.loot]);
+            return true;
+        });
+        std::erase_if(awards, [](const auto& pair) {
+            return std::ranges::none_of(pending, [&](const auto& entry) { return entry.loot == pair.first; });
+        });
+    }
+    if (paid) {
+        const float before = craft_order::Magicka(&player);
+        player.AsActorValueOwner()->RestoreActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage,
+            RE::ActorValue::kMagicka, -Cost(false) * paid);
+        logger::info("Auto catch payment count={} cost={} magickaBefore={} magickaAfter={}",
+            paid, Cost(false) * paid, before, craft_order::Magicka(&player));
+    }
+}
 
 inline void Suspend() { lastTick = 0; }
 
@@ -45,14 +96,36 @@ inline void Reset() {
     nextScan = 0;
     seconds = 0.f;
     drank = false;
-    showVisual = false;
+    toggleRequested = false;
+    checkLegacyEffect = true;
+    grantPower = true;
+    ClearCatches();
     combatants.clear();
     diagnosed.clear();
 }
 
 // Faction hostility can change when an actor dies. Remember actors that entered
 // combat against the player or a teammate, including combat before drinking.
-struct Events final : RE::BSTEventSink<RE::TESCombatEvent>, RE::BSTEventSink<RE::TESEquipEvent> {
+struct Events final : RE::BSTEventSink<RE::TESCombatEvent>, RE::BSTEventSink<RE::TESEquipEvent>,
+                      RE::BSTEventSink<RE::TESSpellCastEvent>, RE::BSTEventSink<RE::TESContainerChangedEvent> {
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* event,
+                                         RE::BSTEventSource<RE::TESContainerChangedEvent>*) override {
+        if (event && !event->oldContainer && event->newContainer == 0x14 && event->itemCount > 0) {
+            std::scoped_lock lock(awardLock);
+            if (auto it = awards.find(event->baseObj); it != awards.end()) ++it->second;
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
+
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESSpellCastEvent* event,
+                                         RE::BSTEventSource<RE::TESSpellCastEvent>*) override {
+        if (event && power && event->spell == power->GetFormID() &&
+            event->object.get() == RE::PlayerCharacter::GetSingleton())
+            toggleRequested = true;
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
     RE::BSEventNotifyControl ProcessEvent(const RE::TESCombatEvent* event,
                                          RE::BSTEventSource<RE::TESCombatEvent>*) override {
         if (event && event->newState == RE::ACTOR_COMBAT_STATE::kCombat && event->actor && event->targetActor) {
@@ -90,14 +163,35 @@ inline void Init(const std::filesystem::path& path) {
     effect = data ? data->LookupForm<RE::EffectSetting>(effectID, plugin) : nullptr;
     // Also suppress the body membrane when using an older MagicBottles.esp.
     if (effect) effect->data.effectShader = nullptr;
+    power = data ? data->LookupForm<RE::SpellItem>(0xD03, plugin) : nullptr;
     recipe = data ? data->LookupForm<RE::SpellItem>(recipeID, plugin) : nullptr;
     particleShader = data ? data->LookupForm<RE::TESEffectShader>(particleShaderID, plugin) : nullptr;
     for (std::size_t i = 0; i < blood.size(); ++i) blood[i] = divine_blood::Item(i);
+    if (data) {
+        auto registerCritters = [&](const char* file, const auto& specs) {
+            if (!data->LookupModByName(file)) return;
+            const auto before = critters.size();
+            for (const auto& spec : specs) {
+                auto* base = data->LookupForm<RE::TESObjectACTI>(spec.base, file);
+                auto* loot = data->LookupForm<RE::IngredientItem>(spec.loot, file);
+                if (base && loot) critters.emplace(base->GetFormID(), CatchTarget{loot->GetFormID(), spec.category});
+            }
+            logger::info("Auto collection: {} registered {}/{}", file, critters.size() - before, std::size(specs));
+        };
+        registerCritters("Skyrim.esm", vanillaCritters);
+        registerCritters("Complete Alchemy & Cooking Overhaul.esp", cacoCritters);
+        registerCritters("MoreColorfulCritters.esp", colorfulCritters);
+        logger::info("Auto collection: {} catchable critter forms", critters.size());
+    }
+    logger::info("Auto collection: MBAutoCollectPower={:08X} effect={} recipe={}",
+        power ? power->GetFormID() : 0u, effect != nullptr, recipe != nullptr);
     static Events events;
     if (effect && recipe) {
         REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
         originalDrink = table.write_vfunc(REL::Module::IsVR() ? 0x111 : 0x10F, Drink);
         if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) {
+            source->AddEventSink<RE::TESContainerChangedEvent>(&events);
+            source->AddEventSink<RE::TESSpellCastEvent>(&events);
             source->AddEventSink<RE::TESCombatEvent>(&events);
             source->AddEventSink<RE::TESEquipEvent>(&events);
         }
@@ -105,38 +199,39 @@ inline void Init(const std::filesystem::path& path) {
 }
 
 inline void Save(SKSE::SerializationInterface* serial) {
-    const float remaining = drank ? duration : seconds;
-    if (remaining > 0.f && !serial->WriteRecord(record, 1, &remaining, sizeof(remaining)))
+    const float current = drank ? std::max(seconds, legacyDuration) : seconds;
+    const float remaining = toggleRequested ? Toggle(current) : current;
+    if (!serial->WriteRecord(record, 2, &remaining, sizeof(remaining)))
         logger::error("Collection bottle duration save failed");
 }
 
 inline bool Load(SKSE::SerializationInterface* serial, std::uint32_t type, std::uint32_t version, std::uint32_t length) {
     if (type != record) return false;
     float remaining = 0.f;
-    if (version == 1 && length == sizeof(remaining) &&
+    if ((version == 1 || version == 2) && length == sizeof(remaining) &&
         serial->ReadRecordData(&remaining, sizeof(remaining)) == sizeof(remaining) &&
-        std::isfinite(remaining) && remaining > 0.f && remaining <= duration) {
+        std::isfinite(remaining) && remaining >= 0.f && remaining <= duration) {
         seconds = remaining;
-        showVisual = true;
+        checkLegacyEffect = false;
     }
     return true;
 }
 
 inline json State() {
-    json result{{"available", effect && recipe}};
+    json result{{"available", power && effect && recipe}};
     for (const auto& option : options) result[option.key] = Enabled(settings, option.id);
     return result;
 }
 
 inline void Change(const json& request, const std::filesystem::path& path) {
-    if (!effect || !recipe) throw std::runtime_error("请启用新版 MagicBottles.esp 后重新读档");
+    if (!power || !effect || !recipe) throw std::runtime_error("请启用新版 MagicBottles.esp 后重新读档");
     const auto key = request.at("key").get<std::string>();
     const auto option = std::ranges::find(options, key, &Option::key);
     if (option == options.end()) throw std::runtime_error("未知的采集选项");
     const bool enabled = request.at("enabled").get<bool>();
     const std::wstring iniKey(key.begin(), key.end());
     if (!WritePrivateProfileStringW(L"BottleCollection", iniKey.c_str(), enabled ? L"1" : L"0", path.c_str()))
-        throw std::runtime_error("魔法瓶采集设置保存失败");
+        throw std::runtime_error("自动采集设置保存失败");
     settings[static_cast<std::size_t>(option->id)] = enabled;
 }
 
@@ -161,16 +256,29 @@ inline bool IsEnemyCorpse(RE::Actor& actor, RE::PlayerCharacter& player) {
     return seen != combatants.end() && seen->second.get().get() == &actor;
 }
 
-inline void Loot(RE::Actor& actor, RE::PlayerCharacter& player) {
+// An accepted plant activation may still roll no produce.
+inline std::int64_t Count(RE::PlayerCharacter& player, RE::TESBoundObject* item) {
+    std::int64_t total = 0;
+    for (const auto& [object, entry] : player.GetInventory([item](RE::TESBoundObject& candidate) {
+        return item ? &candidate == item : candidate.Is(RE::FormType::Ingredient);
+    })) total += entry.first;
+    return total;
+}
+
+inline bool Loot(RE::Actor& actor, RE::PlayerCharacter& player) {
+    bool received = false;
     for (auto& [item, entry] : actor.GetInventory([](RE::TESBoundObject& object) {
         const auto category = LootCategory(object);
         return category && Enabled(settings, *category);
     })) {
-        if (!CanLoot(settings, player.IsInCombat())) return;
+        if (!CanLoot(settings, player.IsInCombat())) break;
         if (entry.first <= 0 || !entry.second || entry.second->IsQuestObject() || entry.second->GetOwner() ||
             !item->GetPlayable()) continue;
+        const auto before = received ? 0 : Count(player, item);
         actor.RemoveItem(item, entry.first, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, &player);
+        received = received || Count(player, item) > before;
     }
+    return received;
 }
 
 inline RE::TESBoundObject* Produce(RE::TESBoundObject* base) {
@@ -202,6 +310,10 @@ inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& 
     if (ref.HasQuestObject()) return "quest object";
     auto* base = ref.GetBaseObject();
     if (!base) return "no base";
+    if (const auto it = critters.find(base->GetFormID()); it != critters.end()) {
+        if (!ref.Is3DLoaded()) return "critter not loaded";
+        return Enabled(settings, it->second.category) ? nullptr : "critter category disabled";
+    }
     if (base->As<RE::AlchemyItem>()) {
         const auto category = LootCategory(*base);
         if (category != Setting::potions && category != Setting::food) return "not a potion or food";
@@ -237,52 +349,57 @@ inline void EmitParticles(RE::PlayerCharacter& player, float remaining) {
 inline void Tick(RE::PlayerCharacter* player) {
     if (!effect || !recipe || !player) { Suspend(); return; }
     if (player->IsDead()) {
+        ClearCatches();
         seconds = 0.f;
         drank = false;
-        showVisual = false;
+        toggleRequested = false;
+        checkLegacyEffect = false;
         Suspend();
         return;
     }
     if (!player->Is3DLoaded()) { Suspend(); return; }
-    const auto now = GetTickCount64();
-    const bool started = drank.exchange(false);
-    if (started) {
-        seconds = duration;
-        showVisual = true;
-        nextScan = now;
-        lastTick = now;
-        diagnosed.clear();
-        RE::DebugNotification("采集魔法瓶已生效");
+    if (grantPower && power) {
+        if (!player->HasSpell(power)) player->AddSpell(power);
+        grantPower = false;
     }
-    if (lastTick) seconds = Remaining(seconds, static_cast<float>(now - lastTick) / 1000.f);
+    // Only import pre-timer saves once, so a stopped power stays off.
+    if (checkLegacyEffect) {
+        checkLegacyEffect = false;
+        if (auto* effects = player->AsMagicTarget()->GetActiveEffectList()) {
+            for (const auto* active : *effects)
+                if (active && active->effect && active->effect->baseEffect == effect &&
+                    !active->flags.any(RE::ActiveEffect::Flag::kInactive, RE::ActiveEffect::Flag::kDispelled))
+                    seconds = std::max(seconds, std::min(legacyDuration, active->duration - active->elapsedSeconds));
+        }
+    }
+    const auto now = GetTickCount64();
+    const bool wasActive = seconds > 0.f;
+    const float elapsed = lastTick ? static_cast<float>(now - lastTick) / 1000.f : 0.f;
+    SettleCatches(*player, elapsed);
+    seconds = Remaining(seconds, elapsed);
     lastTick = now;
+    const bool legacy = drank.exchange(false);
+    if (legacy) seconds = std::max(seconds, legacyDuration);
+    const bool toggle = toggleRequested.exchange(false);
+    if (toggle) {
+        seconds = Toggle(seconds);
+        logger::info("Auto collection: toggled seconds={} combat={} magicka={}",
+            seconds, player->IsInCombat(), craft_order::Magicka(player));
+    }
+    if (seconds <= 0.f) {
+        if (toggle || wasActive) RE::DebugNotification(toggle ? "自动采集已关闭" : "自动采集已结束");
+        return;
+    }
+    const bool started = toggle || legacy;
+    if (started) {
+        nextScan = now;
+        diagnosed.clear();
+        RE::DebugNotification(toggle ? "自动采集已开启（180 秒）" : "采集魔法瓶已生效");
+    }
     EmitParticles(*player, seconds);
     if (now < nextScan) return;
     nextScan = now + 1000;
-    auto* target = player->AsMagicTarget();
-    bool engineEffect = target->HasMagicEffect(effect);
-    if (seconds <= 0.f && !engineEffect) return;
-    if (seconds <= 0.f) {
-        // A save made before the native timer was added can still have the vanilla effect.
-        if (auto* activeEffects = target->GetActiveEffectList()) {
-            float remaining = 0.f;
-            for (const auto* active : *activeEffects) {
-                if (active && active->effect && active->effect->baseEffect == effect &&
-                    !active->flags.any(RE::ActiveEffect::Flag::kInactive, RE::ActiveEffect::Flag::kDispelled))
-                    remaining = std::max(remaining, active->duration - active->elapsedSeconds);
-            }
-            EmitParticles(*player, remaining);
-        }
-    }
-    if (showVisual) {
-        showVisual = false;
-        if (started && !engineEffect) {
-            if (auto* caster = player->GetMagicCaster(RE::MagicSystem::CastingSource::kInstant))
-                caster->CastSpellImmediate(recipe, false, player, 1.f, false, 0.f, player);
-            engineEffect = target->HasMagicEffect(effect);
-        }
-        logger::info("Collection active remaining={} engineEffect={}", seconds, engineEffect);
-    }
+    if (!CanAfford(AvailableMana(craft_order::Magicka(player), pending.size()), false)) return;
     auto* tes = RE::TES::GetSingleton();
     if (!tes || !CanCollect(settings, player->IsInCombat())) return;
     // Keep a snapshot of handles. Harvesting or picking up a reference can
@@ -292,7 +409,7 @@ inline void Tick(RE::PlayerCharacter* player) {
         auto* base = ref ? ref->GetBaseObject() : nullptr;
         if (ref && (ref->As<RE::Actor>() ||
             (base && (base->Is(RE::FormType::Ingredient, RE::FormType::Flora, RE::FormType::Tree) ||
-                      base->As<RE::AlchemyItem>()))))
+                      base->As<RE::AlchemyItem>() || critters.contains(base->GetFormID())))))
             nearby.emplace_back(ref->GetFormID(), ref->GetHandle());
         return RE::BSContainer::ForEachResult::kContinue;
     });
@@ -314,14 +431,49 @@ inline void Tick(RE::PlayerCharacter* player) {
                 produce ? produce->GetFormID() : 0, ref->GetFormFlags(), block ? block : "eligible");
         }
         if (block) continue;
-        if (auto* actor = ref->As<RE::Actor>()) Loot(*actor, *player);
-        else if (ref->GetBaseObject()->Is(RE::FormType::Ingredient) || ref->GetBaseObject()->As<RE::AlchemyItem>())
-            player->PickUpObject(ref.get(), std::max(1, ref->extraList.GetCount()), false, false);
-        else {
-            const bool accepted = ref->ActivateRef(player, 0, nullptr, 1, false);
-            if (accepted) ++plantsActivated;
-            if (trace) logger::info("Collection plant activation ref={:08X} accepted={} flags={:08X}", id, accepted, ref->GetFormFlags());
+        auto* actor = ref->As<RE::Actor>();
+        const float mana = AvailableMana(craft_order::Magicka(player), pending.size());
+        if (!CanAfford(mana, false)) break;
+        if (!CanAfford(mana, actor != nullptr)) continue;
+        bool received = false;
+        if (actor) {
+            received = Loot(*actor, *player);
+        } else {
+            auto* base = ref->GetBaseObject();
+            if (const auto it = critters.find(base->GetFormID()); it != critters.end()) {
+                if (std::ranges::any_of(pending, [&](const auto& entry) { return entry.ref == handle; })) continue;
+                const auto loot = it->second.loot;
+                {
+                    std::scoped_lock lock(awardLock);
+                    awards.try_emplace(loot, 0);
+                }
+                const auto baseID = base->GetFormID();
+                if (ref->ActivateRef(player, 0, nullptr, 1, false)) {
+                    pending.push_back({handle, id, baseID, loot, 10.f});
+                    logger::info("Auto catch pending ref={:08X} base={:08X} loot={:08X}", id, baseID, loot);
+                } else {
+                    logger::warn("Auto catch activation failed ref={:08X} base={:08X} loot={:08X} cost=0", id, baseID, loot);
+                    if (std::ranges::none_of(pending, [&](const auto& entry) { return entry.loot == loot; })) {
+                        std::scoped_lock lock(awardLock);
+                        awards.erase(loot);
+                    }
+                }
+                continue;
+            }
+            auto* produce = Produce(base);
+            // For leveled lists the specific ingredient is decided by the engine.
+            auto* item = produce ? produce->As<RE::IngredientItem>() : base;
+            const auto before = Count(*player, item);
+            if (produce) {
+                if (ref->ActivateRef(player, 0, nullptr, 1, false)) ++plantsActivated;
+            } else {
+                player->PickUpObject(ref.get(), std::max(1, ref->extraList.GetCount()), false, false);
+            }
+            received = Count(*player, item) > before;
         }
+        if (received)
+            player->AsActorValueOwner()->RestoreActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage,
+                RE::ActorValue::kMagicka, -Cost(actor != nullptr));
     }
     if (started || plantsActivated)
         logger::info("Collection scan candidates={} plantActivations={}", nearby.size(), plantsActivated);

@@ -4,7 +4,7 @@ import type { Settings } from './types';
 import { recyclingKeyCode, recyclingKeyLabel } from './recycling-hotkey';
 import './shortcut-settings.css';
 
-export const quickDefaults = { food: 59, water: 60, hold: true, alcohol: true, overflow: true };
+export const quickDefaults = { food: 60, water: 59, hold: true, alcohol: true, overflow: true };
 type Target = 'food' | 'water';
 const label = (key: number) => key === 0 ? '关闭' : key === 26 ? '[' : key === 27 ? ']' : recyclingKeyLabel(key);
 const switches = {hold:'长按连续补充', alcohol:'饮水允许酒类', overflow:'允许恢复量溢出'};
@@ -59,7 +59,7 @@ export function QuickNeeds({ active, settings, send }: { active: boolean; settin
     <div className="shortcut-title"><h3>生存快捷操作</h3>
       <span>{capture ? '正在录入' : dirty ? '未保存' : '点击卡片改键'}</span>
     </div>
-    <div className="needs-pair">{(['food','water'] as const).map(id =>
+    <div className="needs-pair">{(['water','food'] as const).map(id =>
       <button type="button" key={id} className={id} aria-pressed={capture === id} disabled={!active}
         onClick={() => record(capture === id ? null : id)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

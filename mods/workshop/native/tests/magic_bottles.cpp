@@ -1,5 +1,6 @@
 #include "../../../magic-arrows/native/src/bottle_rules.h"
 #include "../../../magic-arrows/native/src/bottle_collection_rules.h"
+#include "../../../magic-arrows/native/src/collection_critters.h"
 #undef NDEBUG
 #include <array>
 #include <cassert>
@@ -57,13 +58,39 @@ int main(){
         assert(Refund(23,remaining,total)*total<=23*remaining);
     }
     using namespace bottle_collection;
-    assert(CanUseRecipe(true, false));
+    assert(!CanUseRecipe(true, false) && !CanUseRecipe(true, true));
+    assert(duration == 180.f && Toggle(0.f) == duration && Toggle(120.f) == 0.f);
+    assert(!CanAfford(0.99f, false) && CanAfford(1.f, false));
+    assert(!CanAfford(4.99f, true) && CanAfford(5.f, true));
     assert(CanUseRecipe(false, true));
     assert(!CanUseRecipe(false, false));
     assert(Remaining(duration, 0.f) == duration);
-    assert(Remaining(duration, 20.f) == 100.f);
+    assert(Remaining(duration, 20.f) == 160.f);
     assert(Remaining(1.f, 2.f) == 0.f);
+    static_assert(std::size(vanillaCritters) == 12 && std::size(cacoCritters) == 48);
+    static_assert(std::size(colorfulCritters) == 195);
+    unsigned fishCount = 0, insectCount = 0;
+    bool firstFirefly = false, lastFirefly = false;
+    std::uint32_t previous = 0;
+    for (const auto& spec : colorfulCritters) {
+        assert(spec.base > previous && spec.base <= 0xFFFFFF && spec.loot && spec.loot <= 0xFFFFFF);
+        previous = spec.base;
+        fishCount += spec.category == Setting::fish;
+        insectCount += spec.category == Setting::insects;
+        firstFirefly |= spec.base == 0xD67 && spec.loot == 0xD7D && spec.category == Setting::insects;
+        lastFirefly |= spec.base == 0x5090 && spec.loot == 0x5068 && spec.category == Setting::insects;
+    }
+    assert(fishCount == 15 && insectCount == 180 && firstFirefly && lastFirefly);
+    assert(!CanAfford(AvailableMana(1.f, 1), false));
+    assert(CanAfford(AvailableMana(6.f, 1), true));
+    unsigned awards = 1;
+    assert(!ConfirmCatch(false, awards) && awards == 1);
+    assert(ConfirmCatch(true, awards) && !ConfirmCatch(true, awards));
     auto collection = Defaults();
+    auto onlyFish = collection;
+    onlyFish[static_cast<std::size_t>(Setting::ingredients)] = false;
+    onlyFish[static_cast<std::size_t>(Setting::insects)] = false;
+    assert(Enabled(onlyFish, Setting::fish) && !Enabled(onlyFish, Setting::insects));
     assert(CanCollect(collection, false) && !CanCollect(collection, true));
     assert(CanLoot(collection, false) && !CanLoot(collection, true));
     for (const auto& option : options) {

@@ -1,6 +1,6 @@
-export type BottleSpell = { id: number; name: string; reason: string; mana: number; charge: number; collection?: boolean; concentration?: boolean; seconds?: number; effects: { name: string; magnitude: number; duration: number; perSecond?: boolean }[] };
+export type BottleSpell = { id: number; name: string; reason: string; mana: number; charge: number; concentration?: boolean; seconds?: number; effects: { name: string; magnitude: number; duration: number; perSecond?: boolean }[] };
 export type BottleCollection = {
-  pauseInCombat?: boolean;
+  pauseInCombat?: boolean; insects: boolean; fish: boolean;
   available: boolean; corpses: boolean; ingredients: boolean; divineBlood: boolean; gold: boolean;
   soulGems: boolean; gems: boolean; arrows: boolean; bolts: boolean; potions: boolean; food: boolean;
 };

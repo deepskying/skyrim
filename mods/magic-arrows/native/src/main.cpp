@@ -311,7 +311,7 @@ void Action(const char* raw){
                 }
             }
 #ifdef UNIFIED_WORKSHOP
-            if(type=="bottleCollectionSetting"){bottle_collection::Change(q,ConfigPath());Send("魔法瓶采集设置已保存");return;}
+            if(type=="bottleCollectionSetting"){bottle_collection::Change(q,ConfigPath());Send("自动采集设置已保存");return;}
             if(type=="survivalUpgrade"||type=="survivalRefresh"){
                 Send(workshop_survival::Apply(player,q,type=="survivalRefresh"));return;
             }

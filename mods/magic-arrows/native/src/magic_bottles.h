@@ -87,9 +87,13 @@ inline bottle_rules::Costs Costs(RE::SpellItem* spell,RE::PlayerCharacter* p){re
 inline bool Bind(int index){
     auto* item=Item(index);auto* spell=Spell(index);
     if(!item)return false;
+    item->weight=0.f;
     const bool valid=slots[index].reserved&&Denial(spell).empty();
     std::vector<std::unique_ptr<RE::Effect>> next;
     if(valid){
+        const bool soulHarvest=std::any_of(spell->effects.begin(),spell->effects.end(),[&](auto* e){
+            return DescriptionOnly(spell,e)==bottle_rules::Description::soulHarvest;
+        });
         int proxyIndex=0;
         next.reserve(spell->effects.size());
         for(auto* source:spell->effects){
@@ -97,14 +101,17 @@ inline bool Bind(int index){
             auto effect=std::unique_ptr<RE::Effect>(new RE::Effect());
             // Timed scripts use the original MGEF so Papyrus keeps its attached properties.
             effect->baseEffect=source->baseEffect;effect->effectItem=source->effectItem;effect->cost=source->cost;
-            if(Concentration(spell)){
+            const bool reveal=soulHarvest&&source->baseEffect->GetArchetype()==RE::EffectArchetype::kCloak;
+            if(Concentration(spell)||reveal){
                 auto* proxy=Proxy(index,proxyIndex++);if(!proxy)return false;
                 proxy->Copy(source->baseEffect);
                 proxy->data.castingType=RE::MagicSystem::CastingType::kFireAndForget;
                 proxy->data.delivery=RE::MagicSystem::Delivery::kSelf;
-                proxy->data.flags.reset(RE::EffectSetting::EffectSettingData::Flag::kNoDuration,
+                if(Concentration(spell))proxy->data.flags.reset(RE::EffectSetting::EffectSettingData::Flag::kNoDuration,
                     RE::EffectSetting::EffectSettingData::Flag::kPowerAffectsDuration);
-                effect->baseEffect=proxy;effect->effectItem.duration=bottle_rules::concentrationSeconds;
+                if(reveal){proxy->data.flags.reset(RE::EffectSetting::EffectSettingData::Flag::kHideInUI);proxy->fullName=spell->fullName;}
+                effect->baseEffect=proxy;
+                if(Concentration(spell))effect->effectItem.duration=bottle_rules::concentrationSeconds;
             }
             // Own new condition nodes; the engine evaluates them for the drinker.
             auto** tail=&effect->conditions.head;
@@ -120,17 +127,19 @@ inline bool Bind(int index){
     item->effects.clear();item->avEffectSetting=nullptr;item->hostileCount=0;
     // MagicItem owns effect objects once attached. No duplicate global owner at shutdown.
     for(auto& effect:next)item->effects.push_back(effect.release());
-    if (valid && spell == bottle_collection::recipe) {
-        item->InitItemImpl();
-        item->avEffectSetting = bottle_collection::effect;
-    }
+    // Slots load without EFID records. Rebuild the engine's magic-item metadata
+    // after attaching effects, just as it does for a normal loaded potion.
+    item->InitItemImpl();
+    item->avEffectSetting=item->effects.empty()?nullptr:item->effects.front()->baseEffect;
+    if(valid)logger::info("Magic bottle bound slot={} potion={:08X} spell={:08X} effects={} valid={} weight={}",
+        index,item->GetFormID(),spell->GetFormID(),item->effects.size(),item->IsValid(),item->weight);
     item->fullName=valid?("魔法瓶·"+crafting::Name(spell)).c_str():"魔法瓶〔来源缺失或不兼容〕";
     return valid;
 }
 inline void Reset(){slots.fill({});legacyOrders.clear();handled.clear();selectedSpell=0;restored=false;++epoch;}
 inline void Restore(){if(restored)return;for(int i=0;i<bottle_rules::capacity;++i)Bind(i);restored=true;++epoch;handled.clear();}
 inline bool CanUseRecipe(RE::PlayerCharacter* player, RE::SpellItem* spell) {
-    return spell && bottle_collection::CanUseRecipe(spell == bottle_collection::recipe, player->HasSpell(spell));
+    return spell && spell != bottle_collection::power && bottle_collection::CanUseRecipe(spell == bottle_collection::recipe, player->HasSpell(spell));
 }
 inline void Init(){
     craft_order::bottleValid=[](RE::PlayerCharacter* player, const craft_order_rules::Entry& entry) {
@@ -195,7 +204,7 @@ inline void Start(RE::PlayerCharacter* p,const json& q){
     const auto prior=slots[slot];slots[slot]={spell->GetFormID(),true};
     if(!Bind(slot)){slots[slot]=prior;throw std::runtime_error("魔法瓶效果封存失败");}
     craft_order::Payment payment;
-    try{for(auto s:materials)if(!payment.Take(p,s))throw std::runtime_error("材料扣除失败");
+    try{for(auto s:materials)if(!payment.Take(p,s))throw std::runtime_error("药水扣除失败");
         craft_order::queue.push_back(std::move(entry));++craft_order::revision;
     }catch(...){payment.Restore(p);slots[slot]=prior;if(!prior.reserved)Bind(slot);throw;}
     ++epoch;
@@ -209,14 +218,13 @@ inline json State(RE::PlayerCharacter* p,bool catalogue){
 
     if(p&&catalogue){
         std::unordered_set<RE::FormID> seen;
-        auto add=[&](RE::SpellItem* s){if(!s||!seen.insert(s->GetFormID()).second||s->GetDelivery()!=RE::MagicSystem::Delivery::kSelf||s->GetSpellType()!=RE::MagicSystem::SpellType::kSpell)return;
+        auto add=[&](RE::SpellItem* s){if(!s||s==bottle_collection::recipe||s==bottle_collection::power||!seen.insert(s->GetFormID()).second||s->GetDelivery()!=RE::MagicSystem::Delivery::kSelf||s->GetSpellType()!=RE::MagicSystem::SpellType::kSpell)return;
             const auto reason=Denial(s);const auto cost=Costs(s,p);json details=json::array();
             for(auto* e:s->effects)if(e&&e->baseEffect&&DescriptionOnly(s,e)==bottle_rules::Description::none)details.push_back({{"name",crafting::Name(e->baseEffect)},{"magnitude",e->effectItem.magnitude},{"duration",Concentration(s)?bottle_rules::concentrationSeconds:e->effectItem.duration},{"perSecond",Concentration(s)&&(e->baseEffect->GetArchetype()==RE::EffectArchetype::kValueModifier||e->baseEffect->GetArchetype()==RE::EffectArchetype::kDualValueModifier)&&!e->baseEffect->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kRecover)}});
-            spells.push_back({{"id",s->GetFormID()},{"name",crafting::Name(s)},{"reason",reason},{"mana",cost.mana},{"charge",cost.charge},{"effects",details},{"concentration",Concentration(s)},{"seconds",Concentration(s)?bottle_rules::concentrationSeconds:0},{"collection",s==bottle_collection::recipe}});
+            spells.push_back({{"id",s->GetFormID()},{"name",crafting::Name(s)},{"reason",reason},{"mana",cost.mana},{"charge",cost.charge},{"effects",details},{"concentration",Concentration(s)},{"seconds",Concentration(s)?bottle_rules::concentrationSeconds:0}});
         };
         if(auto* base=p->GetActorBase())if(auto* list=base->GetSpellList())for(std::uint32_t i=0;list->spells&&i<list->numSpells;++i)add(list->spells[i]);
         for(auto* s:p->GetActorRuntimeData().addedSpells)add(s);
-        add(bottle_collection::recipe);
         std::sort(spells.begin(),spells.end(),[](const json& a,const json& b){return a["name"].get<std::string>()<b["name"].get<std::string>();});
         if(!seen.contains(selectedSpell)){selectedSpell=0;for(const auto& s:spells)if(s["reason"]==""){selectedSpell=s["id"];break;}}
         auto* selected=RE::TESForm::LookupByID<RE::SpellItem>(selectedSpell);

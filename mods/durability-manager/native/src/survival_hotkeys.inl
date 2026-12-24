@@ -2,7 +2,7 @@
 namespace quick_needs {
 using needs_input::Trigger;
 using needs_input::Pulse;
-json settings{{"food",59},{"water",60},{"hold",true},{"alcohol",true},{"overflow",true}};
+json settings{{"food",60},{"water",59},{"hold",true},{"alcohol",true},{"overflow",true}};
 std::filesystem::path Path() { return ConfigPath().parent_path() / "EquipmentWorkshop.needs.json"; }
 
 bool Conflicts(const HotkeyConfig& binding, const json& s) {

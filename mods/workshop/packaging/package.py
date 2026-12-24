@@ -5,10 +5,17 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ROOT.parent
-VERSION = '2.16.3'
+VERSION = '2.16.4'
 RELEASE = f'AdventureWorkshop-{VERSION}'
 OUT = ROOT / 'packaging/release' / RELEASE
 PANEL_POWER = 'AdventureWorkshop.esp'
+
+def check_auto_collection(dll, bottles):
+    # The legacy bottle-only DLL cannot handle the lesser power in the newer ESP.
+    marker = b'MBAutoCollectPower'
+    for path in (dll, bottles):
+        if marker not in path.read_bytes():
+            raise RuntimeError(f'Auto Collect power missing from {path}. Rebuild before packaging.')
 
 def package():
     dll = ROOT / 'native/build/windows/x64/release/EquipmentWorkshop.dll'
@@ -18,6 +25,7 @@ def package():
     for required in (dll, equipment / 'web/dist/index.html', ROOT / 'packaging' / PANEL_POWER, arrows / 'data/MagicArrows.esp', arrows / 'bottles/data/MagicBottles.esp', blood / 'data/The Blood of Divines.esp', blood / 'data/DivineBlood_DISTR.ini', blood / 'data/SKSE/Plugins/DivineBlood.ini'):
         if not required.is_file():
             raise RuntimeError(f'Missing build output: {required}')
+    check_auto_collection(dll, arrows / 'bottles/data/MagicBottles.esp')
     # Use a fresh versioned staging tree so retired JS bundles cannot leak in.
     if OUT.exists():
         assert OUT.resolve().is_relative_to((ROOT / 'packaging/release').resolve())
@@ -50,7 +58,7 @@ def package():
     shutil.copy2(ROOT / 'native/vendor/MeridianUIAPI/LICENSE-MIT', OUT / 'Meridian-SDK-LICENSE.txt')
     shutil.copy2(ROOT / 'README.md', OUT / 'README.md')
     shutil.copy2(ROOT / 'docs/native-recycling-migration.md', OUT / 'NativeRecycling-migration.md')
-    (OUT / 'meta.ini').write_text(f'[General]\ngameName=Skyrim Special Edition\nversion={VERSION}\nnotes=Adventure Workshop with collection bottles.\n', encoding='utf-8')
+    (OUT / 'meta.ini').write_text(f'[General]\ngameName=Skyrim Special Edition\nversion={VERSION}\nnotes=Adventure Workshop with Auto Collect lesser power.\n', encoding='utf-8')
     assert [p.name for p in plugins.glob('*.dll')] == ['EquipmentWorkshop.dll']
     assert {p.name for p in OUT.glob('*.esp')} == {PANEL_POWER, 'MagicArrows.esp', 'MagicBottles.esp', 'The Blood of Divines.esp'}
     assert len(list((OUT / 'meshes/DivineBlood').glob('*.nif'))) == 16
