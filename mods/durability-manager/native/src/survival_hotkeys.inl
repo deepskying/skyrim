@@ -1,5 +1,7 @@
 #ifdef UNIFIED_WORKSHOP
 namespace quick_needs {
+using needs_input::Trigger;
+using needs_input::Pulse;
 json settings{{"food",59},{"water",60},{"hold",true},{"alcohol",true},{"overflow",true}};
 std::filesystem::path Path() { return ConfigPath().parent_path() / "EquipmentWorkshop.needs.json"; }
 
@@ -26,12 +28,20 @@ bool GameBinding(unsigned code) {
         if (map->GetMappedKey(event,RE::INPUT_DEVICE::kKeyboard)==code) return true;
     return false;
 }
+json GameBindings() {
+    auto result=json::array();
+    for (unsigned code:{26u,27u,59u,60u,61u,62u,63u,64u,65u,66u,67u,68u,87u,88u})
+        if (GameBinding(code)) result.push_back(code);
+    return result;
+}
 void Load() {
     std::ifstream file(Path());
-    if (!file) return;
-    auto s=json::parse(file,nullptr,false);
-    if (Valid(s)) settings=s;
-    else logger::warn("Invalid quick nutrition settings, using defaults");
+    if (file) {
+        auto s=json::parse(file,nullptr,false);
+        if (Valid(s)) settings=s;
+        else logger::warn("Invalid quick nutrition settings, using defaults");
+    }
+    logger::info("QuickNeeds initialized: {} conflicts={}",settings.dump(),GameBindings().dump());
 }
 std::string Save(const json& s) {
     if (!Valid(s)) return "进食和饮水需要不同的按键。";
@@ -43,64 +53,94 @@ std::string Save(const json& s) {
     if (!file || !MoveFileExW(tmp.c_str(),Path().c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
         return "保存失败，原生存快捷键保持不变。";
     settings=s;
+    logger::info("QuickNeeds saved: {}",s.dump());
     return "生存快捷操作已保存。";
 }
 
-bool Gameplay() {
+const char* Blocked() {
     auto* ui=RE::UI::GetSingleton();
     auto* controls=RE::ControlMap::GetSingleton();
     auto* player=RE::PlayerCharacter::GetSingleton();
-    if (!ui || !controls || !player || !g_environmentWearReady || !player->Is3DLoaded() ||
-        !player->GetParentCell() || player->IsDead() || player->IsInKillMove() || !ui->IsShowingMenus() ||
-        ui->GameIsPaused() || g_panelVisible || (g_prisma && g_prisma->HasAnyActiveFocus()) ||
-        controls->GetRuntimeData().textEntryCount || !controls->IsMenuControlsEnabled() || !controls->IsMovementControlsEnabled())
-        return false;
+    if (!ui || !controls || !player || !player->Is3DLoaded() || !player->GetParentCell()) return "not in world";
+    if (player->IsDead() || player->IsInKillMove()) return "player unavailable";
+    if (g_panelVisible || (g_prisma && g_prisma->HasAnyActiveFocus())) return "panel focus";
+    if (ui->GameIsPaused()) return "paused";
+    if (controls->GetRuntimeData().textEntryCount>0) return "text input";
+    if (!controls->IsMenuControlsEnabled() && !controls->IsMovementControlsEnabled()) return "controls disabled";
     for (auto name:{"Console","Main Menu","Loading Menu","InventoryMenu","MagicMenu","ContainerMenu","BarterMenu",
         "Dialogue Menu","Crafting Menu","MessageBoxMenu","Sleep/Wait Menu","FavoritesMenu","Journal Menu","MapMenu",
         "TweenMenu","StatsMenu","Book Menu","GiftMenu","Training Menu","RaceSex Menu","Lockpicking Menu"})
-        if (ui->IsMenuOpen(name)) return false;
-    return true;
+        if (ui->IsMenuOpen(name)) return name;
+    return nullptr;
 }
 
-unsigned heldKey=0;
-std::uint64_t menuEpoch=0;
-ULONGLONG nextUse=0;
-bool queued=false;
-bool Handle(const RE::ButtonEvent& button) {
-    const auto key=button.GetIDCode();
-    if (!key || (settings["food"]!=key && settings["water"]!=key)) return false;
-    if (button.IsUp()) {
-        if (heldKey==key) heldKey=0;
-        return false;
-    }
-    const bool repeat=button.IsHeld();
-    if (repeat && heldKey!=key) return false;
-    if (((GetAsyncKeyState(VK_SHIFT)|GetAsyncKeyState(VK_CONTROL)|GetAsyncKeyState(VK_MENU))&0x8000) ||
-        (g_settings.hotkey.keyCode==key && Conflicts(g_settings.hotkey,settings)) ||
-        (repeat && menuEpoch!=g_recyclingEpoch) || !Gameplay() || GameBinding(key)) {
-        heldKey=0;
-        return false;
-    }
-    if (button.IsDown()) {
-        menuEpoch=g_recyclingEpoch;
-        heldKey=settings["hold"]==true ? key : 0;
-    } else if (!repeat || button.HeldDuration()<1.0F) return true;
-    const auto now=GetTickCount64();
-    if (queued || now<nextUse) return true;
+bool capturing=false;
+std::array<Trigger,2> triggers;
+std::array<bool,2> pending{};
+void Schedule(unsigned index,unsigned key,bool repeat) {
+    auto& trigger=triggers[index];
+    if (pending[index]) return;
     auto* tasks=SKSE::GetTaskInterface();
-    if (!tasks) return false;
-    queued=true;
-    nextUse=now+450;
-    tasks->AddTask([key,repeat,ticket=menuEpoch] {
-        queued=false;
-        if (repeat && heldKey!=key) return;
+    if (!tasks) { trigger.Cancel(); logger::warn("QuickNeeds task interface unavailable"); return; }
+    pending[index]=true;
+    tasks->AddTask([index,key,repeat,serial=trigger.serial,epoch=g_stateEpoch] {
+        pending[index]=false;
+        auto& state=triggers[index];
+        if (state.serial!=serial || (repeat && (!state.down || !state.next))) return;
         try {
-            if (ticket==g_recyclingEpoch && Gameplay() &&
-                unified_workshop::QuickConsume(settings["water"]==key,settings["alcohol"]==true,settings["overflow"]==true,repeat)) return;
-        } catch (const std::exception& e) { logger::warn("Quick nutrition stopped: {}",e.what()); }
-        heldKey=0;
+            const auto* reason=Blocked();
+            if (epoch!=g_stateEpoch || settings[index ? "water":"food"]!=key) reason="state changed";
+            if (reason) logger::info("QuickNeeds cancelled key={} reason={}",key,reason);
+            else if (unified_workshop::QuickConsume(index==1,settings["alcohol"]==true,settings["overflow"]==true,repeat)) return;
+        } catch (const std::exception& e) { logger::warn("QuickNeeds stopped: {}",e.what()); }
+        state.Cancel();
     });
-    return true;
+}
+
+// Called once per input batch, including batches where another UI removed a button event.
+bool Poll(RE::InputEvent* const* events) {
+    auto* devices=RE::BSInputDeviceManager::GetSingleton();
+    auto* keyboard=devices ? devices->GetKeyboard() : nullptr;
+    const auto pressed=[keyboard](unsigned k){ return keyboard && k && k<256 && (keyboard->curState[k]&0x80)!=0; };
+    const bool modified=pressed(42)||pressed(54)||pressed(29)||pressed(157)||pressed(56)||pressed(184);
+    const std::array keys{settings.at("food").get<unsigned>(),settings.at("water").get<unsigned>()};
+    std::array<bool,2> eventDown{}, eventUp{};
+    const bool record=capturing && g_panelVisible && g_prisma && g_view && g_prisma->HasFocus(g_view);
+    if (!g_panelVisible) capturing=false;
+    for (auto* e=events ? *events : nullptr;e;e=e->next) {
+        if (e->GetEventType()!=RE::INPUT_EVENT_TYPE::kButton) continue;
+        const auto* b=e->AsButtonEvent();
+        if (!b || b->GetDevice()!=RE::INPUT_DEVICE::kKeyboard) continue;
+        const auto code=b->GetIDCode();
+        if (record && b->IsDown() && !recycling::Modifier(code)) {
+            const auto script="window.dispatchEvent(new CustomEvent('needs-key',{detail:"+
+                std::to_string(modified && code!=1 ? -1 : static_cast<int>(code))+"}))";
+            g_prisma->Invoke(g_view,script.c_str());
+        }
+        for (unsigned i=0;i<2;++i) if (keys[i] && code==keys[i]) {
+            eventDown[i] |= b->IsPressed();
+            eventUp[i] |= b->IsUp();
+        }
+    }
+    const auto now=GetTickCount64();
+    for (unsigned i=0;i<2;++i) {
+        auto& trigger=triggers[i];
+        const auto key=keys[i];
+        const auto pulse=trigger.Update(eventDown[i] || (!eventUp[i] && pressed(key)),settings.at("hold")==true,now);
+        if (pulse==Pulse::none) {
+            if (trigger.next && (modified || Blocked())) trigger.Cancel();
+            continue;
+        }
+        const bool repeat=pulse==Pulse::repeat;
+        const char* reason=Blocked();
+        if (modified) reason="modifier";
+        else if (GameBinding(key) || (g_settings.hotkey.keyCode==key && Conflicts(g_settings.hotkey,settings))) reason="binding conflict";
+        logger::info("QuickNeeds {} key={} source={} result={}",repeat?"repeat":"tap",key,
+            eventDown[i]?"event":"keyboard",reason?reason:"queued");
+        if (reason) trigger.Cancel();
+        else Schedule(i,key,repeat);
+    }
+    return record;
 }
 }
 #endif

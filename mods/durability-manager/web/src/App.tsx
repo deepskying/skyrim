@@ -177,6 +177,7 @@ function normalizeState(value: unknown): PanelState {
       cards: normalizeCards(rawForge.cards),
     },
     settings: {
+      needsConflicts: Array.isArray(rawSettings.needsConflicts) ? rawSettings.needsConflicts.map(Number) : [],
       quickNeeds: isRecord(rawSettings.quickNeeds) ? { ...quickDefaults, ...rawSettings.quickNeeds } : undefined,
       exchange: isRecord(rawSettings.exchange) ? { ...exchangePreview.settings, ...rawSettings.exchange } : undefined,
       recyclingHotkey: isRecord(rawSettings.recyclingHotkey) ? {
@@ -577,7 +578,7 @@ export function App() {
         <button role="tab" aria-selected={settingsTab === 'arrows'} className={settingsTab === 'arrows' ? 'active' : ''} onClick={() => { setSettingsTab('arrows'); send('cancelHotkeyCapture'); }}>魔法箭</button>
         <button role="tab" aria-selected={settingsTab === 'bottleCollection'} className={settingsTab === 'bottleCollection' ? 'active' : ''} onClick={() => { setSettingsTab('bottleCollection'); send('cancelHotkeyCapture'); }}>魔法瓶采集</button>
       </>}</div>
-      <div hidden={settingsTab !== 'general'}><GeneralSettings state={state} draft={draft} setDraft={setDraft} send={send} /></div>
+      <div hidden={settingsTab !== 'general'}><GeneralSettings active={tab === 'settings' && settingsTab === 'general'} state={state} draft={draft} setDraft={setDraft} send={send} /></div>
       <div hidden={settingsTab !== 'equipment'}><EquipmentSettings state={state} draft={draft} setDraft={setDraft} send={send} /></div>
       <ArrowSettings state={arrows.state} action={arrows.action} active={panelVisible && tab === 'settings' && settingsTab === 'arrows'} />
       {settingsTab === 'bottleCollection' && <BottleCollectionSettings collection={arrows.state.bottleCollection} action={arrows.action} message={arrows.state.message} />}

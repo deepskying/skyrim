@@ -1,3 +1,4 @@
+#include "../../../durability-manager/native/src/needs_trigger.h"
 #include "../../../durability-manager/native/src/hud_rules.h"
 #include "../src/survival_rules.h"
 #include "../src/survival_nutrition.h"
@@ -7,6 +8,19 @@
 
 int main()
 {
+    using needs_input::Pulse;
+    needs_input::Trigger trigger;
+    assert(trigger.Update(true,true,10)==Pulse::tap);
+    assert(trigger.Update(true,true,11)==Pulse::none);
+    assert(trigger.Update(true,true,1009)==Pulse::none);
+    assert(trigger.Update(true,true,1010)==Pulse::repeat);
+    assert(trigger.Update(true,true,1459)==Pulse::none);
+    assert(trigger.Update(true,true,1460)==Pulse::repeat);
+    trigger.Cancel();
+    assert(trigger.Update(true,true,2000)==Pulse::none);
+    assert(trigger.Update(false,true,2010)==Pulse::none);
+    assert(trigger.Update(true,false,2011)==Pulse::tap);
+    assert(trigger.Update(true,false,4011)==Pulse::none);
     using durability_hud::ShouldDisplay;
     for (unsigned value : {4, 6, 8, 10, 12}) assert(durability_hud::NormalizeMaxItems(value) == value);
     for (unsigned value : {0, 1, 5, 7, 9, 11, 13, 100}) assert(durability_hud::NormalizeMaxItems(value) == 8);

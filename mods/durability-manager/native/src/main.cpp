@@ -6,6 +6,7 @@
 #include "../../../../shared/panel-power/panel_power.h"
 #include "PrismaUI_API.h"
 #include "input_handler.h"
+#include "needs_trigger.h"
 #include "enhancement_rules.h"
 #include "reinforced_name.h"
 #include "enhancement_drafts.h"
@@ -224,7 +225,7 @@ namespace
     constexpr std::uint32_t kMaxDurabilityRecords = 100000;
     constexpr std::uint32_t kMaxPersistedDisplayNameBytes = 2048;
 #ifdef UNIFIED_WORKSHOP
-    constexpr std::string_view kPluginVersion = "2.16.1";
+    constexpr std::string_view kPluginVersion = "2.16.2";
 #else
     constexpr std::string_view kPluginVersion = "0.1.56";
 #endif
@@ -3893,6 +3894,7 @@ namespace
                 { "exchange", barter::settings },
 #ifdef UNIFIED_WORKSHOP
                 { "quickNeeds", quick_needs::settings },
+                { "needsConflicts", quick_needs::GameBindings() },
 #endif
                 { "hotkey", { { "key", KeyName(g_settings.hotkey.keyCode) }, { "keyCode", g_settings.hotkey.keyCode }, { "shift", g_settings.hotkey.requireShift }, { "ctrl", g_settings.hotkey.requireCtrl }, { "alt", g_settings.hotkey.requireAlt } } },
                 { "lowDurabilityThreshold", g_settings.lowDurabilityThreshold },
@@ -4055,6 +4057,10 @@ namespace
                 if (!key) return;
                 const bool shift = request.value("shift", false), ctrl = request.value("ctrl", false), alt = request.value("alt", false);
                 (void)CaptureHotkey(*key, shift, ctrl, alt);
+                return;
+            }
+            if (type=="captureNeeds" && g_panelVisible) {
+                quick_needs::capturing=request.value("active",false);
                 return;
             }
             if (type=="saveQuickNeeds" && g_panelVisible && g_prisma && g_view && g_prisma->HasFocus(g_view)) {
@@ -4486,7 +4492,7 @@ namespace
         input->SetHotkey(g_settings.hotkey);
 #ifdef UNIFIED_WORKSHOP
         quick_needs::Load();
-        input->SetNeedsCallback(quick_needs::Handle);
+        input->SetNeedsCallback(quick_needs::Poll);
         input->SetPageInputCallback([] { return g_prisma && g_prisma->views && g_prisma->HasFocus(g_view); });
 #endif
         input->SetToggleCallback(TogglePanel);

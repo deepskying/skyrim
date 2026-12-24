@@ -175,34 +175,55 @@ inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item, std::optiona
 inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeated)
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
-    if (!ready || !player || player->IsDead()) return false;
+    if (!ready || !player || player->IsDead()) {
+        logger::info("QuickNeeds unavailable: ready={}",ready);
+        return false;
+    }
     Tick();
-    if (!Enabled() || clock.sleeping) return false;
+    if (!Enabled() || clock.sleeping) {
+        logger::info("QuickNeeds disabled: legacy={} sleeping={}",legacyNeeds,clock.sleeping);
+        if (legacyNeeds && !repeated) RE::DebugNotification("iNeed 正在管理生存状态，工坊快捷补充已暂停。");
+        return false;
+    }
     const auto now = GetTickCount64();
-    if (meal.id && now < meal.deadline) return false;
+    if (meal.id && now < meal.deadline) {
+        logger::info("QuickNeeds awaiting equip event for {:08X}",meal.id);
+        return false;
+    }
     meal = {};
     const auto target = waterKey ? survival_rules::water : survival_rules::food;
     const auto& meter = meters[target];
     const float missing = survival_nutrition::Missing(meter.current, meter.capacity);
+    logger::info("QuickNeeds target={} current={}/{} missing={} alcohol={} overflow={}",
+        names[target],meter.current,meter.capacity,missing,alcohol,overflow);
     if (missing <= 0) {
         if (!repeated) RE::DebugNotification(waterKey ? "水分已满。" : "饱食已满。");
         return false;
     }
     survival_nutrition::Candidate best{};
+    unsigned protectedStacks=0, matching=0;
     const auto inventory = player->GetInventory([](RE::TESBoundObject& obj) { return obj.Is(RE::FormType::AlchemyItem); });
     for (const auto& [object, stack] : inventory) {
         const auto& [count, entry] = stack;
-        if (count <= 0 || !entry || entry->IsQuestObject() || entry->IsFavorited()) continue;
+        if (count <= 0 || !entry) continue;
+        if (entry->IsQuestObject() || entry->IsFavorited()) { ++protectedStacks; continue; }
         auto* item = object->As<RE::AlchemyItem>();
         if (!item || item->IsDeleted() || item->IsIgnored() || !item->GetName() || !*item->GetName()) continue;
         bool isAlcohol = false;
         const auto amount = Nutrition(item, waterKey, alcohol, &isAlcohol);
         const int gain = waterKey ? amount.water : amount.food;
         if (!gain) continue;
+        ++matching;
         const survival_nutrition::Candidate candidate{gain, item->GetGoldValue(), item->GetFormID(), isAlcohol};
         if (survival_nutrition::Prefer(candidate, best, missing, overflow)) best = candidate;
     }
+    logger::info("QuickNeeds inventory={} protected={} matching={} selected={:08X} gain={}",
+        inventory.size(),protectedStacks,matching,best.id,best.gain);
     if (!best.id) {
+        if (matching && !overflow) {
+            RE::DebugNotification("可用物品的恢复量都超过缺口，可在生存快捷操作中允许溢出。");
+            return false;
+        }
         RE::DebugNotification(waterKey ? "背包中没有合适的补水物品。" : "背包中没有合适的食物。");
         return false;
     }
@@ -210,7 +231,10 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
     if (!item) return false;
     meal = {best.id, target, now + 2000};
     const auto before = player->GetItemCount(item);
-    if (before <= 0 || !player->DrinkPotion(item, nullptr) || player->GetItemCount(item) != before - 1) {
+    const bool accepted=before>0 && player->DrinkPotion(item, nullptr);
+    const auto after=player->GetItemCount(item);
+    logger::info("QuickNeeds consume {:08X} accepted={} inventory={} -> {}",best.id,accepted,before,after);
+    if (!accepted || after != before - 1) {
         meal = {};
         RE::DebugNotification("未能确认单次消耗，已停止补充。");
         return false;
@@ -238,6 +262,7 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
             survival_rules::Restore(meters[survival_rules::water], static_cast<float>(restore.water));
             SyncEffects();
             if (quick) {
+                logger::info("QuickNeeds restored {:08X} {}={} -> {}",meal.id,names[index],before,meters[index].current);
                 meal = {};
                 const auto roundValue = [](float v) { return std::to_string(static_cast<int>(std::ceil(v))); };
                 const auto message = std::string(item->GetName() ? item->GetName() : "食物") + " · " + names[index] +

@@ -27,7 +27,7 @@ public:
 
     void SetRecyclingCaptureCallback(std::function<bool(std::uint32_t, bool)> callback) { recyclingCapture_ = std::move(callback); }
     void SetInventoryRecyclingCallback(std::function<bool(std::uint32_t, bool)> callback) { inventoryRecycling_ = std::move(callback); }
-    void SetNeedsCallback(std::function<bool(const RE::ButtonEvent&)> callback) { needs_ = std::move(callback); }
+    void SetNeedsCallback(std::function<bool(RE::InputEvent* const*)> callback) { needs_ = std::move(callback); }
     void SetHotkey(const HotkeyConfig& a_hotkey) { hotkey_ = a_hotkey; }
     void SetToggleCallback(std::function<void()> a_callback) { toggleCallback_ = std::move(a_callback); }
     void SetEscapeCallback(std::function<bool()> a_callback) { escapeCallback_ = std::move(a_callback); }
@@ -47,6 +47,7 @@ public:
 
     RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
     {
+        if (needs_ && needs_(a_events)) return RE::BSEventNotifyControl::kContinue;
         if (pageInput_ && pageInput_()) return RE::BSEventNotifyControl::kContinue;
         if (inventoryRecycling_) inventoryRecycling_(0, false);
         if (!a_events) return RE::BSEventNotifyControl::kContinue;
@@ -54,7 +55,6 @@ public:
             if (event->GetEventType() != RE::INPUT_EVENT_TYPE::kButton) continue;
             const auto* button = event->AsButtonEvent();
             if (!button || button->GetDevice() != RE::INPUT_DEVICE::kKeyboard) continue;
-            if (needs_ && needs_(*button)) continue;
             if (!button->IsDown() && !button->IsUp()) continue;
             const auto key = button->GetIDCode();
             if (recyclingCapture_ && recyclingCapture_(key, button->IsDown())) continue;
@@ -78,7 +78,7 @@ private:
 
     std::function<bool(std::uint32_t, bool)> recyclingCapture_;
     std::function<bool(std::uint32_t, bool)> inventoryRecycling_;
-    std::function<bool(const RE::ButtonEvent&)> needs_;
+    std::function<bool(RE::InputEvent* const*)> needs_;
     HotkeyConfig hotkey_{};
     std::function<void()> toggleCallback_;
     std::function<bool()> escapeCallback_;

@@ -60,19 +60,44 @@ const keys=[51,52,203,205,184,56,29,157,211,57, ...Array.from({length:10},(_,i)=
   ...Array.from({length:35},(_,i)=>16+i).filter(k=>!recyclingKeyLabel(k).startsWith('Scan') && ![29,42].includes(k))];
 export function ExchangeOptions({ value, send }: { value?: ExchangeSettings; send: WorkshopAction }) {
   const [s,set] = useState(value ?? defaults);
+  const saved = JSON.stringify(value ?? defaults);
+  useLayoutEffect(() => set(JSON.parse(saved)), [saved]);
   const conflict = new Set([s.left,s.right,s.submit]).size !== 3;
   const toggles = {enabled:'启用换购',preview:'无商人时预览',confirmSpecial:'特殊装备二次确认',repeat:'长按连续调整',wrap:'数量循环',avoid:'避让屏幕边缘'};
   const ranges = {radius:['商人距离',50,5000,50],scoreRate:['装备价值倍率',0.1,10,0.1],priceRate:['材料价格倍率',0.1,10,0.1],
     x:['水平偏移 px',-3000,3000,1],y:['垂直偏移 px',-3000,3000,1],scale:['面板缩放 %',60,160,5],opacity:['背景不透明度 %',30,100,5],motion:['过渡时间 ms',0,500,10]} as const;
-  return <details className="settings-common exchange-options">
-    <summary>装备换购 · 商人与悬浮面板</summary>
-    <p>在商人附近打开背包即可换购，随从除外。按住 Shift 查看价值明细，配合数量键跳至最少或全部。滑动条仅显示数量，使用下方按键调整。过渡时间设为 0 可关闭动画。</p>
-    <div>{Object.entries(toggles).map(([key,text])=><label key={key}><input type="checkbox" checked={!!s[key as keyof ExchangeSettings]} onChange={e=>set({...s,[key]:e.target.checked})}/>{text}</label>)}</div>
-    <div><label>面板位置<select value={s.position} onChange={e=>set({...s,position:e.target.value})}><option value="row">跟随选中行</option><option value="mouse">跟随鼠标</option><option value="fixed">固定位置</option></select></label>
+  const field = (key: keyof typeof ranges) => {
+    const [text,min,max,step] = ranges[key];
+    return <label key={key}>{text}<input type="number" min={min} max={max} step={step} required
+      key={s[key]} defaultValue={s[key]} onBlur={e=>{
+        const n=e.currentTarget.valueAsNumber;
+        if (!Number.isFinite(n)) { e.currentTarget.value=String(s[key]); return; }
+        const next=Math.max(min,Math.min(max,n));
+        e.currentTarget.value=String(next);
+        set(prev=>({...prev,[key]:next}));
+      }}/></label>;
+  };
+  const toggle = (key:keyof typeof toggles) => <label key={key}><input type="checkbox" checked={s[key]}
+    onChange={e=>set({...s,[key]:e.target.checked})}/>{toggles[key]}</label>;
+  return <details className="shortcut-box">
+    <summary>装备换购 <span>{s.enabled ? '数量 ' + keyName(s.left) + ' / ' + keyName(s.right) + '　提交 ' + keyName(s.submit) : '已关闭'}</span></summary>
+    <h4>商人与估值</h4>
+    <div className="shortcut-grid">{toggle('enabled')}{toggle('preview')}{toggle('confirmSpecial')}
+      {field('radius')}{field('scoreRate')}{field('priceRate')}</div>
+    <h4>背包快捷键</h4>
+    <div className="shortcut-grid">
       {(['left','right','submit'] as const).map((k,i)=><label key={k}>{['减少数量','增加数量','提交换购'][i]}<select value={s[k]} onChange={e=>set({...s,[k]:Number(e.target.value)})}>{keys.map(n=><option key={n} value={n}>{keyName(n)}</option>)}</select></label>)}
-      {Object.entries(ranges).map(([k,[text,min,max,step]])=><label key={k}>{text}<input type="number" min={min} max={max} step={step} value={Number(s[k as keyof ExchangeSettings])} onChange={e=>set({...s,[k]:Number(e.target.value)})}/></label>)}
+      {toggle('repeat')}{toggle('wrap')}
     </div>
-    <footer className="setting-actions">{conflict && '三个按键不能重复'}<button type="button" onClick={()=>set(defaults)}>恢复默认</button><button type="button" className="save" disabled={conflict} onClick={()=>send('saveExchange',{settings:s})}>保存换购设置</button></footer>
+    <p>靠近商人后可在背包换购，随从除外。按住 Shift 查看价值明细，配合数量键跳至最少或全部。</p>
+    <h4>悬浮面板</h4>
+    <div className="shortcut-grid">
+      <label>面板位置<select value={s.position} onChange={e=>set({...s,position:e.target.value})}><option value="row">跟随选中行</option><option value="mouse">跟随鼠标</option><option value="fixed">固定位置</option></select></label>
+      {field('x')}{field('y')}{field('scale')}{field('opacity')}{field('motion')}{toggle('avoid')}
+    </div>
+    <footer>{conflict ? <span role="alert">三个按键不能重复</span> : <span>过渡时间设为 0 可关闭动画。</span>}
+      <button type="button" onClick={()=>set(defaults)}>恢复默认</button>
+      <button type="button" disabled={conflict} onClick={()=>send('saveExchange',{settings:s})}>保存换购设置</button></footer>
   </details>;
 }
 

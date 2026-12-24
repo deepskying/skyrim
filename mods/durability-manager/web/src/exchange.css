@@ -29,13 +29,6 @@
 .exchange-track {height:4px;border-radius:4px;background:#a3bcce35}
 .exchange-track i {display:block;height:100%;position:relative;border-radius:4px;background:#ebc882;transition-property:width;transition-timing-function:ease-out}
 .exchange-track i::after {content:"";position:absolute;top:-3px;right:-5px;width:10px;height:10px;border-radius:50%;background:#ffdf9d;box-shadow:0 0 7px #ffcd7073}
-.settings-common.exchange-options {display:block;border-radius:4px}
-.exchange-options summary {cursor:pointer;color:#c6e6e0}
-.exchange-options p,.exchange-options>div {margin-top:15px}
-.exchange-options>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px}
-.exchange-options label {display:flex;gap:7px;align-items:center;font-size:14px;color:#bdd2d8}
-.exchange-options select,.exchange-options input[type=number] {margin-left:auto;padding:6px;width:100px;background:#162630;color:#e3f1f1;border:1px solid #aac4ce44;border-radius:4px}
-.exchange-options select {width:116px}
 
 .exchange-preview {position:fixed;inset:0;padding:14vh 0 0 8vw;background:radial-gradient(ellipse at 70% 40%,#36474c,#10191f 85%);color:#dbebec}
 .exchange-preview small,.exchange-preview p,.exchange-preview label {font-size:14px;line-height:1.9;color:#aac1c8}
