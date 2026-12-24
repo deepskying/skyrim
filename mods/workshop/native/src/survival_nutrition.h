@@ -220,8 +220,9 @@ inline bool KnownRaw(std::uint32_t id, std::string_view source)
         ((local == 0x3BD14 || local == 0x3BD15) && Lower(source) == "dragonborn.esm");
 }
 
-inline Restore QuickNutrition(const Item& item, bool waterKey, bool allowAlcohol)
+inline Restore QuickNutrition(const Item& item, bool waterKey, bool allowAlcohol, bool* isAlcohol = nullptr)
 {
+    if (isAlcohol) *isAlcohol = false;
     Kind kind;
     const auto amount = Calculate(item, &kind);
     if (kind == Kind::excluded || kind == Kind::rawMeat) return {};
@@ -243,6 +244,7 @@ inline Restore QuickNutrition(const Item& item, bool waterKey, bool allowAlcohol
         tagged("VendorItemDrinkAlcohol") || tagged("MAG_FoodTypeAle") || tagged("MAG_FoodTypeWine") ||
         tagged("MAG_FoodTypeMead") || Alcohol(editor) || Alcohol(name) || name.ends_with("酒");
     if (alcohol && (!waterKey || !allowAlcohol)) return {};
+    if (isAlcohol) *isAlcohol = alcohol;
     return amount;
 }
 
@@ -257,6 +259,7 @@ struct Candidate {
     int gain;
     int price;
     std::uint32_t id;
+    bool alcohol = false;
 };
 
 inline bool Prefer(Candidate item, Candidate best, float missing, bool overflow)
@@ -264,7 +267,7 @@ inline bool Prefer(Candidate item, Candidate best, float missing, bool overflow)
     if (!std::isfinite(missing) || missing <= 0 || item.gain <= 0 || (!overflow && item.gain > missing)) return false;
     if (!best.id) return true;
     const auto rank = [missing](Candidate c) {
-        return std::tuple{c.gain > missing, std::abs(missing - c.gain), c.price, c.id};
+        return std::tuple{c.alcohol, c.gain > missing, std::abs(missing - c.gain), c.price, c.id};
     };
     return rank(item) < rank(best);
 }

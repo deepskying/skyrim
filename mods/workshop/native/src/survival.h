@@ -148,7 +148,7 @@ inline void LoadNutritionOverrides(RE::TESDataHandler* data)
     }
 }
 
-inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item, std::optional<bool> waterKey = {}, bool alcohol = false)
+inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item, std::optional<bool> waterKey = {}, bool alcohol = false, bool* isAlcohol = nullptr)
 {
     // ALCH forms do not reliably expose EditorID in the unmodified game.
     using EditorID = const char* (*)(RE::FormID);
@@ -168,7 +168,7 @@ inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item, std::optiona
     if (!waterKey) return survival_nutrition::Calculate(input);
     auto* file = item->GetFile(0);
     if (survival_nutrition::KnownRaw(item->GetFormID(), file ? file->GetFilename() : std::string_view{})) return {};
-    return survival_nutrition::QuickNutrition(input, *waterKey, alcohol);
+    return survival_nutrition::QuickNutrition(input, *waterKey, alcohol, isAlcohol);
 }
 
 // Called on the game thread. Only the normal equip event credits nutrition.
@@ -195,10 +195,11 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
         if (count <= 0 || !entry || entry->IsQuestObject() || entry->IsFavorited()) continue;
         auto* item = object->As<RE::AlchemyItem>();
         if (!item || item->IsDeleted() || item->IsIgnored() || !item->GetName() || !*item->GetName()) continue;
-        const auto amount = Nutrition(item, waterKey, alcohol);
+        bool isAlcohol = false;
+        const auto amount = Nutrition(item, waterKey, alcohol, &isAlcohol);
         const int gain = waterKey ? amount.water : amount.food;
         if (!gain) continue;
-        const survival_nutrition::Candidate candidate{gain, item->GetGoldValue(), item->GetFormID()};
+        const survival_nutrition::Candidate candidate{gain, item->GetGoldValue(), item->GetFormID(), isAlcohol};
         if (survival_nutrition::Prefer(candidate, best, missing, overflow)) best = candidate;
     }
     if (!best.id) {

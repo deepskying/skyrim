@@ -1,6 +1,6 @@
 #ifdef UNIFIED_WORKSHOP
 namespace quick_needs {
-json settings{{"food",59},{"water",60},{"hold",true},{"alcohol",false},{"overflow",true}};
+json settings{{"food",59},{"water",60},{"hold",true},{"alcohol",true},{"overflow",true}};
 std::filesystem::path Path() { return ConfigPath().parent_path() / "EquipmentWorkshop.needs.json"; }
 
 bool Conflicts(const HotkeyConfig& binding, const json& s) {

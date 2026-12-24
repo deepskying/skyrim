@@ -167,6 +167,13 @@ int main()
     assert((QuickNutrition({true,false,"FoodMead","蜂蜜酒",noKeywords},true,false) == Recovery{}));
     assert((QuickNutrition({true,false,"FoodMead","蜂蜜酒",noKeywords},true,true) == Recovery{0,15}));
     assert((QuickNutrition({true,false,"FoodMead","蜂蜜酒",noKeywords},false,true) == Recovery{}));
+    bool alcoholic = false;
+    assert(QuickNutrition({true,false,"FoodMead","蜂蜜酒",noKeywords},true,true,&alcoholic).water == 15 && alcoholic);
+    assert(QuickNutrition({true,false,"Water","清水",waterKeyword},true,true,&alcoholic).water == 35 && !alcoholic);
+    assert(Prefer({35,12,2,false},{15,1,1,true},15,true));
+    assert(!Prefer({15,1,1,true},{35,12,2,false},15,true));
+    assert(Prefer({15,1,1,true},{},15,false));
+    assert(!Prefer({35,12,2,false},{15,1,1,true},15,false));
     assert(Prefer({30,20,1},{20,5,2},35,true));
     assert(!Prefer({36,1,1},{30,20,2},35,true));
     assert(Prefer({30,5,1},{30,20,2},35,true));
