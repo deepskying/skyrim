@@ -2,12 +2,49 @@
 #include "../../../durability-manager/native/src/hud_rules.h"
 #include "../src/survival_rules.h"
 #include "../src/survival_nutrition.h"
+#include "../src/quick_meal.h"
 #undef NDEBUG
 #include <cassert>
 #include <limits>
 
 int main()
 {
+    {
+        workshop_survival::QuickMeals meals;
+        int stock = 3, credits = 0;
+        const auto count = [&] { return stock; };
+        const auto eat = [&] { --stock; return true; };
+        const auto event = [&](unsigned id, unsigned time) {
+            if (!meals.IsQuickEvent(id, time, count)) ++credits;
+        };
+        // No equip event, then an immediate second portion and a different drink.
+        credits += meals.ConsumeOne(1, stock, eat, count, 100);
+        credits += meals.ConsumeOne(1, stock, eat, count, 110);
+        assert(credits == 2 && stock == 1);
+        int drinks = 1;
+        credits += meals.ConsumeOne(2, drinks, [&] { --drinks; return true; }, [&] { return drinks; }, 115);
+        assert(credits == 3 && drinks == 0);
+        event(1, 120);
+        event(1, 121);
+        assert(meals.IsQuickEvent(2, 125, [&] { return drinks; }));
+        assert(credits == 3);
+        --stock;
+        event(1, 130); // manual consumption of a further portion
+        assert(credits == 4);
+        assert(!meals.IsQuickEvent(2, 2115, [&] { return drinks; }));
+        stock = 2;
+        credits += meals.ConsumeOne(3, stock, [&] { event(3, 2200); return eat(); }, count, 2200);
+        event(3, 2201); // duplicate after the synchronous notification
+        assert(credits == 5 && stock == 1);
+        assert(!meals.ConsumeOne(3, stock, [] { return true; }, count, 2300));
+        assert(!meals.ConsumeOne(3, stock, [&] { return stock == 0; }, count, 2400));
+        assert(!meals.ConsumeOne(3, 0, eat, count, 2500));
+        assert(!meals.ConsumeOne(3, 3, [] { return true; }, count, 2600));
+        assert(stock == 1);
+        assert(meals.ConsumeOne(1, stock, eat, count, 2700));
+        meals = {};
+        assert(!meals.IsQuickEvent(1, 2710, count));
+    }
     using needs_input::Pulse;
     needs_input::Trigger trigger;
     assert(trigger.Update(true,true,10)==Pulse::tap);

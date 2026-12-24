@@ -1,6 +1,7 @@
 #pragma once
 #include "survival_rules.h"
 #include "survival_nutrition.h"
+#include "quick_meal.h"
 #include "survival_effects.h"
 #include "../../../magic-arrows/native/src/crafting.h"
 #include "../../../magic-arrows/native/src/crafting_access.h"
@@ -38,12 +39,7 @@ inline RE::TESQuest* iNeedQuest = nullptr;
 inline RE::SpellItem* iNeedAbility = nullptr;
 inline std::unordered_map<RE::FormID, survival_nutrition::Override> nutritionOverrides;
 
-struct PendingMeal {
-    RE::FormID id;
-    std::size_t meter;
-    ULONGLONG deadline;
-};
-inline PendingMeal meal{};
+inline QuickMeals quickMeals;
 
 inline bool Enabled() { return ready && !legacyNeeds; }
 inline int RefreshGold(int tier) { return soul_pool_rules::UpgradeGold(tier) / 5; }
@@ -92,13 +88,13 @@ inline void Reset()
     meters = {};
     offers = {};
     clock = {};
-    meal = {};
+    quickMeals = {};
     ready = false;
     workshop_survival_effects::Forget();
 }
 inline void Suspend()
 {
-    meal = {};
+    quickMeals = {};
     ready = false;
     clock = {};
     workshop_survival_effects::BeforeLoad();
@@ -171,7 +167,14 @@ inline survival_nutrition::Restore Nutrition(RE::AlchemyItem* item, std::optiona
     return survival_nutrition::QuickNutrition(input, *waterKey, alcohol, isAlcohol);
 }
 
-// Called on the game thread. Only the normal equip event credits nutrition.
+inline void ApplyNutrition(survival_nutrition::Restore amount)
+{
+    survival_rules::Restore(meters[survival_rules::food], static_cast<float>(amount.food));
+    survival_rules::Restore(meters[survival_rules::water], static_cast<float>(amount.water));
+    SyncEffects();
+}
+
+// Called on the game thread.
 inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeated)
 {
     auto* player = RE::PlayerCharacter::GetSingleton();
@@ -185,12 +188,6 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
         if (legacyNeeds && !repeated) RE::DebugNotification("iNeed 正在管理生存状态，工坊快捷补充已暂停。");
         return false;
     }
-    const auto now = GetTickCount64();
-    if (meal.id && now < meal.deadline) {
-        logger::info("QuickNeeds awaiting equip event for {:08X}",meal.id);
-        return false;
-    }
-    meal = {};
     const auto target = waterKey ? survival_rules::water : survival_rules::food;
     const auto& meter = meters[target];
     const float missing = survival_nutrition::Missing(meter.current, meter.capacity);
@@ -201,6 +198,7 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
         return false;
     }
     survival_nutrition::Candidate best{};
+    survival_nutrition::Restore selected{};
     unsigned protectedStacks=0, matching=0;
     const auto inventory = player->GetInventory([](RE::TESBoundObject& obj) { return obj.Is(RE::FormType::AlchemyItem); });
     for (const auto& [object, stack] : inventory) {
@@ -215,7 +213,10 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
         if (!gain) continue;
         ++matching;
         const survival_nutrition::Candidate candidate{gain, item->GetGoldValue(), item->GetFormID(), isAlcohol};
-        if (survival_nutrition::Prefer(candidate, best, missing, overflow)) best = candidate;
+        if (survival_nutrition::Prefer(candidate, best, missing, overflow)) {
+            best = candidate;
+            selected = amount;
+        }
     }
     logger::info("QuickNeeds inventory={} protected={} matching={} selected={:08X} gain={}",
         inventory.size(),protectedStacks,matching,best.id,best.gain);
@@ -229,16 +230,24 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
     }
     auto* item = RE::TESForm::LookupByID<RE::AlchemyItem>(best.id);
     if (!item) return false;
-    meal = {best.id, target, now + 2000};
     const auto before = player->GetItemCount(item);
-    const bool accepted=before>0 && player->DrinkPotion(item, nullptr);
-    const auto after=player->GetItemCount(item);
-    logger::info("QuickNeeds consume {:08X} accepted={} inventory={} -> {}",best.id,accepted,before,after);
-    if (!accepted || after != before - 1) {
-        meal = {};
+    auto after = before;
+    bool accepted = false;
+    const bool consumed = quickMeals.ConsumeOne(best.id, before,
+        [&] { return accepted = player->DrinkPotion(item, nullptr); },
+        [&] { return after = player->GetItemCount(item); }, GetTickCount64());
+    logger::info("QuickNeeds consume {:08X} accepted={} inventory={} -> {}", best.id, accepted, before, after);
+    if (!consumed) {
         RE::DebugNotification("未能确认单次消耗，已停止补充。");
         return false;
     }
+    const auto previous = meter.current;
+    ApplyNutrition(selected);
+    logger::info("QuickNeeds restored {:08X} {}={} -> {}", best.id, names[target], previous, meter.current);
+    const auto roundValue = [](float v) { return std::to_string(static_cast<int>(std::ceil(v))); };
+    const auto message = std::string(item->GetName() ? item->GetName() : "食物") + " · " + names[target] +
+        " " + roundValue(previous) + " → " + roundValue(meter.current);
+    RE::DebugNotification(message.c_str());
     return true;
 }
 
@@ -251,24 +260,15 @@ class Events final : public RE::BSTEventSink<RE::TESEquipEvent>,
             return RE::BSEventNotifyControl::kContinue;
         auto* item = RE::TESForm::LookupByID<RE::AlchemyItem>(event->baseObject);
         if (!item) return RE::BSEventNotifyControl::kContinue;
+        if (quickMeals.IsQuickEvent(event->baseObject, GetTickCount64(),
+                [item] { return RE::PlayerCharacter::GetSingleton()->GetItemCount(item); })) {
+            logger::info("QuickNeeds skipped equip notification {:08X}", event->baseObject);
+            return RE::BSEventNotifyControl::kContinue;
+        }
         const auto restore = Nutrition(item);
         if (restore.food > 0 || restore.water > 0) {
             Tick();
-            if (!Enabled()) return RE::BSEventNotifyControl::kContinue;
-            const bool quick = meal.id == event->baseObject && GetTickCount64() <= meal.deadline;
-            const auto index = quick ? meal.meter : survival_rules::food;
-            const auto before = meters[index].current;
-            survival_rules::Restore(meters[survival_rules::food], static_cast<float>(restore.food));
-            survival_rules::Restore(meters[survival_rules::water], static_cast<float>(restore.water));
-            SyncEffects();
-            if (quick) {
-                logger::info("QuickNeeds restored {:08X} {}={} -> {}",meal.id,names[index],before,meters[index].current);
-                meal = {};
-                const auto roundValue = [](float v) { return std::to_string(static_cast<int>(std::ceil(v))); };
-                const auto message = std::string(item->GetName() ? item->GetName() : "食物") + " · " + names[index] +
-                    " " + roundValue(before) + " → " + roundValue(meters[index].current);
-                RE::DebugNotification(message.c_str());
-            }
+            if (Enabled()) ApplyNutrition(restore);
         }
         return RE::BSEventNotifyControl::kContinue;
     }
