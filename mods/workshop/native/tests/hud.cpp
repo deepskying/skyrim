@@ -199,6 +199,18 @@ int main()
     const std::array<std::string_view, 1> poison{"VendorItemPoison"};
     const std::array<std::string_view, 1> waterKeyword{"VendorItemDrinkWater"};
     using survival_nutrition::QuickNutrition;
+    using survival_nutrition::QuickProtected;
+    assert(!QuickProtected(false, "Skyrim.esm"));
+    assert(!QuickProtected(false, "Complete Alchemy & Cooking Overhaul.esp"));
+    assert(QuickProtected(true, "Skyrim.esm"));
+    assert(QuickProtected(false, "The Blood of Divines.esp"));
+    assert(QuickProtected(false, "MAGICBOTTLES.ESP"));
+    assert((QuickNutrition({true,false,"","一壶水",noKeywords},true,true) == Recovery{0,35}));
+    assert((QuickNutrition({true,false,"","黑葡萄酒",noKeywords},true,true) == Recovery{0,10}));
+    for (auto name : {"麦芽酒", "诺德蜜酒", "蜂蜜酒"}) {
+        assert((QuickNutrition({true,false,"",name,noKeywords},true,true) == Recovery{0,15}));
+        assert((QuickNutrition({true,false,"",name,noKeywords},true,false) == Recovery{}));
+    }
     using survival_nutrition::KnownRaw;
     using survival_nutrition::Prefer;
     assert(survival_nutrition::Missing(99.1F, 100) == 0);

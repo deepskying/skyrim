@@ -199,12 +199,16 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
     }
     survival_nutrition::Candidate best{};
     survival_nutrition::Restore selected{};
-    unsigned protectedStacks=0, matching=0;
+    unsigned protectedStacks=0, matching=0, favoriteMatches=0;
     const auto inventory = player->GetInventory([](RE::TESBoundObject& obj) { return obj.Is(RE::FormType::AlchemyItem); });
     for (const auto& [object, stack] : inventory) {
         const auto& [count, entry] = stack;
         if (count <= 0 || !entry) continue;
-        if (entry->IsQuestObject() || entry->IsFavorited()) { ++protectedStacks; continue; }
+        const auto* file = object->GetFile(0);
+        if (survival_nutrition::QuickProtected(entry->IsQuestObject(), file ? file->GetFilename() : std::string_view{})) {
+            ++protectedStacks;
+            continue;
+        }
         auto* item = object->As<RE::AlchemyItem>();
         if (!item || item->IsDeleted() || item->IsIgnored() || !item->GetName() || !*item->GetName()) continue;
         bool isAlcohol = false;
@@ -212,14 +216,15 @@ inline bool QuickConsume(bool waterKey, bool alcohol, bool overflow, bool repeat
         const int gain = waterKey ? amount.water : amount.food;
         if (!gain) continue;
         ++matching;
+        if (entry->IsFavorited()) ++favoriteMatches;
         const survival_nutrition::Candidate candidate{gain, item->GetGoldValue(), item->GetFormID(), isAlcohol};
         if (survival_nutrition::Prefer(candidate, best, missing, overflow)) {
             best = candidate;
             selected = amount;
         }
     }
-    logger::info("QuickNeeds inventory={} protected={} matching={} selected={:08X} gain={}",
-        inventory.size(),protectedStacks,matching,best.id,best.gain);
+    logger::info("QuickNeeds inventory={} protected={} matching={} favoriteMatches={} selected={:08X} gain={}",
+        inventory.size(),protectedStacks,matching,favoriteMatches,best.id,best.gain);
     if (!best.id) {
         if (matching && !overflow) {
             RE::DebugNotification("可用物品的恢复量都超过缺口，可在生存快捷操作中允许溢出。");

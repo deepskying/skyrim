@@ -220,6 +220,14 @@ inline bool KnownRaw(std::uint32_t id, std::string_view source)
         ((local == 0x3BD14 || local == 0x3BD15) && Lower(source) == "dragonborn.esm");
 }
 
+// Favorites remain eligible. Never spend quest items or workshop special consumables.
+inline bool QuickProtected(bool quest, std::string_view source)
+{
+    if (quest) return true;
+    const auto plugin = Lower(source);
+    return plugin == "the blood of divines.esp" || plugin == "magicbottles.esp";
+}
+
 inline Restore QuickNutrition(const Item& item, bool waterKey, bool allowAlcohol, bool* isAlcohol = nullptr)
 {
     if (isAlcohol) *isAlcohol = false;

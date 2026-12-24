@@ -74,7 +74,7 @@ export function QuickNeeds({ active, settings, send }: { active: boolean; settin
     <footer>
       {capture ? <span role="status">{invalid && '不支持此按键。'}请单按 F1–F12 或 [ ]，Del 关闭，Esc 取消。</span> :
         conflict ? <span role="alert">{conflict}</span> :
-        <span>轻按补充一件。{draft.hold && '长按一秒连续补充。'}跳过收藏和任务物品。</span>}
+        <span>轻按补充一件。{draft.hold && '长按一秒连续补充。'}可使用收藏的饮食，跳过任务物品。</span>}
       <button type="button" onClick={()=>{record(null); set(quickDefaults)}}>恢复默认</button>
       <button type="button" disabled={!!conflict || !!capture} onClick={()=>send('saveQuickNeeds',{settings:draft})}>保存生存快捷键</button>
     </footer>

@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ROOT.parent
-VERSION = '2.16.4'
+VERSION = '2.16.5'
 RELEASE = f'AdventureWorkshop-{VERSION}'
 OUT = ROOT / 'packaging/release' / RELEASE
 PANEL_POWER = 'AdventureWorkshop.esp'
