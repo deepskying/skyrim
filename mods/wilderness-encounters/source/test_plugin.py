@@ -79,6 +79,11 @@ class PluginTests(unittest.TestCase):
     def test_all_vanilla_pool_and_marker_links_exist(self):
         master = {r['form']: r for r in records(GAME_ROOT / 'SkyrimSE/Data/Skyrim.esm',
                                                {b'CELL', b'WRLD', b'REFR', b'NPC_', b'LVLN'})}
+        self.assertEqual(edid(master[0x73FC2]), 'LCharHunter')
+        self.assertEqual(master[0x73FC2]['sig'], b'LVLN')
+        trolls = [edid(master[struct.unpack('<I', v)[0]]) for k, v in
+                  subrecords(self.by_name['WETrollPool']['data']) if k == b'LNAM']
+        self.assertEqual(trolls, ['EncTroll', 'EncTrollFrost'])
         for name in ('WESpawnMarkers', 'WEBanditPool', 'WEWolfPool', 'WETrollPool', 'WEBeastPool'):
             forms = [struct.unpack('<I', value)[0] for key, value in subrecords(self.by_name[name]['data']) if key == b'LNAM']
             self.assertTrue(forms)
@@ -94,7 +99,7 @@ class PluginTests(unittest.TestCase):
                     self.assertIn(master[form]['sig'], (b'NPC_', b'LVLN'))
 
     def test_readable_choice_boxes_and_setting_spell_script(self):
-        for name, buttons in (('WESettingsMenu', 6), ('WERobbery', 3), ('WEDirections', 2), ('WEWarning', 2), ('WEHelp', 2)):
+        for name, buttons in (('WESettingsMenu', 7), ('WERobbery', 3), ('WEDirections', 2), ('WEWarning', 2), ('WEHelp', 2)):
             row = self.by_name[name]
             parts = list(subrecords(row['data']))
             self.assertEqual(dict(parts)[b'DNAM'], struct.pack('<I', 1)) # waits for input
@@ -114,8 +119,10 @@ class PluginTests(unittest.TestCase):
 
     def test_conflict_sides_are_mutual_enemies(self):
         for side, other in ((0, 1), (1, 0)):
-            relation = self.parts['WEEncounterSide' + str(side)][b'XNAM']
-            self.assertEqual(struct.unpack('<IiI', relation), (0x01000830+other, -100, 1))
+            parts = list(subrecords(self.by_name['WEEncounterSide' + str(side)]['data']))
+            self.assertEqual([key for key, _ in parts], [b'EDID', b'XNAM', b'XNAM', b'DATA'])
+            self.assertEqual([struct.unpack('<IiI', v) for k, v in parts if k == b'XNAM'],
+                             [(0x01000830+side, 0, 2), (0x01000830+other, 0, 1)])
 
     def test_optional_templates_in_current_install_are_nonunique_combatants(self):
         sys.path.insert(0, str(REPO / 'tools/weapon-balancer'))

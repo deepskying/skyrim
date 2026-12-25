@@ -147,14 +147,17 @@ def build(game_root):
         body += b''.join(sub(b'ITXT', Z(button)) for button in buttons)
         return record(b'MESG', local, name, body)
     messages = [
-        message(0x820, 'WESettingsMenu', f'野外遭遇 {config["version"]}\n扩展群落：{len(groups)} 组，按等级开放。\n每场3～20名成员，同时最多一场。\n默认频繁：冷却1.5～3.5分钟，需继续行走才会触发。\n剧情文本等待你确认，不会自动消失。\n频率调整会应用于下一场冷却。',
-                ['开启 / 暂停新事件', '频繁（冷却减半）', '标准频率', '稀疏（冷却加倍）', '测试随机事件', '关闭']),
+        message(0x820, 'WESettingsMenu', f'野外遭遇 {config["version"]}\n扩展群落：{len(groups)} 组，按等级开放。\n小队分散出没，潜行时可以绕开伏击。\n默认频繁：冷却1.5～3.5分钟，需继续行走才会触发。\n尸体保留供搜刮，不再单独阻塞新事件。\n剧情文本等待你确认，不会自动消失。\n频率调整会应用于下一场冷却。',
+                ['开启 / 暂停新事件', '频繁（冷却减半）', '标准频率', '稀疏（冷却加倍）', '测试随机事件', '测试伏击', '关闭']),
         message(0x821, 'WERobbery', '强盗头目：这条路归我们管。交出 %.0f 枚金币，我们就让你过去。\n\n你可以尝试威吓；口才越高，成功机会越大。', ['交钱', '威吓他们', '拒绝，准备战斗']),
         message(0x822, 'WEDirections', '旅人：我们绕了好几圈。前面的路能通到最近的聚落吗？能指个方向吗？\n\n这群人似乎在打量你的装备。', ['停下来指路', '让他们沿大路走，继续赶路']),
         message(0x823, 'WEWarning', '赶路人：小心！前面有怪物出没，我们正准备绕路。你最好也留意身后。', ['听从提醒，放慢脚步', '道谢，继续赶路']),
-        message(0x824, 'WEHelp', '赶路人：朋友，有人追了我们一路！我们想在这里守住，能帮忙吗？\n\n周围还有一些来路不明的人，你可以加入战斗，也可以离开。', ['答应帮忙', '拒绝，继续赶路'])]
-    factions = [record(b'FACT', 0x830 + i, 'WEEncounterSide' + str(i), sub(b'DATA', U32(0)) +
-                       sub(b'XNAM', struct.pack('<IiI', 0x01000830 + (1-i), -100, 1))) for i in range(2)]
+        message(0x824, 'WEHelp', '赶路人：朋友，有人追了我们一路！我们想在这里守住，能帮忙吗？\n\n追兵还没赶上来，现在离开还来得及。', ['答应帮忙', '拒绝，继续赶路'])]
+    # Match vanilla BanditFaction: self ally (2), opponent enemy (1).
+    factions = [record(b'FACT', 0x830 + i, 'WEEncounterSide' + str(i),
+                       sub(b'XNAM', struct.pack('<IiI', 0x01000830 + i, 0, 2)) +
+                       sub(b'XNAM', struct.pack('<IiI', 0x01000830 + (1-i), 0, 1)) +
+                       sub(b'DATA', U32(0))) for i in range(2)]
     effect = bytearray(152)
     struct.pack_into('<I', effect, 0, 0x0C008E10)
     for offset in (12, 16, 68, 88):
