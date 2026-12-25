@@ -52,28 +52,14 @@ export function MagicPanel({ snapshot: s, follower: f, busy, editable, command, 
         )
         .map((spell) => (
           <div
-            className={`cm-magic-card ${spell.enabled ? "" : "disabled"}`}
+            className={`cm-magic-card cm-magic-card-head cm-known-spell ${spell.enabled ? "" : "disabled"}`}
             key={spell.id}
           >
-            <div className="cm-magic-card-head">
-              <span className="cm-spell-mark">✧</span>
-              <div>
-                <h3>{spell.name}</h3>
-                <p>
-                  {spell.school} · {spell.cost} 法力
-                </p>
-              </div>
+            <div>
+              <h3>{spell.name}</h3>
+              <p>耗魔 {spell.cost}</p>
             </div>
-            <div className={`cm-spell-cost ${spell.cost > f.magicka[1] ? "over" : ""}`}>
-              <div><span>法力消耗 {spell.cost}</span><span>最大法力 {f.magicka[1]}</span></div>
-              <progress aria-label={`${spell.name}法力消耗占比`} max={Math.max(1, f.magicka[1])} value={Math.min(spell.cost, Math.max(1, f.magicka[1]))} />
-              {spell.cost > f.magicka[1] && <small>消耗超过最大法力</small>}
-            </div>
-            <p className="cm-description">
-              {plainDescription(spell.description) ||
-                "此法术未提供效果介绍。"}
-            </p>
-            <div className="cm-spell-control"><span>{spell.enabled ? "已启用" : "已禁用"}</span><button
+            <button
               className={`switch ${spell.enabled ? "on" : ""}`}
               role="switch"
               aria-label={`${spell.name}使用`}
@@ -88,7 +74,7 @@ export function MagicPanel({ snapshot: s, follower: f, busy, editable, command, 
               }
             >
               <span aria-hidden="true" />
-            </button></div>
+            </button>
           </div>
         ))}
     </div>
