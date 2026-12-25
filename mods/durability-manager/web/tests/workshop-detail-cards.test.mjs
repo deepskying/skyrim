@@ -18,11 +18,13 @@ test('the enhancement rail entry is gone', () => {
 test('repair and the three offers share the detail grid for every owner', () => {
   const cards = readFileSync(new URL('../src/EnhancementPage.tsx', import.meta.url), 'utf8');
   assert.match(app, /<EnhancementPage item=\{selected\}/);
-  assert.match(app, /className="care-card repair"/);
+  assert.match(app, /<button type="button" className="care-card repair" disabled=\{!!repairBlocked\}/);
+  assert.match(cards, /<button type="button" className=\{`care-card enhancement-card/);
+  assert.match(cards, /<fieldset[^>]*disabled=\{locked\}/);
   assert.match(cards, /care-grid[\s\S]*\{children\}[\s\S]*displayedCards.map/);
   assert.doesNotMatch(app, /进入强化|setEnhancingId|!followerSelected/);
   assert.match(app, /send\('selectEquipment', \{ id: selected.id, actorId, equipmentEpoch \}/);
   assert.match(app, /send\(type, \{ ...data, actorId, equipmentEpoch \}/);
   assert.match(css, /\.care-grid \{ display: grid; grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.care-grid \.care-card header b .*border-radius: 4px/);
+  assert.match(css, /\.care-grid \.care-card \.care-title b .*border-radius: 4px/);
 });

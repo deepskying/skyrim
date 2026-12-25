@@ -376,9 +376,11 @@ export function App() {
   const orderedEquipment = useMemo(() => tab === 'workshop' ? maintenanceOrder(visibleEquipment) : visibleEquipment, [tab, visibleEquipment]);
   const filteredEquipment = orderedEquipment.filter((item) => (filter === 'all' || item.category === filter || filter === 'worn' && item.equipped) && item.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const selected = useMemo(() => filteredEquipment.find((item) => item.id === selectedId) ?? filteredEquipment[0], [selectedId, filteredEquipment]);
-  const hasRepairMaterials = Boolean(selected?.repairMaterials.every((material) => material.owned >= material.required));
+  const repairBlocked = !selected || selected.current >= selected.maximum ? '耐久已满'
+    : !state.forge.active ? '需锻造设施'
+    : !selected.repairable || !selected.repairMaterials.length ? '无法修复'
+    : missingCost(selected.repairMaterials);
   const followerSelected = (state.maintenanceActorId??0x14)!==0x14;
-  const canRepair = Boolean(selected?.repairable && state.forge.active && hasRepairMaterials);
   const selectedWearRate = optionalFiniteNumber(selected?.wearRate);
   const canEnhance = state.forge.enhancementAvailable ?? state.forge.active;
   const actorId = state.maintenanceActorId ?? 0x14;
@@ -559,16 +561,17 @@ export function App() {
         {tab === 'workshop' && <EnhancementPage item={selected} forge={state.forge} revision={revision}
           refreshResult={state.refreshResult} cancelButton={cancelReview}
           onAction={(type, data) => send(type, { ...data, actorId, equipmentEpoch })}>
-          <article className="care-card repair">
-            <header><span>⚒</span>装备修复<b>养护</b></header>
+          <button type="button" className="care-card repair" disabled={!!repairBlocked}
+            onClick={() => send('repair', { id: selected.id, actorId, equipmentEpoch })}>
+            <span className="care-title"><span>⚒</span>装备修复<b>养护</b></span>
             <strong>耐久 <span>{formatDurability(selected.current)} → </span>{formatDurability(selected.maximum)}</strong>
             {selected.current >= selected.maximum ? <small>耐久已满，无需修复</small> : selected.repairMaterials.length
               ? <MaterialList materials={selected.repairMaterials} badges /> : <small>没有可用的修复配方</small>}
-            <footer><button disabled={!canRepair} onClick={() => send('repair', { id: selected.id, actorId, equipmentEpoch })} type="button">
-              {selected.current >= selected.maximum ? '耐久已满' : !state.forge.active ? '需锻造设施' : !selected.repairable ? '无法修复' : !hasRepairMaterials ? missingCost(selected.repairMaterials) ?? '材料不足' : '修复'}
-              {selected.repairable && <> · {costLabel(selected.repairMaterials)}</>}
-            </button></footer>
-          </article>
+            <span className="care-footer">
+              {selected.repairable && <small>{costLabel(selected.repairMaterials)}</small>}
+              <span className="care-action">{repairBlocked ?? '点击修复'}</span>
+            </span>
+          </button>
         </EnhancementPage>}
       </section> : <section className="detail-empty">选择一件装备以查看详情。</section>}
     </section>
