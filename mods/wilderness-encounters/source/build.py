@@ -6,6 +6,7 @@ copied from companion-manager so this module can build independently.
 """
 from pathlib import Path
 import argparse
+import encounters as book
 import json
 import re
 import struct
@@ -72,8 +73,13 @@ def validate_config(config):
 
 def build(game_root):
     master = game_root / 'SkyrimSE/Data/Skyrim.esm'
-    rows = list(records(master, {b'CELL', b'WRLD', b'REFR', b'NPC_', b'LVLN'}))
+    rows = list(records(master, {b'CELL', b'WRLD', b'REFR', b'NPC_', b'LVLN', b'WTHR'}))
     by_name = {edid(row): row for row in rows if row['sig'] in (b'NPC_', b'LVLN')}
+    actors = {n:r['form'] for n,r in by_name.items() if n in book.CAST.values()}
+    for r in records(master.with_name('Dawnguard.esm'), {b'NPC_'}):
+        if edid(r) == book.CAST['h']:
+            actors[edid(r)] = -(r['form'] & 0xFFFFFF)
+    book.compile_book(actors, {edid(r):r['form'] for r in rows if r['sig']==b'WTHR'})
     # Bethesda's dedicated scene/travel marker references. Runtime filters to
     # attached Tamriel exterior cells, distance, facing and settlement keywords.
     markers = []
@@ -147,12 +153,24 @@ def build(game_root):
         body += b''.join(sub(b'ITXT', Z(button)) for button in buttons)
         return record(b'MESG', local, name, body)
     messages = [
-        message(0x820, 'WESettingsMenu', f'野外遭遇 {config["version"]}\n扩展群落：{len(groups)} 组，按等级开放。\n小队分散出没，潜行时可以绕开伏击。\n默认频繁：冷却1.5～3.5分钟，需继续行走才会触发。\n尸体保留供搜刮，不再单独阻塞新事件。\n剧情文本等待你确认，不会自动消失。\n频率调整会应用于下一场冷却。',
-                ['开启 / 暂停新事件', '频繁（冷却减半）', '标准频率', '稀疏（冷却加倍）', '测试随机事件', '测试伏击', '关闭']),
+        message(0x820, 'WESettingsMenu', f'野外遭遇 {config["version"]}\n扩展群落：{len(groups)} 组，按等级开放。\n12 类共 65 个场景，可在事件类别中开关。\n默认频繁：冷却1.5～3.5分钟，需继续行走才会触发。\n尸体保留供搜刮，不再单独阻塞新事件。\n剧情文本等待你确认，不会自动消失。\n频率调整会应用于下一场冷却。',
+                ['开启 / 暂停新事件', '频繁（冷却减半）', '标准频率', '稀疏（冷却加倍）', '测试随机事件', '测试伏击', '事件类别', '关闭']),
         message(0x821, 'WERobbery', '强盗头目：这条路归我们管。交出 %.0f 枚金币，我们就让你过去。\n\n你可以尝试威吓；口才越高，成功机会越大。', ['交钱', '威吓他们', '拒绝，准备战斗']),
         message(0x822, 'WEDirections', '旅人：我们绕了好几圈。前面的路能通到最近的聚落吗？能指个方向吗？\n\n这群人似乎在打量你的装备。', ['停下来指路', '让他们沿大路走，继续赶路']),
         message(0x823, 'WEWarning', '赶路人：小心！前面有怪物出没，我们正准备绕路。你最好也留意身后。', ['听从提醒，放慢脚步', '道谢，继续赶路']),
         message(0x824, 'WEHelp', '赶路人：朋友，有人追了我们一路！我们想在这里守住，能帮忙吗？\n\n追兵还没赶上来，现在离开还来得及。', ['答应帮忙', '拒绝，继续赶路'])]
+    for i, action in book.BUTTONS.items():
+        event = book.EVENTS[i]
+        messages.append(message(0xA00+i, f'WEOption{i}', event[-1], [action, '离开']))
+    for page in range(2):
+        labels = [f'{n}（{w}）' for n,w in book.CATEGORIES[page*6:page*6+6]]
+        status = '  '.join(name + ' %.0f' for name,_ in book.CATEGORIES[page*6:page*6+6])
+        messages.append(message(0xA50+page, f'WEPage{page}', '点击类别切换，括号内为权重。1 开启，0 关闭。\n' + status, labels + ['翻页','全部开启','返回']))
+    # Papyrus Sound.Play needs a SOUN marker wrapping the vanilla SNDR.
+    sound = next(r for r in records(master, {b'SOUN'}) if edid(r) == 'NPCDogBarkDistant')
+    howl = record(b'SOUN', 0xA60, 'WEWolfHowl', b''.join(
+        sub(k, U32(0xD8D4C) if k == b'SDSC' else v)
+        for k,v in subrecords(sound['data']) if k != b'EDID'))
     # Match vanilla BanditFaction: self ally (2), opponent enemy (1).
     factions = [record(b'FACT', 0x830 + i, 'WEEncounterSide' + str(i),
                        sub(b'XNAM', struct.pack('<IiI', 0x01000830 + i, 0, 2)) +
@@ -171,10 +189,10 @@ def build(game_root):
                    sub(b'ETYP', U32(0x25BEE)) + sub(b'DESC', Z('调整遭遇频率，暂停新事件，或测试随机遭遇。')) +
                    sub(b'SPIT', struct.pack('<IIIfIIffI', 0, 0xB00001, 3, 0, 1, 0, 0, 0, 0)) +
                    sub(b'EFID', U32(0x01000841)) + sub(b'EFIT', struct.pack('<fII', 0, 0, 0)))
-    batches = [(b'FLST', lists), (b'FACT', factions), (b'MGEF', [mgef]), (b'SPEL', [spell]),
+    batches = [(b'FLST', lists), (b'FACT', factions), (b'SOUN', [howl]), (b'MGEF', [mgef]), (b'SPEL', [spell]),
                (b'QUST', [quest]), (b'MESG', messages)]
     count = sum(len(items) for _, items in batches)
-    header = dict(sig=b'TES4', form=0, flags=0x200, data=sub(b'HEDR', struct.pack('<fII', 1.7, count, 0xA00)) +
+    header = dict(sig=b'TES4', form=0, flags=0x200, data=sub(b'HEDR', struct.pack('<fII', 1.7, count, 0xB00)) +
                   sub(b'CNAM', Z('linos')) + sub(b'SNAM', Z('Wilderness Encounters ' + config['version'])) +
                   sub(b'MAST', Z('Skyrim.esm')) + sub(b'DATA', bytes(8)))
     data = ROOT / 'data'
@@ -189,8 +207,8 @@ def compile_scripts(game_root):
     ck = game_root / 'TOOLS/+creation kit'
     source, out = ROOT / 'source/papyrus', ROOT / 'data/Scripts'
     out.mkdir(parents=True, exist_ok=True)
-    includes = ';'.join(str(p) for p in (source, game_root / 'SkyrimSE/Data/Scripts/Source', ck / 'Data/Source/Scripts'))
-    for name in ('WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
+    includes = ';'.join(str(p) for p in (source, ROOT / 'build/generated', game_root / 'SkyrimSE/Data/Scripts/Source', ck / 'Data/Source/Scripts'))
+    for name in ('WEBook', 'WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
         result = subprocess.run([str(ck / 'Papyrus Compiler/PapyrusCompiler.exe'), name,
                                  '-i=' + includes, '-o=' + str(out), '-f=' + str(ck / 'Data/Source/Scripts/TESV_Papyrus_Flags.flg')],
                                 capture_output=True)
@@ -206,6 +224,7 @@ def package(version):
         for file in sorted((ROOT / 'data').rglob('*')):
             if file.is_file():
                 archive.write(file, file.relative_to(ROOT / 'data').as_posix())
+        archive.write(ROOT / 'docs/events.md', 'docs/events.md')
         archive.write(ROOT / 'README.md', 'README.md')
         archive.write(ROOT / 'source/pools.json', 'configuration/pools.json')
         archive.write(ROOT / 'docs/creature-pools.md', 'docs/creature-pools.md')

@@ -1,6 +1,8 @@
 """Validate shipped binary links, saved alias binding and optional templates."""
 from pathlib import Path
 import json
+import re
+import encounters as book
 import struct
 import sys
 import unittest
@@ -51,7 +53,7 @@ class PluginTests(unittest.TestCase):
         ids = [r['form'] for r in self.rows[1:]]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(0x01000800 <= value < 0x01001000 for value in ids))
-        self.assertEqual(set(row['sig'] for row in self.rows[1:]), {b'QUST', b'FLST', b'FACT', b'MESG', b'SPEL', b'MGEF'})
+        self.assertEqual(set(row['sig'] for row in self.rows[1:]), {b'QUST', b'FLST', b'FACT', b'MESG', b'SPEL', b'MGEF', b'SOUN'})
 
     def test_startup_quest_properties_and_load_game_alias(self):
         q = self.parts['WEControllerQuest']
@@ -99,7 +101,7 @@ class PluginTests(unittest.TestCase):
                     self.assertIn(master[form]['sig'], (b'NPC_', b'LVLN'))
 
     def test_readable_choice_boxes_and_setting_spell_script(self):
-        for name, buttons in (('WESettingsMenu', 7), ('WERobbery', 3), ('WEDirections', 2), ('WEWarning', 2), ('WEHelp', 2)):
+        for name, buttons in (('WESettingsMenu', 8), ('WERobbery', 3), ('WEDirections', 2), ('WEWarning', 2), ('WEHelp', 2)):
             row = self.by_name[name]
             parts = list(subrecords(row['data']))
             self.assertEqual(dict(parts)[b'DNAM'], struct.pack('<I', 1)) # waits for input
@@ -113,7 +115,7 @@ class PluginTests(unittest.TestCase):
         effect = Reader(dict(subrecords(self.by_id[effect_id]['data']))[b'VMAD'])
         self.assertEqual(effect.unpack('<HHH'), (5, 2, 1))
         self.assertEqual(effect.script(), ('WESettingsEffect', 0, {}))
-        for name in ('WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
+        for name in ('WEBook', 'WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
             self.assertEqual((ROOT / f'data/Scripts/{name}.pex').read_bytes()[:4], bytes.fromhex('fa57c0de'))
         self.assertIn('强盗头目'.encode('utf8'), (ROOT / 'data/Scripts/WEController.pex').read_bytes())
 
@@ -171,6 +173,68 @@ class PluginTests(unittest.TestCase):
         menu = self.parts['WESettingsMenu'][b'DESC'].decode('utf8')
         self.assertIn(config['version'], menu)
         self.assertIn(str(len(config['groups'])), menu)
+
+    def test_catalog_coverage_and_scene_budgets(self):
+        self.assertEqual(len(book.EVENTS), 65)
+        self.assertEqual(len(book.CATEGORIES), 12)
+        self.assertEqual(sum(n for _,n in book.CATEGORIES), 100)
+        self.assertEqual(sorted(sum(book.GROUPS, [])), list(range(65)))
+        self.assertEqual(len({row[0] for row in book.EVENTS}), 65)
+        for i, (_,level,cond,mode,a,b,waves,hint) in enumerate(book.EVENTS):
+            with self.subTest(scene=i):
+                self.assertIn(cond, book.CONDITIONS)
+                self.assertIn(mode, book.MODES)
+                self.assertGreaterEqual(int(level), 1)
+                self.assertEqual(i < 6, mode == 'legacy')
+                if i < 6:
+                    continue
+                self.assertNotEqual(a, '-')
+                self.assertEqual(b != '-', mode == 'battle' or int(waves) > 0)
+                # Two reserved slots cover the optional follower and story bosses.
+                actors = len(a) + len(b.strip('-')) * max(1, int(waves))
+                self.assertLessEqual(actors + 2, 20)
+                self.assertIn(hint.encode('utf8'), (ROOT/'data/Scripts/WEBook.pex').read_bytes())
+
+    def test_dialogue_and_module_pages(self):
+        for i, action in book.BUTTONS.items():
+            parts = list(subrecords(self.by_id[0x01000A00 + i]['data']))
+            self.assertEqual([v[:-1].decode('utf8') for k,v in parts if k == b'ITXT'], [action, '离开'])
+            self.assertEqual(dict(parts)[b'DESC'][:-1].decode('utf8'), book.EVENTS[i][-1])
+        for i in range(2):
+            parts = list(subrecords(self.by_id[0x01000A50+i]['data']))
+            self.assertEqual(sum(k == b'ITXT' for k,_ in parts), 9)
+            self.assertEqual(dict(parts)[b'DESC'].count(b'%.0f'), 6)
+
+    def test_scene_cast_and_sound_links(self):
+        found = set()
+        for file in ('Skyrim.esm', 'Dawnguard.esm'):
+            for row in records(GAME_ROOT/'SkyrimSE/Data'/file, {b'NPC_',b'LVLN',b'SNDR'}):
+                name = edid(row)
+                if name == 'NPCWolfHowlDistant':
+                    self.assertEqual(self.parts['WEWolfHowl'][b'SDSC'], struct.pack('<I',row['form']))
+                    found.add(name)
+                if name not in book.CAST.values():
+                    continue
+                found.add(name)
+                self.assertFalse(row['flags'] & 0x20)
+                if row['sig']==b'NPC_':
+                    parts = dict(subrecords(row['data']))
+                    self.assertNotIn(b'VMAD',parts)
+                    self.assertFalse(struct.unpack_from('<I',parts[b'ACBS'])[0] & 0xA0000822)
+        self.assertEqual(found, set(book.CAST.values()) | {'NPCWolfHowlDistant'})
+
+    def test_generated_selection_gates(self):
+        src = (ROOT/'build/generated/WEBook.psc').read_text(encoding='utf-8-sig')
+        self.assertEqual(sorted(map(int,re.findall(r'pick = (\d+)',src))),list(range(65)))
+        for j, ids in enumerate(book.GROUPS):
+            section = src.split(f'If !off[{j}]')[1].split('If localWeight > 0')[0]
+            for i in ids:
+                rule = section.split(f'If recent.Find({i})')[0].rsplit('If level >= ',1)[1].splitlines()[0]
+                _,level,cond,mode,*_ = book.EVENTS[i]
+                self.assertEqual(rule.split()[0], level)
+                self.assertEqual('!mounted' in rule, i in (1,2,3,4) or mode in ('talk','duel','rescue'))
+                if cond != '-':
+                    self.assertIn(f'ok[{book.CONDITIONS.index(cond)}]', rule)
 
     def test_configuration_rejects_invalid_names_and_ids(self):
         for entry in ({'key': 'a', 'plugin': 'x".esp', 'forms': ['0x800']},
