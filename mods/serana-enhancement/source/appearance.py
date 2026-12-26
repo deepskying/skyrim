@@ -268,11 +268,10 @@ class Appearance:
         self.copy("meshes", FACE)
         self.copy("textures", TINT)
         model = self.copy("meshes", bellaw.MODEL)
-        keys = ["meshes\\" + path for path in (model, FACE)]
-        self.files.pop("meshes\\" + PRIVATE + r"yundao_hdt\hair\bella.xml")
+        keys = ["meshes\\" + path for path in (model, FACE, PRIVATE + bellaw.XML)]
         imported = bellaw.import_hair(*(self.files[k] for k in keys))
         self.files.update(zip(keys, imported))
-        # Each shape is an extra head part sharing one mesh. Keep the
+        # Each shape is an extra head part sharing one SMP mesh. Keep the
         # non-playable parent hair ID already referenced by Serana.
         hair = [
             ("EDID", z("SNBellaw")),
@@ -281,7 +280,7 @@ class Appearance:
             ("PNAM", p(3)),
         ]
         races = dict(beauty[0x4029014][2])["RNAM"]
-        for index, name in enumerate(bellaw.PARTS.values(), 2):
+        for index, name in enumerate(bellaw.PARTS.values(), 1):
             hair.append(("HNAM", p(HAIR + index)))
             put(
                 "HDPT",
@@ -509,7 +508,9 @@ def check(src):
     def asset(path):
         return src.read(content[("meshes/" + path).replace("\\", "/")])
 
-    bellaw.check(asset(PRIVATE + bellaw.MODEL), asset(FACE), PRIVATE)
+    bellaw.check(
+        asset(PRIVATE + bellaw.MODEL), asset(FACE), asset(PRIVATE + bellaw.XML), PRIVATE
+    )
     meshes = 0
     for path, actual in content.items():
         if prefix not in path and path not in (face, tint):

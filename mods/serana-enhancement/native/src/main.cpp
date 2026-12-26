@@ -99,6 +99,9 @@ struct HairCheck {
     RE::FormID hair{}, longHair{};
     int front{-2}, back{-2};
     bool head{}, spine{};
+    int linked{}, total{};
+    V tip{};
+    bool sampled{}, moving{};
 } hairCheck;
 
 void checkBellaw(A *actor) {
@@ -107,7 +110,8 @@ void checkBellaw(A *actor) {
     hairCheck.next = now + 3.f;
     auto root = actor && actor->GetActorBase() == base ? actor->Get3D() : nullptr;
     if (!root) {
-        hairCheck.front = -2;
+        hairCheck = {};
+        hairCheck.next = now + 3.f;
         return;
     }
     auto state = [&](const char *name) {
@@ -121,10 +125,43 @@ void checkBellaw(A *actor) {
     using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
     HairCheck result{hairCheck.next, worn(Slot::kHair), worn(Slot::kLongHair),
                      state("SNBellawFront"), state("SNBellawBack"), state("NPC Head [Head]") >= 0, state("NPC Spine2 [Spn2]") >= 0};
-    if (result.front != hairCheck.front || result.back != hairCheck.back || result.hair != hairCheck.hair ||
+    // FSMP renames merged bones. Inspect the live palette, not a bare node name.
+    auto shape = root->GetObjectByName(RE::BSFixedString("SNBellawFront"));
+    auto geom = shape ? shape->AsGeometry() : nullptr;
+    auto skin = geom ? geom->GetGeometryRuntimeData().skinInstance.get() : nullptr;
+    auto head = root->GetObjectByName(RE::BSFixedString("NPC Head [Head]"));
+    if (skin && skin->skinData && skin->bones && skin->skinData->bones == 68 && head &&
+        head->world.scale > .01f) {
+        result.total = 68;
+        RE::BSVisit::TraverseScenegraphObjects(root, [&](RE::NiAVObject* node) {
+            if (node && std::find(skin->bones, skin->bones + result.total, node) != skin->bones + result.total) {
+                ++result.linked;
+                if (node->name.c_str() && std::string_view(node->name.c_str()).ends_with("dd1 8")) {
+                    result.tip = head->world.Invert() * node->world.translate;
+                    result.sampled = std::isfinite(result.tip.SqrLength());
+                }
+            }
+            return RE::BSVisit::BSVisitControl::kContinue;
+        });
+        result.moving = hairCheck.moving;
+        if (hairCheck.sampled && result.sampled && !result.moving) {
+            auto shift = (result.tip - hairCheck.tip).Length();
+            if (shift > .15f && shift < 40.f) {
+                spdlog::info("Bellaw SMP tip moved {:.3f} relative to Head", shift);
+                result.moving = true;
+            }
+        }
+        if (result.sampled && !result.moving)
+            result.next = now + .5f;
+    }
+    if (result.linked != hairCheck.linked || result.total != hairCheck.total ||
+        result.sampled != hairCheck.sampled || result.front != hairCheck.front || result.back != hairCheck.back || result.hair != hairCheck.hair ||
         result.longHair != hairCheck.longHair || result.head != hairCheck.head || result.spine != hairCheck.spine)
+    {
+        spdlog::info("Bellaw SMP live bones={}/{} tip={}", result.linked, result.total, result.sampled);
         spdlog::info("Bellaw front={} back={} (-1 absent, 0 culled, 1 present), head={} spine={}, slots 31={:08X} 41={:08X}",
                      result.front, result.back, result.head, result.spine, result.hair, result.longHair);
+    }
     hairCheck = result;
 }
 
@@ -633,7 +670,11 @@ void update(RE::PlayerCharacter *player, float dt) {
         return;
     now += std::min(dt, .2f);
     auto c = RE::TESForm::LookupByID<A>(refID);
-    bellawMotion.update(c, player, dt);
+    // Only the previous two-bone model needs the built-in spring.
+    if (hairCheck.total == 0)
+        bellawMotion.update(c, player, dt);
+    else if (bellawMotion.layers[0].skin)
+        bellawMotion.clear();
     if (now < search)
         return;
     story::tick(player, c);
@@ -725,7 +766,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.4.4, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.5.0, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:

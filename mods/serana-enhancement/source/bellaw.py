@@ -2,12 +2,18 @@
 
 import struct as st
 import numpy as np
+import xml.etree.ElementTree as ET
 from build import p, u
 
 MODEL = r"yundao_hdt\hair\bellaw.nif"
+XML = r"yundao_hdt\hair\bella.xml"
 PARTS = {
+    "555": "SNBellawCollision",
     "newsea sims2 hair yu1": "SNBellawFront",
     "newsea sims2 hair yu2": "SNBellawBack",
+    "VirtualGround": "SNBellawGround",
+    "unbp": "SNBellawBody",
+    "hand": "SNBellawHands",
 }
 NONE = 0xFFFFFFFF
 
@@ -89,6 +95,110 @@ class Mesh:
         }
 
 
+HEAD = "NPC Head [Head]"
+ANCHORS = {f"{s}{i} 1" for s, n in (("dd", 6), ("xx", 5)) for i in range(1, n + 1)}
+
+
+def transform(data, offset=16, skin=False):
+    values = np.frombuffer(data, "<f4", 13, offset)
+    m = np.eye(4)
+    m[:3, 3] = values[9:12] if skin else values[:3]
+    m[:3, :3] = (values[:9] if skin else values[3:12]).reshape(3, 3) * values[12]
+    return m
+
+
+def bind_pose(hair):
+    """FaceGen stores bone transforms relative to the fade node, not the wig hierarchy."""
+    world = {}
+    for t, b in hair.blocks:
+        if t != b"NiSkinInstance":
+            continue
+        data = hair.blocks[u(b)][1]
+        assert u(data, 52) == u(b, 12) and data[56] == 1
+        pos = 57
+        for j in st.unpack_from(f"<{u(b,12)}I", b, 16):
+            world.setdefault(j, np.linalg.inv(transform(data, pos, True)))
+            pos += 70 + 6 * st.unpack_from("<H", data, pos + 68)[0]
+        assert pos == len(data)
+    return world
+
+
+def basis(m):
+    scale = np.cbrt(np.linalg.det(m[:3, :3]))
+    rotation = m[:3, :3] / scale
+    assert scale > 0 and np.allclose(rotation.T @ rotation, np.eye(3), atol=0.001)
+    return rotation, scale
+
+
+def quaternion(r):
+    # Largest quaternion component first, including rotations near 180 degrees.
+    diag = np.diag(r)
+    q = np.zeros(4)
+    k = np.argmax([*(1 + 2 * diag - r.trace()), 1 + r.trace()])
+    q[k] = 0.5 * np.sqrt(1 + r.trace() if k == 3 else 1 + 2 * diag[k] - r.trace())
+    skew = np.array([r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]])
+    if k == 3:
+        q[:3] = skew / (4 * q[k])
+    else:
+        for j in range(3):
+            if j != k:
+                q[j] = (r[k, j] + r[j, k]) / (4 * q[k])
+        q[3] = skew[k] / (4 * q[k])
+    return q / np.linalg.norm(q)
+
+
+def physics(blob, hair, world, head_pose):
+    root = ET.fromstring(blob)
+    bones = hair.names(b"NiNode")
+    weighted = {name for name, index in bones.items() if index in world}
+    assert not (weighted & ANCHORS)
+    frames = {}
+    for name in ANCHORS:
+        first = bones[name]
+        second = bones[name[:-1] + "2"]
+        assert second in children(hair.blocks[first][1])
+        # Restore each unweighted pivot in Head space, including its orientation.
+        frames[name] = (
+            np.linalg.inv(head_pose)
+            @ world[second]
+            @ np.linalg.inv(transform(hair.blocks[second][1]))
+        )
+    for parent in root.iter():
+        for x in list(parent):
+            if x.tag.endswith("-shape"):
+                name = x.attrib["name"]
+                if name == "head":  # No such surface in Bellaw.
+                    parent.remove(x)
+                else:
+                    x.set("name", PARTS[name])
+            elif x.tag == "bone" and x.get("name") not in weighted:
+                assert x.get("name") in ANCHORS | {"dd2 8", "dd6 8", "NPC L Butt"}
+                parent.remove(x)
+            elif x.tag == "generic-constraint" and x.get("bodyB") in frames:
+                pivot = frames.pop(x.get("bodyB"))
+                x.set("bodyB", HEAD)
+                frame = ET.SubElement(x, "frameInB")
+                for tag, values in (
+                    ("basis", quaternion(basis(pivot)[0])),
+                    ("origin", pivot[:3, 3]),
+                ):
+                    ET.SubElement(
+                        frame, tag, {k: f"{v:.8g}" for k, v in zip("xyzw", values)}
+                    )
+            elif x.get("bodyA") == "dd6 2" and x.get("bodyB") == HEAD:
+                # The source's extra lock would now duplicate the new head joint.
+                parent.remove(x)
+            elif any(
+                v not in weighted
+                for k, v in x.attrib.items()
+                if k in ("bone", "bodyA", "bodyB")
+            ):
+                assert x.tag in ("weight-threshold", "generic-constraint")
+                parent.remove(x)
+    assert not frames
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
 def children(b):
     assert u(b, 4) == 0 and u(b, 8) == NONE and u(b, 68) == NONE
     n = u(b, 72)
@@ -141,177 +251,240 @@ def dynamic_face(mesh, index):
     )
 
 
-def triangles(part):
-    """Read the original global SSE triangles in draw order, including alpha layers."""
-    pos = 20 + u(part, 4)
-    indices = []
-    for _ in range(u(part)):
-        n, t, bones, strips, weights = st.unpack_from("<5H", part, pos)
-        assert strips == 0 and weights == 4
-        # Bone palette, four presence bytes, map, weights, triangles, indices, flags.
-        pos += 10 + 2 * bones + 4 + 22 * n + 6 * t + 2
-        assert part[pos : pos + 8] == part[12:20]
-        pos += 8
-        indices.append(part[pos : pos + 6 * t])
-        pos += 6 * t
-    assert pos == len(part)
-    return b"".join(indices)
-
-
-def bind(part, head_data):
-    assert part[12:20] == STATIC and u(part, 8) == 40
-    n = u(part, 4) // 40
-    vertices = (
-        np.frombuffer(part, dtype="u1", count=n * 40, offset=20).reshape(n, 40).copy()
-    )
-    xyz = vertices[:, :12].copy().view("<f4")
-    # Anchor the crown to Head. Gradually transfer the ends to Spine2 across
-    # the neck, matching the two vanilla bones used by Serana's own face.
-    weight = np.clip((xyz[:, 2] - 101.0) / 12.0, 0, 1)
-    weight = weight * weight * (3 - 2 * weight)
-    weights = np.zeros((n, 4), dtype="<f4")
-    weights[:, 0] = 1 - weight
-    weights[:, 1] = weight
-    palette = bytes([0, 1, 0, 0]) * n
-    vertices[:, 28:36] = weights.astype("<f2").view("u1")
-    vertices[:, 36:40] = [0, 1, 0, 0]
-    tri = triangles(part)
-    assert np.frombuffer(tri, "<u2").max() < n
-    partition = (
-        p(1)
-        + p(n * 40)
-        + p(40)
-        + STATIC
-        + vertices.tobytes()
-        + st.pack("<7H", n, len(tri) // 6, 2, 0, 4, 0, 1)
-        + b"\1"
-        + np.arange(n, dtype="<u2").tobytes()
-        + b"\1"
-        + weights.tobytes()
-        + b"\1"
-        + tri
-        + b"\1"
-        + palette
-        + b"\0\0"
-        + STATIC
-        + tri
-    )
-    # Copy each inverse bind transform from the matching FaceGen NiSkinData.
-    assert u(head_data, 52) == 2 and head_data[56] == 1
-    data = head_data[:57]
-    pos = 57
-    for i in range(2):
-        transform = head_data[pos : pos + 52]
-        mat = np.frombuffer(transform, "<f4")
-        valid = np.flatnonzero(weights[:, i] > 0)
-        pts = xyz[valid] @ mat[:9].reshape(3, 3).T * mat[12] + mat[9:12]
-        center = (pts.min(0) + pts.max(0)) * 0.5
-        radius = np.linalg.norm(pts - center, axis=1).max() + 0.01
-        data += transform + st.pack("<4fH", *center, radius, len(valid))
-        data += b"".join(st.pack("<Hf", j, weights[j, i]) for j in valid)
-        pos += 70 + 6 * st.unpack_from("<H", head_data, pos + 68)[0]
-    assert pos == len(head_data)
-    return data, partition
-
-
-def import_hair(model, face):
+def import_hair(model, face, xml):
     hair = Mesh(model)
     head = Mesh(face)
+    assert hair.names(b"BSTriShape").keys() == PARTS.keys()
     assert head.names(b"NiNode") == {
         "NPC Head [Head]": 1,
         "NPC Spine2 [Spn2]": 2,
         "BSFaceGenNiNodeSkinned": 3,
     }
-    skin = head.blocks[u(head.blocks[11][1], 88)][1]
-    assert skin[8:24] == words([3, 2, 2, 1])
-    head_data = head.blocks[u(skin)][1]
-    # The standalone HDPT and the baked face use identical bind transforms.
-    standalone = Mesh(face)
-    standalone.blocks = standalone.blocks[:3]
-    standalone.blocks[0] = (b"NiNode", node(standalone.blocks[0][1], [1, 2]))
-    for source, name in PARTS.items():
-        shape = hair.blocks[hair.names(b"BSTriShape")[source]][1]
-        skin = hair.blocks[u(shape, 88)][1]
-        data, partition = bind(hair.blocks[u(skin, 4)][1], head_data)
-        shader = hair.blocks[u(shape, 92)][1]
-        assert u(shader, 4) == u(shader, 12) == NONE and u(shader, 8) == 0
-        for mesh, root in ((standalone, 0), (head, 3)):
-            i = len(mesh.blocks)
-            t, b = mesh.blocks[root]
-            mesh.blocks[root] = t, node(b, children(b) + [i])
-            mesh.blocks.extend(
-                [
-                    (
-                        b"BSTriShape",
-                        p(len(mesh.strings))
-                        + shape[4:88]
-                        + words([i + 1, i + 4, i + 6])
-                        + shape[100:],
-                    ),
-                    (b"NiSkinInstance", words([i + 2, i + 3, root, 2, 2, 1])),
-                    (b"NiSkinData", data),
-                    (b"NiSkinPartition", partition),
-                    (b"BSLightingShaderProperty", shader[:40] + p(i + 5) + shader[44:]),
-                    hair.blocks[u(shader, 40)],
-                    hair.blocks[u(shape, 96)],
-                ]
+    assert hair.blocks[1][0] == b"NiStringExtraData"
+    assert hair.strings[u(hair.blocks[1][1])] == b"HDT Skinned Mesh Physics Object"
+    hair.strings = [PARTS.get(s.decode(), s.decode()).encode() for s in hair.strings]
+    bones = hair.names(b"NiNode")
+    # The hand collider has a glove partition in the wearable source. Retain
+    # its weights and partition data, discarding the equipment slot metadata.
+    for i, (t, b) in enumerate(hair.blocks):
+        if t == b"BSDismemberSkinInstance":
+            assert len(b) == 24 + 4 * u(b, 12)
+            hair.blocks[i] = (b"NiSkinInstance", b[:-8])
+
+    # Use the existing FaceGen head and spine transforms, without introducing
+    # duplicate bones. Hair strands keep their original local transforms.
+    shared = {bones["NPC Head [Head]"]: 1, bones["NPC Spine2 [Spn2]"]: 2}
+    world = bind_pose(hair)
+    xml = physics(xml, hair, world, transform(head.blocks[1][1]))
+    keep = set(world)
+    mapping = {0: 3, **shared}
+    for i in range(1, len(hair.blocks)):
+        if i not in shared and (hair.blocks[i][0] != b"NiNode" or i in keep):
+            mapping[i] = len(head.blocks)
+            head.blocks.append(None)
+    offset = len(head.strings)
+    head.strings.extend(hair.strings)
+
+    def ref(i):
+        return NONE if i == NONE else mapping[i]
+
+    def append(i, extra):
+        t, b = head.blocks[i]
+        head.blocks[i] = (t, node(b, children(b) + extra))
+
+    root = hair.blocks[0][1]
+    assert u(root, 4) == 1 and u(root, 8) == 1
+    roots = children(root[:4] + p(0) + root[12:])
+    append(0, [ref(i) for i in sorted(keep) if i not in shared])
+    append(3, [ref(i) for i in roots if hair.blocks[i][0] == b"BSTriShape"])
+    # FSMP scans the loaded BSFadeNode itself for NiStringExtraData.
+    t, b = head.blocks[0]
+    head.blocks[0] = (t, b[:4] + p(1) + p(ref(1)) + b[8:])
+    for i, (t, b) in enumerate(hair.blocks):
+        if i == 0 or i in shared or i not in mapping:
+            continue
+        if t == b"NiNode":
+            r, scale = basis(world[i])
+            b = (
+                p(offset + u(b))
+                + b[4:16]
+                + st.pack("<13f", *world[i][:3, 3], *r.flat, scale)
+                + b[68:72]
+                + p(0)
+                + p(0)
             )
-            mesh.strings.append(name.encode())
-            if root:
-                dynamic_face(mesh, i)
-    return standalone.save(), head.save()
+        elif t == b"NiStringExtraData":
+            b = p(offset + u(b)) + p(offset + u(b, 4))
+        elif t == b"BSTriShape":
+            assert len(b) == 120 and u(b, 4) == 0 and u(b, 8) == u(b, 68) == NONE
+            b = (
+                p(offset + u(b))
+                + b[4:88]
+                + words(ref(u(b, j)) for j in (88, 92, 96))
+                + b[100:]
+            )
+        elif t == b"NiSkinInstance":
+            assert len(b) == 16 + 4 * u(b, 12) and u(b, 8) == 0
+            b = words(ref(u(b, j)) if j != 12 else u(b, j) for j in range(0, len(b), 4))
+        elif t == b"BSLightingShaderProperty":
+            assert u(b, 4) == u(b, 12) == NONE and u(b, 8) == 0
+            b = b[:40] + p(ref(u(b, 40))) + b[44:]
+        elif t == b"NiAlphaProperty":
+            assert u(b) == u(b, 8) == NONE and u(b, 4) == 0
+        else:
+            assert t in (b"NiSkinData", b"NiSkinPartition", b"BSShaderTextureSet"), t
+        head.blocks[ref(i)] = (t, b)
+    for index in head.names(b"BSTriShape").values():
+        dynamic_face(head, index)
+    return hair.save(), head.save(), xml
 
 
-def check(model, face, private):
+def check(model, face, xml, private):
+    """Verify the packaged FaceGen tree against the independent HDPT mesh."""
+    physics_root = ET.fromstring(xml)
+    expected = set(PARTS.values())
+    joints = list(physics_root.iter("generic-constraint"))
+    declared = {x.get("name") for x in physics_root.iter("bone")}
+    assert len(joints) == 92 and len(declared) == 69 and not declared & ANCHORS
+    roots = {x.get("bodyA"): x for x in joints if x.get("bodyB") == HEAD}
+    assert set(roots) == {name[:-1] + "2" for name in ANCHORS}
+    connected = {HEAD}
+    for joint in joints:
+        assert {joint.get("bodyA"), joint.get("bodyB")} <= declared
+    while True:
+        children_of_connected = {
+            j.get("bodyA") for j in joints if j.get("bodyB") in connected
+        }
+        if children_of_connected <= connected:
+            break
+        connected.update(children_of_connected)
+    assert len(connected) == 67
+    assert {
+        x.attrib["name"] for x in physics_root.iter() if x.tag.endswith("-shape")
+    } == expected - {"SNBellawFront", "SNBellawBack"}
     for blob, root in ((model, 0), (face, 3)):
         mesh = Mesh(blob)
-        assert mesh.save() == blob
-        assert b"HDT Skinned Mesh Physics Object" not in mesh.strings
         blocks = mesh.blocks
-        assert mesh.names(b"NiNode")["NPC Head [Head]"] == 1
-        assert mesh.names(b"NiNode")["NPC Spine2 [Spn2]"] == 2
-        shapes = mesh.names(b"BSDynamicTriShape" if root else b"BSTriShape")
-        for name in PARTS.values():
-            i = shapes[name]
-            assert i in children(blocks[root][1])
-            shape = blocks[i][1]
-            skin = blocks[u(shape, 88)][1]
-            assert skin[8:] == words([root, 2, 2, 1])
-            part = blocks[u(skin, 4)][1]
-            n = 9602
-            stride = 24 if root else 40
-            assert u(part) == 1 and u(part, 4) == n * stride and u(part, 8) == stride
-            assert part[12:20] == shape[100:108] == (DYNAMIC if root else STATIC)
+        assert mesh.save() == blob
+        if root == 0:
+            shapes = mesh.names(b"BSTriShape")
+            source = mesh
+        else:
+            assert not mesh.names(b"BSTriShape")
+            shapes = {
+                k: i
+                for k, i in mesh.names(b"BSDynamicTriShape").items()
+                if k in expected
+            }
+        assert shapes.keys() == expected
+        bones = mesh.names(b"NiNode")
+        assert len(bones) == sum(t == b"NiNode" for t, _ in blocks)
+        seen = set()
+
+        def walk(i):
+            assert i not in seen
+            seen.add(i)
+            t, b = blocks[i]
+            if t in (b"BSFadeNode", b"NiNode"):
+                if i == 0:
+                    assert u(b, 4) == 1
+                    tag, extra = blocks[u(b, 8)]
+                    assert tag == b"NiStringExtraData"
+                    assert mesh.strings[u(extra)] == b"HDT Skinned Mesh Physics Object"
+                    assert (
+                        mesh.strings[u(extra, 4)]
+                        == ("meshes\\" + private + XML).encode()
+                    )
+                    b = b[:4] + p(0) + b[12:]
+                if i == root:
+                    assert set(shapes.values()) <= set(children(b))
+                for j in children(b):
+                    walk(j)
+            else:
+                assert t in (b"BSTriShape", b"BSDynamicTriShape")
+
+        walk(0)
+        assert set(bones.values()) <= seen
+        if root:
+            # All FaceGen bones must have an actual skin user and an absolute
+            # rest transform. FSMP attaches these to Head during skeleton merge.
+            world = bind_pose(mesh)
+            assert set(bones.values()) - {3} == set(world)
+            for name, idx in bones.items():
+                if name.startswith(("dd", "xx")):
+                    assert not children(blocks[idx][1])
+                    assert np.allclose(
+                        transform(blocks[idx][1]), world[idx], atol=0.001
+                    )
+            src_bones = source.names(b"NiNode")
+            for name, joint in roots.items():
+                frame = joint.find("frameInB")
+                origin = np.array([float(frame.find("origin").get(k)) for k in "xyz"])
+                q = np.array([float(frame.find("basis").get(k)) for k in "xyzw"])
+                assert abs(q @ q - 1) < 1e-5
+                x, y, z, w = q
+                skew = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+                pivot = np.eye(4)
+                pivot[:3, :3] += 2 * (w * skew + skew @ skew)
+                pivot[:3, 3] = origin
+                rebuilt = (
+                    transform(blocks[1][1])
+                    @ pivot
+                    @ transform(source.blocks[src_bones[name]][1])
+                )
+                assert np.allclose(rebuilt, world[bones[name]], atol=0.002)
+        for x in physics_root.iter():
+            if x.tag == "bone":
+                assert x.attrib["name"] in bones
+            for k, v in x.attrib.items():
+                if k in ("bodyA", "bodyB", "bone"):
+                    assert v in bones
+        for name, i in shapes.items():
+            b = blocks[i][1]
+            t, skin = blocks[u(b, 88)]
+            assert t == b"NiSkinInstance" and u(skin, 8) == root
+            assert (
+                blocks[u(skin)][0] == b"NiSkinData"
+                and blocks[u(skin, 4)][0] == b"NiSkinPartition"
+            )
+            assert u(skin, 12) == u(blocks[u(skin)][1], 52) > 0
+            for pos in range(16, len(skin), 4):
+                bone = u(skin, pos)
+                assert bone in seen and blocks[bone][0] == b"NiNode"
             if root:
-                assert u(shape, 120) == len(shape) - 124 == 16 * n
-            verts = np.frombuffer(part, "u1", n * stride, 20).reshape(n, stride)
-            weights = verts[:, -12:-4].copy().view("<f2")
-            assert np.allclose(weights.sum(axis=1), 1, atol=0.001)
-            assert np.all(verts[:, -4:] == [0, 1, 0, 0])
-            assert weights[:, 1].min() == 0 and weights[:, 1].max() == 1
-            assert len(triangles(part)) == 12991 * 6
-            # Reconstruct rest pose from the two actual bind matrices. A valid
-            # block reference alone cannot detect swapped bones or a bad pivot.
-            stream = shape[124:] if root else verts[:, :16].tobytes()
-            xyz = np.frombuffer(stream, "<f4").reshape(n, 4)[:, :3]
-            sd = blocks[u(skin)][1]
-            rest = np.zeros_like(xyz)
-            pos = 57
-            for j in range(2):
-                bone = blocks[u(skin, 16 + 4 * j)][1]
-                tr = np.frombuffer(bone, "<f4", 13, 16)
-                bind = np.frombuffer(sd, "<f4", 13, pos)
-                local = xyz @ bind[:9].reshape(3, 3).T + bind[9:12]
-                world = local @ tr[3:12].reshape(3, 3).T + tr[:3]
-                rest += world * weights[:, j, None]
-                pos += 70 + 6 * st.unpack_from("<H", sd, pos + 68)[0]
-            assert pos == len(sd)
-            assert np.linalg.norm(rest - xyz, axis=1).max() < 0.05
-            assert np.all(weights[xyz[:, 2] > 120, 1] == 1)
-            assert np.all(weights[xyz[:, 2] < 101, 0] == 1)
-            shader = blocks[u(shape, 92)][1]
-            tex = blocks[u(shader, 40)][1]
-            for suffix in ("bella.dds", "bella_n.dds"):
+                # Round-trip every vertex back to the original Bellaw stream.
+                src = source.blocks[source.names(b"BSTriShape")[name]][1]
+                instance = source.blocks[u(src, 88)][1]
+                orig = source.blocks[u(instance, 4)][1]
+                part = blocks[u(skin, 4)][1]
+                n = st.unpack_from("<H", b, 110)[0]
+                assert b[100:108] == part[12:20] == DYNAMIC
+                assert u(b, 120) == len(b) - 124 == 16 * n and u(part, 4) == 24 * n
+                assert u(part, 8) == 24 and u(orig, 4) == 40 * n
                 assert (
-                    "textures\\" + private + "yundao_hdt\\hair\\" + suffix
-                ).encode() in tex
+                    b"".join(
+                        b[124 + 16 * j : 140 + 16 * j] + part[20 + 24 * j : 44 + 24 * j]
+                        for j in range(n)
+                    )
+                    == orig[20 : 20 + 40 * n]
+                )
+                assert (
+                    part[20 + 24 * n :].replace(DYNAMIC, STATIC) == orig[20 + 40 * n :]
+                )
+            if name in ("SNBellawFront", "SNBellawBack"):
+                weighted = {
+                    mesh.strings[u(blocks[u(skin, pos)][1])].decode()
+                    for pos in range(16, len(skin), 4)
+                }
+                assert weighted == connected | {"NPC Spine2 [Spn2]"}
+                t, shader = blocks[u(b, 92)]
+                assert (
+                    t == b"BSLightingShaderProperty"
+                    and blocks[u(b, 96)][0] == b"NiAlphaProperty"
+                )
+                t, tex = blocks[u(shader, 40)]
+                assert t == b"BSShaderTextureSet"
+                for suffix in ("bella.dds", "bella_n.dds"):
+                    assert (
+                        "textures\\" + private + "yundao_hdt\\hair\\" + suffix
+                    ).encode() in tex
