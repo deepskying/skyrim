@@ -1,0 +1,90 @@
+# 01 · 最后一页
+plain|你总是先看结局？|Do you always read the ending first?
+E2|我看最后一页还在不在。|I'm checking to see if the last page is still there.
+dry|吃过亏？|Learned that the hard way?
+E2|一本讲密室杀人的书。死了六个人，最后两页让人撕了。|A murder mystery. A locked room, six bodies, and someone had torn out the last two pages.
+plain|你还记得书名吗？|Do you remember the title?
+E2|怎么，你看过？|Why? Have you read it?
+dry|没有。可现在我也想知道是谁干的了。|No. But now I want to know who did it, too.
+# 02 · 口音
+plain|刚才那个人说话，你每个字都听懂了？|Did you catch every word that fellow said?
+E2|最后那句没听懂。|I missed the last bit.
+soft|那就好。我还以为连话都得从头学了。|Oh, good. I thought I'd have to learn to speak all over again.
+E2|你听起来和我们差不多。|You sound much like the rest of us.
+dry|等我骂人的时候再下结论吧。|Wait until you hear me swear.
+# 03 · 谁在带路
+E2|这棵树我见过。|I've seen this tree before.
+dry|你认得出森林里的每一棵树？|You know every tree in the forest by sight?
+E2|树上有我刚才练手留下的冰。|That's my ice on the trunk. I was practicing earlier.
+dry|……趁我们的向导还没看见，能把它化了吗？|Could you melt it before our guide notices?
+E2|你想替人留点面子？|Trying to spare someone's feelings?
+dry|我想看看还要绕几圈。|I want to see how many more times we go around.
+# 04 · 没有窗户的房间
+E2|里面那间没有窗，白天也暗。给你留着？|The room at the back has no windows. It's dark even at noon. Shall I save it for you?
+soft|有窗的那间吧。|I'd like the one with the window.
+E2|早上会晒到。|You'll get the morning sun.
+memory|我知道。我想醒过来的时候，一眼就能看出是早上。|I know. When I wake up, I'd like to know it's morning just by opening my eyes.
+E2|……那我睡靠窗这边。你嫌亮了就叫我。|Then I'll sleep by the window. Wake me if it gets too bright.
+# 05 · 敲三下
+E2|要是哪天我死在外面，别把我叫起来。|If I die out here one day, don't raise me.
+plain|好。|All right.
+E2|你不问为什么？|You're not going to ask why?
+soft|你都特意跟我说了。我还得听过理由，才肯答应？|You went to the trouble of telling me. Do I need a reason to respect that?
+E2|……要是你拿不准我死没死，先敲三下。|If you're not quite sure I'm dead, knock three times first.
+dry|敲哪儿？|Knock where?
+E2|额头。我睡得很沉。|On my forehead. I'm a very sound sleeper.
+# 06 · 借我看看
+plain|跟我有关的那几页，能借我看看吗？|Could I read the pages you wrote about me?
+E2|我还没整理好。|I haven't put them in order yet.
+plain|你可以边看边改。我只能趁我们还在一起的时候看。|You can make changes whenever you like. I can only read them while we're still together.
+E2|……从这儿开始。看不懂的地方问我。|Start here. Ask if there's anything you can't read.
+dry|第一行就看不懂。这个圈里一根刺的东西是什么？|First line, then. What's that circle with a thorn sticking out of it?
+E2|我的字。“饿”。|My handwriting. It says hungry.
+soft|那天晚上我说的那句……你真没写。|What I told you that night... you really did leave it out.
+E2|嗯。你说只给我听。|Of course. You said it was just for me.
+# 07 · 那你呢
+memory|上次我问你，你母亲想活多久。你说她还没挑好春天要去的地方。|When I asked how long your mother wanted to live, you said she hadn't picked a place to go next spring.
+E2|我记得。|I remember.
+soft|那你呢？要是她问你想让她活多久，你怎么答？|What about you? If she asked how long you wanted her to live, what would you say?
+E2|我会说，听她的。|I'd tell her it was up to her.
+soft|嗯。|I see.
+E2|……你要是再问一遍，我大概就说不出这句了。|If you asked me again, I don't think I could say that a second time.
+# 08 · 一只手
+plain|你说的半寸，是从符文中心算，还是从边上算？|That half inch you mentioned. Do I measure from the center of the rune, or the edge?
+E2|边上。你试了？|The edge. Did you try it?
+dry|我的靴子是干的。|My boots are dry.
+E2|另一只手怎么一直藏着？|Why are you hiding your other hand?
+soft|……你先答应我，别笑。|Promise you won't laugh.
+E2|伸过来吧。我头一回把两只袖子冻在一起了。|Let me see. My first time, I froze my sleeves together.
+# 09 · 失踪的桌子
+plain|有件事我一直没想明白。|There's something I still can't figure out.
+E2|什么？|What is it?
+plain|你母亲第二次把桌子也搬走了。第一次那张桌子到底怎么了？|Your mother moved the table the second time. What happened to it the first time?
+E2|没烧着。|It didn't catch fire.
+dry|听起来还有下半句。|I sense there's more to this story.
+E2|火灭了以后，我怕它再烧起来，就多浇了点水。|Once the fire was out, I put a little extra water on it. Just to be sure.
+E2|后来每次吃饭，汤碗都会慢慢滑到我这边。|After that, at every meal, the soup bowls would slowly slide toward me.
+# 10 · 两本
+plain|要是有两本，你买哪本？|If they have two copies, which one will you buy?
+E2|便宜的那本。|The cheaper one.
+dry|那你看前面。我去翻另一本的结尾。|Then you start at the beginning. I'll look up the ending in the other copy.
+E2|你要是先知道了，别告诉我。|If you find out first, don't tell me.
+plain|你不是已经等了很久了吗？|Haven't you waited long enough?
+E2|我想从头再猜一次。这回有人能告诉我猜得对不对。|I want to guess again, from the beginning. This time someone can tell me if I'm right.
+# 11 · 轮到你问了
+E2|你可以问我一件事。|You can ask me a question.
+dry|只能问一件？|Just one?
+E2|你先问。|Go ahead and ask.
+plain|你高兴的时候，也这么一本正经吗？|Are you this serious even when you're happy?
+E2|嗯。|I am.
+soft|那我怎么知道你什么时候高兴？|Then how am I supposed to know when you're happy?
+E2|你已经问了三件了。|That's three questions already.
+dry|所以？|And?
+E2|我还在答。|I'm still answering.
+# 12 · 下次叫我
+dry|我敲到第二下你就醒了。|You woke up on the second knock.
+E2|我说的是万一你以为我死了。|I meant if you thought I was dead.
+plain|我叫了你四遍。第五遍有点担心了。|I called your name four times. By the fifth, I was starting to worry.
+E2|……下次说一声，水烧开了。|Next time, just say the water's boiling.
+dry|这就能醒？|That'll wake you up?
+E2|我母亲试过。隔两间屋都行。|It works for my mother. Even from two rooms away.
