@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "magic_state.h"
 
 namespace
 {
@@ -34,7 +35,7 @@ ID dg{}, bs{}, sn{}, cs{}, ret{}, bing{};
 RE::TESQuest *escort{};
 RE::TESObjectREFR *entrance{};
 RE::TESGlobal *gates[108]{};
-RE::TESTopic *topics[273]{};
+RE::TESTopic *topics[std::size(seranaLine)]{};
 bool loaded{};
 float nextTick{};
 bool nearPlayer(A *a, float maxDist = 850)
@@ -55,6 +56,7 @@ A *actor(ID id)
     return RE::TESForm::LookupByID<A>(id);
 }
 #include "travel.inl"
+#include "magic.inl"
 void options(bool show)
 {
     for (auto span : {归途, 共情, 辩解, 担心, 手伤, 重逢, 左边, 自省, 赠礼, 暂停, 回家})
@@ -79,6 +81,10 @@ void options(bool show)
 }
 void reset()
 {
+    magic = {};
+    obs = {};
+    reply = {};
+    magicOptions(false);
     m = {};
     travel = {};
     trail = {};
@@ -112,7 +118,9 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
             m.accepted = true;
         if (who != bing && who != dg + 0x2b74)
             return ok;
-        if (cs && id > cs && id <= cs + 272 && play.pending && id == cs + play.pending)
+        if (cs && end && id >= cs + firstMagic && id <= cs + lastMagic)
+            magicChoice(id - cs, who);
+        if (cs && id > cs && id <= cs + lastMagic && play.pending && id == cs + play.pending)
         {
             if (!end)
             {
@@ -123,11 +131,19 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
                 return ok;
             if (play.pending <= 101)
                 m.done[play.pending] = true;
-            else
+            else if (play.pending < firstMagic)
                 travel.heard[play.pending] = true;
+            else
+                magic.heard[play.pending - firstMagic] = true;
             spdlog::info("CS heard {}", play.pending);
             if (play.pending == play.last)
             {
+                if (play.pending >= firstMagic)
+                {
+                    obs.seen = {};
+                    if (reply.last == play.pending)
+                        reply = {};
+                }
                 travel.preferNew = play.pending <= 101;
                 play = {};
                 m.cooldown = 34;
@@ -178,12 +194,17 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
             if (n == 124)
             {
                 m.agreed = true;
+                m.ask = false;
+                m.declined = false;
                 m.cooldown = 0;
             }
             if (n == 139 || n == 150)
                 m.delivered = true;
             if (n == 125 || n == 127)
+            {
+                m.ask = false;
                 m.declined = true;
+            }
             if (n == 147 || n == 148 || n == 152)
             {
                 m.gift = true;
@@ -236,7 +257,7 @@ Span selectScene(bool crypt, bool inside, bool gate)
             return 门;
         return {};
     }
-    if (m.ask && crypt && fresh(饥饿))
+    if (m.ask && !m.agreed && !m.declined && crypt && fresh(饥饿))
         return 饥饿;
     if (m.door || (!m.agreed && !m.declined))
         return {};
@@ -248,16 +269,22 @@ Span selectScene(bool crypt, bool inside, bool gate)
             return 岸;
         return {};
     }
-    if (m.declined)
-        return crypt ? Span{} : extraScene(false, inside, true);
-    if (fresh(研究))
+    if (!m.declined && fresh(研究))
         return 研究;
-    if (crypt && fresh(同行))
+    if (!m.declined && crypt && fresh(同行))
         return 同行;
-    if (crypt && m.fight && !m.name && fresh(叫谁))
+    if (crypt && m.fight && !m.name && !m.done[叫谁.last])
         return 叫谁;
     if (m.donated && !m.cared && fresh(照顾))
         return 照顾;
+    if (auto a = magicScene(crypt); a.first)
+        return a;
+    if (m.declined)
+    {
+        if (!crypt && (magic.done(补位) || magic.done(补位短)) && !m.done[冰.first])
+            return 冰;
+        return crypt ? Span{} : extraScene(false, inside, true);
+    }
     if (m.fight && fresh(战斗))
         return 战斗;
     if (crypt)
@@ -305,12 +332,29 @@ void tick(RE::PlayerCharacter *p)
     bool later = finished && !castle && nearPlayer(s) && s->IsPlayerTeammate();
     bool escorting = !finished && !m.witnessed && escort->IsRunning() && escort->GetCurrentStageID() >= 5 &&
                      escort->GetCurrentStageID() < 20;
+    bool group = cs && party && nearPlayer(s) && (later || escorting);
+    bool combat = group && (p->IsInCombat() || s->IsInCombat() || b->IsInCombat());
+    if (magicReady)
+    {
+        if (!group || castle || (!later && (m.door || m.coast)))
+        {
+            obs = {};
+            reply = {};
+            magicOptions(false);
+        }
+        else
+        {
+            observeFight(b, s, combat, cell->GetFormID());
+            magicOptions(!combat && !play.next && !reply.first && available(b) && available(s) &&
+                         !p->IsSneaking() && !p->GetCurrentScene());
+        }
+    }
     if (!cs || (!later && !escorting))
     {
         play = {};
         return;
     }
-    if (party && nearPlayer(s) && (p->IsInCombat() || s->IsInCombat() || b->IsInCombat()))
+    if (combat)
     {
         m.fight = true;
         if (m.done[冰.last])
@@ -347,6 +391,7 @@ void tick(RE::PlayerCharacter *p)
                 (entrance->GetPosition() - p->GetPosition()).Length() < 1850;
     // Never finish a mainland conversation over the handoff or replay an obsolete prompt.
     if (play.next && ((gate && play.last != 门.last) || (!gate && play.last == 门.last) ||
+                      (play.last >= firstMagic && !later && (m.coast || m.door || (m.ask && !m.agreed && !m.declined))) ||
                       (play.last == 饥饿.last && (!m.ask || !crypt)) || (play.last == 照顾.last && m.cared)))
     {
         cancel();
@@ -366,9 +411,23 @@ void tick(RE::PlayerCharacter *p)
             m.cooldown = 10;
             return;
         }
-        auto scene = later ? extraScene(true, inside, true) : selectScene(crypt, inside, gate);
+        auto scene = later ? magicScene(false) : selectScene(crypt, inside, gate);
+        if (later && !scene.first)
+        {
+            if ((magic.done(补位) || magic.done(补位短)) && !m.done[冰.first])
+                scene = 冰;
+            else
+                scene = extraScene(true, inside, true);
+        }
         if (!scene.first)
             return;
+        if (scene.first >= firstMagic)
+        {
+            magicOptions(false);
+            // A new qualifying observation can resume an interrupted exchange.
+            while (scene.first < scene.last && magic.heard[scene.first - firstMagic])
+                ++scene.first;
+        }
         setup(scene);
         play.next = scene.first;
         play.last = scene.last;
@@ -381,6 +440,8 @@ void update(RE::PlayerCharacter *p, float dt)
     auto ui = RE::UI::GetSingleton();
     if (!loaded || !p || !escort || !ui || ui->GameIsPaused() || !(dt > 0))
         return;
+    if (obs.siphon.active && (obs.siphon.elapsed += dt) > 2.55f)
+        obs.siphon = {};
     nextTick -= dt;
     if (nextTick <= 0)
     {
@@ -419,13 +480,24 @@ void message(SKSE::MessagingInterface::Message *event)
     if (d->LookupModByName(shared))
     {
         cs = d->LookupFormID(0xa10, shared) - 16;
-        for (int i = 16; i <= 272; i++)
+        for (int i = 16; i <= lastMagic; i++)
         {
             if (i >= 102 && i <= 107)
                 continue;
             topics[i] = d->LookupForm<RE::TESTopic>((i >= 256 ? 0xb00 : 0x900) + i, shared);
         }
         auto events = RE::ScriptEventSourceHolder::GetSingleton();
+        magicReady = std::all_of(topics + firstMagic, topics + lastMagic + 1, [](auto t){ return t != nullptr; });
+        for (size_t i = 0; i < prompts.size(); ++i)
+            questions[i] = d->LookupForm<RE::TESGlobal>(0xc00 + prompts[i].first, shared);
+        magicOptions(false);
+        if (magicReady && sn)
+        {
+            drainEffect = d->LookupFormID(0x907, "SeranaNocturne.esp");
+            absorbEffect = d->LookupFormID(0x912, "SeranaNocturne.esp");
+            feastEffect = d->LookupFormID(0x90b, "SeranaNocturne.esp");
+            events->AddEventSink<RE::TESMagicEffectApplyEvent>(&witness);
+        }
         events->AddEventSink<RE::TESSleepStopEvent>(&travelListener);
         events->AddEventSink<RE::TESSpellCastEvent>(&travelListener);
     }
@@ -433,7 +505,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, version 0.2.0", cs != 0);
+    spdlog::info("BSReturn ready, shared {}, magic {}, version 0.3.0", cs != 0, magicReady);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
@@ -454,12 +526,15 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
     io->SetSaveCallback([](IO *s) {
         s->WriteRecord(0x42535231, 1, m);
         s->WriteRecord(0x42535232, 1, travel);
+        s->WriteRecord(0x42535233, 1, magic);
     });
     io->SetLoadCallback([](IO *s) {
         reset();
         uint32_t type, v, len;
         while (s->GetNextRecordInfo(type, v, len))
         {
+            if (type == 0x42535233 && v == 1 && len == sizeof(magic) && s->ReadRecordData(magic) != sizeof(magic))
+                magic = {};
             if (type == 0x42535232 && v == 1 && len == sizeof(travel) && s->ReadRecordData(travel) != sizeof(travel))
                 travel = {};
             if (type == 0x42535231 && v == 1 && len == sizeof(m) && s->ReadRecordData(m) != sizeof(m))

@@ -1,6 +1,24 @@
-# 《下山的人》同行与归途 0.2.0 · 试玩说明
+# 《下山的人》同行与归途 0.3.0 · 试玩说明
 
 MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰霜已同行的存档，开启一般字幕和对话字幕。旧存档不会凭任务阶段补写此前没听过的对白。
+
+## 0.3.0 战后谈魔法
+
+新增 [CS273–346](source/magic.txt)，每句用静音 WAV 保持阅读时间，打开一般字幕与对话字幕。保留原 272 句英文配音和口型。归途 DLL 与同行 ESP 配套升级，不需要修改冰霜或瑟拉娜的战斗文件。
+
+| 场景 | 开场条件与回访 |
+| --- | --- |
+| 第三下 CS273–284 | 冰霜与瑟拉娜同队或正在护送。冰霜能看见瑟拉娜及目标，收到 SeranaNocturne 的虹吸起手和同一目标约每秒一次的三次汲取效果。拒绝或暂缓研究时不主动问。 |
+| 左边空了一枚 CS285–302 | 瑟拉娜有视线，目击寒冰之泳的蓝色冰锥离位再补回。曾见六枚齐备时使用长版，否则短版。任一版完成后另一版关闭。 |
+| 你改了哪里 CS303–312 | 第三下和补位长版均听完，再次战斗中见到补位。冰霜只改寒霜术。 |
+| 这次我来问 CS313–326 | 补位任一版和原有《冰》《一只手》说完后，在地穴外休息。无需听过血魔法谈话。 |
+| 一人一个 CS327–336 | 轮问结束后在户外水岸附近。按角色高度和四周水面、地形高度估计，桥梁、水体边界等位置仍可能误判。 |
+
+龙裔的插话放在普通交谈菜单。听完《第三下》、尚未听完补位时找冰霜问「你刚才一直在看她？」听完这个回答及后续接话，再听完补位长版才能找瑟拉娜问「这回是谁一直在看谁？」改咒后找瑟拉娜问两种魔法。水边交流后向瑟拉娜提出旁听，或向冰霜提议赶路，二选一。退出菜单后留几秒等另一人接话。
+
+战斗每 0.25 秒抽样观察冰锥模型位置，投射物、模型隐藏和视线遮挡可能造成漏判。虹吸以效果事件和视线推断，不能保证伤害值或真实注视方向。首战附近让位于相识与照顾。只保留本轮战斗的目击，切区域、离队、读档或离战超过 150 秒后不补播即时话题。完整台词的结束事件进入独立 SKSE 记录，旧档不补写记忆。中断后需要重新满足条件才接续。重聚仍需实际在队。
+
+验收时查 BSReturn.log 的 magic true、CS observed siphon、CS observed refill level、CS question 与 CS heard。分别试无 SeranaNocturne、虹吸中断或换目标、只见部分冰锥、拒绝研究、同战两种法术、未接话、途中读档和重聚。不能只凭看到技能动画认定台词已播。
 
 ## 0.2.0 新增场景
 
@@ -28,7 +46,7 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 | 文件 | 对白 | 安装位置 |
 | --- | --- | --- |
 | BingShuangReturn.esp、BSReturn.dll | 归途 11 个选项，21 句，CS001–015 和 CS102–107 | 冰霜 2.1.x 本体目录内的独立组件，不覆盖原 ESP 和 DLL |
-| CompanionStories.esp | 51 个同行场景，251 句，CS016–101、CS108–272 | 随从剧情-同行故事-CompanionStories |
+| CompanionStories.esp | 原 251 句 CS016–101、CS108–272，另有 74 句 CS273–346 | 随从剧情-同行故事-CompanionStories |
 
 两份 ESP 均标记 ESL，加载在 BingShuang.esp 后。只保留归途时可在新档停用公共扩展。公共扩展使用归途组件的调度器和冰霜的 BS00Bridge。重装冰霜若清空原目录，需重新补装归途包。SeranaNocturne 为选装联动，按 0.4.0 的供血与照顾话题识别。
 
@@ -41,6 +59,8 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 - 到 native 目录运行 xmake f -y -m release --skyrim_vr=n 和 xmake build -y BSReturn。回本目录运行 python source/pack.py、python source/verify.py。两个压缩包在 build 中。语音和二进制仅保存在本机。
 - source/install.py 仅供关闭 MO2 和游戏后的首次安装。先备份 dev 的三个列表，只添加新文件。重启后运行 python source/verify.py --installed 逐文件核对。回退时使用对应 mod-backups/CompanionStories 备份中的 added.txt 和当时的列表，注意保留之后的其他改动，读安装前的存档。
 
-### 从 0.1.0 更新
+### 从 0.2.1 更新
 
-保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-020-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.2.0。
+保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-030-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.3.0。
+
+修改魔法字幕后先执行 python source/pack.py --header，再编译 DLL、打包和校验。观察逻辑可在 native 目录用 MSVC 开发者命令行运行 cl /std:c++20 /EHsc tests\magic.cpp /Fo..\build\test-magic.obj /Fe..\build\test-magic.exe 并执行生成的测试程序。

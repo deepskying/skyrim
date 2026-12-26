@@ -4,7 +4,9 @@ import sys, struct as st, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
 from build import sub, z, p, record, records, group
-import lips, csv
+import lips, csv, io, wave
+
+VERSION="0.3.0"
 
 # Retain all original record IDs. Match the new subtitles to the recorded takes.
 extra={}
@@ -49,6 +51,30 @@ titles={
     "暂停":"我想先赶路，晚点再聊。",
     "回家":"先回去看你母亲吧。",
 }
+choices={}
+def silence(text):
+    out=io.BytesIO()
+    with wave.open(out,"wb") as w:
+        w.setparams((1,2,44100,0,"NONE",""))
+        w.writeframes(bytes(2*int(44100*max(2.4,1+len(text)/5.4))))
+    return out.getvalue()
+
+for line in (ROOT/"source/magic.txt").read_text("utf-8-sig").splitlines():
+    if line.startswith("# "):
+        scene,_,prompt=line[2:].partition("|")
+        assert scene not in groups
+        groups[scene]=[]
+        if prompt:
+            choices[scene]=prompt
+    elif line:
+        actor,cn=line.split("|")
+        assert actor in ("冰","瑟") and cn
+        key=f"CS{len(rows)+1:03}"
+        groups[scene].append(key)
+        rows[key]=(cn,"","E2" if actor=="冰" else "plain")
+        extra[key]={"wav":silence(cn)}
+assert all(len(groups[k])==1 for k in choices) and len(rows)<512
+
 def cond(fn,arg):
     return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
 
@@ -67,13 +93,16 @@ def make(main,files):
             if n>=256: d+=0x200  # avoid legacy INFO slots
             ed=f"{tag}N{n:03}"
             dial=sub("EDID",z(ed))
-            if scene in titles:
+            custom=main or scene in choices
+            if scene in choices:
+                g,b=BASE+0xd00+n-256,BASE+0xe00+n-256
+            if custom:
                 chunks["GLOB"].append(record("GLOB",g,0,sub("EDID",z(ed+"Gate"))+sub("FNAM",b"f")+sub("FLTV",p(0))))
                 chunks["DLBR"].append(record("DLBR",b,0,sub("EDID",z(ed+"Branch"))+sub("QNAM",p(QUEST))+sub("TNAM",p(0))+sub("DNAM",p(1))+sub("SNAM",p(d))))
-                dial+=sub("FULL",z(titles[scene]))
+                dial+=sub("FULL",z((titles if main else choices)[scene]))
             dial+=sub("PNAM",st.pack("<f",70.))
-            if main: dial+=sub("BNAM",p(b))
-            dial+=sub("QNAM",p(QUEST))+sub("DATA",p(0) if main else bytes.fromhex("00020e00"))+sub("SNAM",b"CUST" if main else b"SCEN")+sub("TIFC",p(1))
+            if custom: dial+=sub("BNAM",p(b))
+            dial+=sub("QNAM",p(QUEST))+sub("DATA",p(0) if custom else bytes.fromhex("00020e00"))+sub("SNAM",b"CUST" if custom else b"SCEN")+sub("TIFC",p(1))
             info=sub("ENAM",p(0x200))+sub("TPIC",p(d))+sub("PNAM",p(0))+sub("CNAM",b"\0")
             for pos,key in enumerate(run,1):
                 info+=sub("TRDT",st.pack("<IIIB3xIB3x",0,0,0,pos,0,0))+sub("NAM1",z(rows[key][0]))+sub("NAM2",b"\0")+sub("NAM3",b"\0")
@@ -83,11 +112,11 @@ def make(main,files):
                     path=f"Sound/Voice/{name}.esp/{voice}/{tag.lower()}_{ed.lower()}_{i&0xffffff:08x}_{pos}.{ext}"
                     assets[path]=blob
             info+=cond(72,0x01002b6c if ser else 0x02000805)
-            if main: info+=cond(74,g)
+            if custom: info+=cond(74,g)
             chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
     body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
     count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
-    head=sub("HEDR",st.pack("<fII",1.7,count,0xe00))+sub("CNAM",z("Companion Stories 0.2.1"))
+    head=sub("HEDR",st.pack("<fII",1.7,count,0xf00))+sub("CNAM",z("Companion Stories "+VERSION))
     for m in ["Skyrim.esm","Dawnguard.esm","BingShuang.esp"]:
         head+=sub("MAST",z(m))+sub("DATA",bytes(8))
     assets[name+".esp"]=record("TES4",0,0x200,head)+body
@@ -95,19 +124,20 @@ def make(main,files):
     ids=[j for t,j,_,_ in records(body)]
     assert len(ids)==len(set(ids)) and all(QUEST<=j<BASE+0x1000 for j in ids)
     if main: assets["SKSE/Plugins/BSReturn.dll"]=(ROOT/"native/build/windows/x64/release/BSReturn.dll").read_bytes()
-    with zipfile.ZipFile(OUT/(name+"-0.2.1.zip"),"w",zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(OUT/(name+"-"+VERSION+".zip"),"w",zipfile.ZIP_DEFLATED) as archive:
         for path,data in assets.items(): archive.writestr(path,data)
     print(name,len(ids),len(assets))
 
 if __name__=="__main__":
-    with ThreadPoolExecutor(4) as pool:
-        old=[k for k in rows if k not in extra]
-        files=dict(zip(old,pool.map(lambda k:lips.generate(k,rows[k][1]),old)))
-    print("Pairs",len(files)+len(extra))
     header="constexpr bool seranaLine[]={false,"+",".join(str(int(v[2]!="E2")) for v in rows.values())+"};\n"
     for title,keys in groups.items():
         header+=f"constexpr Span {title}{{{int(keys[0][2:])},{int(keys[-1][2:])}}};\n"
     (OUT/"lines.h").write_text(header,encoding="utf8")
+    if "--header" in sys.argv:
+        sys.exit()
+    with ThreadPoolExecutor(4) as pool:
+        old=[k for k in rows if k not in extra]
+        files=dict(zip(old,pool.map(lambda k:lips.generate(k,rows[k][1]),old)))
     if "--lips" not in sys.argv:
         make(True,files)
         make(False,files)
