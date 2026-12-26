@@ -1,0 +1,78 @@
+"""Check serialized paths, gates and English take coverage in the packaged ESP."""
+
+import io
+import wave
+from zipfile import ZipFile
+from build import NAME, ROOT, VERSION, fields, records, u, z
+from dialogue import EXTRA, INFO, TOPIC, QUEST, GATE, BRANCH, SPECIAL, graph
+
+
+def check(archive):
+    routes, voices = graph()
+    data = archive.read(NAME + ".esp")
+    rows = {j: (t, list(fields(b))) for t, j, _, b in records(data)}
+    assert u(archive.read("SEQ/" + NAME + ".seq")) == QUEST
+    assert archive.read("Scripts/SN01Voice.pex").startswith(bytes.fromhex("fa57c0de"))
+    assert all(
+        t in ("INFO", "DIAL") for j, (t, _) in rows.items() if 0 < j < 0x03000000
+    )
+    assert all(0x800 <= j & 0xFFFFFF <= 0xFFF for j in rows if j >= 0x03000000)
+    assert 0x02011973 not in rows
+    assert {
+        j - 0x02000000 for j, (t, _) in rows.items() if t == "INFO" and j < 0x03000000
+    } == EXTRA.keys()
+    expected = set()
+    for i, (key, title, replies, links) in routes.items():
+        topic = dict(rows[TOPIC + i][1])
+        info = rows[INFO + i][1]
+        assert u(topic["QNAM"]) == QUEST
+        if title:
+            assert topic["FULL"] == z(title)
+        assert [v for k, v in info if k == "NAM1"] == [z(voices[a][0]) for a in replies]
+        assert [u(v) for k, v in info if k == "TCLT"] == [
+            0x02000000 + int(a[1:], 16) if a.startswith("@") else TOPIC + int(a)
+            for a in links
+        ]
+        conditions = [(u(v, 8), u(v, 12)) for k, v in info if k == "CTDA"]
+        assert (72, 0x02002B6C) in conditions
+        if key.startswith("*") or i in SPECIAL:
+            assert (74, GATE + i) in conditions and rows[GATE + i][0] == "GLOB"
+        if key.startswith("*"):
+            assert u(dict(rows[BRANCH + i][1])["SNAM"]) == TOPIC + i
+        if i in (109, 110, 380):
+            assert (47, 0x02018EF3) in conditions
+        for n in [v[12] for k, v in info if k == "TRDT"]:
+            edid = topic["EDID"][:-1].decode().lower()
+            name = f"Sound/Voice/{NAME}.esp/DLC1SeranaVoice/sn01_{edid}_{(INFO+i)&0xffffff:08x}_{n}.wav"
+            expected.add(name)
+            with wave.open(io.BytesIO(archive.read(name))) as audio:
+                assert audio.getnchannels() == 1 and audio.getframerate() == 44100
+                assert (
+                    len(audio.readframes(audio.getnframes()))
+                    == audio.getnframes() * 2
+                    > 0
+                )
+    assert expected == {a for a in archive.namelist() if a.endswith(".wav")}
+
+    # Every optional opening must still lead to a stock question.
+    def returns_to_stock(i):
+        links = routes[i][3]
+        return links and all(
+            a.startswith("@") or returns_to_stock(int(a)) for a in links
+        )
+
+    assert all(returns_to_stock(i) for i in range(1, 55))
+    # No direct jump from an inquiry to the personal handover.
+    parents = lambda i: {j for j, (_, _, _, edges) in routes.items() if str(i) in edges}
+    assert parents(105) == {94, 95} and parents(106) == {94, 95}
+    assert parents(110) == {109, 380}
+    for i in (83, 99, 100, 104, 106, 110, 111, 112, 348, 372, 377, 378):
+        assert not routes[i][3]
+    print(
+        f"Checked {len(routes)} topics, {len(expected)} audio files, original exits and consent paths"
+    )
+
+
+if __name__ == "__main__":
+    with ZipFile(ROOT / "build" / f"{NAME}-{VERSION}.zip") as src:
+        check(src)

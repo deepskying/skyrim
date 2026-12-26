@@ -1,7 +1,8 @@
-"""Build only new magic records. Never override the Dawnguard actor or quests."""
+"""Build magic and chapter one without overriding the actor or quest records."""
 
 import struct as st
 import sys
+import dialogue
 import zlib
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -12,9 +13,9 @@ from art import assets
 from verify import verify
 
 NAME = "SeranaNocturne"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 LOCAL = 0x03000000
-ORDER = ["MGEF", "SPEL"]
+ORDER = ["GLOB", "MGEF", "SPEL", "DIAL", "QUST", "DLBR"]
 MASTERS = ["Skyrim.esm", "Update.esm", "Dawnguard.esm"]
 
 
@@ -75,10 +76,12 @@ def plugin(groups, masters):
     body = b"".join(
         group(t.encode(), 0, b"".join(groups[t])) for t in ORDER if groups[t]
     )
-    count = sum(1 for _ in records(body)) + sum(bool(groups[t]) for t in ORDER)
-    h = sub("HEDR", st.pack("<fII", 1.7, count, 0x950 + len(SKILLS))) + sub(
-        "CNAM", z(NAME)
+    count = (
+        len(groups["DIAL"])
+        + sum(1 for _ in records(body))
+        + sum(bool(groups[t]) for t in ORDER)
     )
+    h = sub("HEDR", st.pack("<fII", 1.7, count, 0xFFF)) + sub("CNAM", z(NAME))
     for m in masters:
         h += sub("MAST", z(m)) + sub("DATA", bytes(8))
     return record("TES4", 0, 0x200, h) + body
@@ -155,6 +158,7 @@ def spells():
             + sub("EFIT", st.pack("<fII", 1 if delivery else 0, 0, duration))
         )
         groups["SPEL"].append(record("SPEL", LOCAL + 0x950 + i, 0, body))
+    dialogue.add(groups)
     return plugin(groups, MASTERS)
 
 
@@ -162,7 +166,10 @@ def check(data):
     rows = list(records(data))
     assert rows[0][:3] == ("TES4", 0, 0x200)
     assert [v for k, v in fields(rows[0][3]) if k == "MAST"] == list(map(z, MASTERS))
-    assert len(rows) == 1 + 2 * len(SKILLS)
+    assert sum(t in ("MGEF", "SPEL") for t, *_ in rows) == 2 * len(SKILLS)
+    assert sum(t == "INFO" for t, *_ in rows) == len(dialogue.EXTRA) + len(
+        dialogue.graph()[0]
+    )
     ids = {fid: (kind, dict(fields(body))) for kind, fid, _, body in rows}
     assert len(ids) == len(rows)
     for i, (key, title, duration) in enumerate(SKILLS):
@@ -186,12 +193,18 @@ if __name__ == "__main__":
     dest = ROOT / "build" / f"{NAME}-{VERSION}.zip"
     dest.parent.mkdir(exist_ok=True)
     dll = ROOT / "native/build/windows/x64/release" / (NAME + ".dll")
-    with ZipFile(dest, "w", ZIP_DEFLATED) as out:
+    staging = dest.with_suffix(".partial")
+    with ZipFile(staging, "w", ZIP_DEFLATED) as out:
         out.write(dll, "SKSE/Plugins/" + dll.name)
         out.writestr(NAME + ".esp", spells())
+        dialogue.assets(out, dest.parent)
         for path, blob in assets():
             out.writestr(path, blob)
-    with ZipFile(dest) as src:
+    with ZipFile(staging) as src:
         check(src.read(NAME + ".esp"))
+        from check_chapter import check as check_chapter
+
+        check_chapter(src)
         assert src.testzip() is None
-    verify(dest, 11)
+    verify(staging, 11)
+    staging.replace(dest)

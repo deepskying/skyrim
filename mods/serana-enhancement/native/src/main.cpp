@@ -1,3 +1,4 @@
+#include "chapter.h"
 #include "pch.h"
 namespace {
 using A = RE::Actor;
@@ -122,6 +123,7 @@ bool eligible(A *c, A *t) {
     return c->IsHostileToActor(t) && (t->IsHostileToActor(c) || t->IsHostileToActor(player)) &&
            c->HasLineOfSight(t, dummy) && clearPath(c, chest(c), chest(t));
 }
+#include "dialogue.inl"
 bool cast(A *c, A *t, Spell id, float mag = 0) {
     auto mc = c->GetMagicCaster(RE::MagicSystem::CastingSource::kInstant);
     if (!mc || (selfCast(id) ? c != t : !eligible(c, t)))
@@ -132,6 +134,16 @@ bool cast(A *c, A *t, Spell id, float mag = 0) {
 bool start(A *c, Spell id, float seconds) {
     if (cooldown[id] > now || !cast(c, c, id))
         return false;
+    if (story::s.active) {
+        auto &h = story::m.seen;
+        h[sn01::Spells] = 1;
+        if (id <= Night)
+            h[sn01::Shadow] = 1;
+        if (id == Curse)
+            h[sn01::CurseSeen] = 1;
+        if (id == Drain)
+            h[sn01::Siphon] = 1;
+    }
     cooldown[id] = now + seconds;
     spdlog::info("cast {} t={:.1f} energy={:.0f}", spells[id]->GetName(), now, b.energy);
     return true;
@@ -585,6 +597,7 @@ void update(RE::PlayerCharacter *player, float dt) {
     if (now < search)
         return;
     auto c = RE::TESForm::LookupByID<A>(refID);
+    story::tick(player, c);
     if (!alive(c) || c->GetActorBase() != base || !c->Get3D() || !c->Get3D()->AsNode() || !c->IsInCombat() ||
         c->IsInKillMove() || c->IsHostileToActor(player) || !c->IsPlayerTeammate()) {
         if (scene.root) {
@@ -668,14 +681,16 @@ void message(SKSE::MessagingInterface::Message *msg) {
             spells[i] = spell;
         }
         REL::Relocation<std::uintptr_t> vtable{RE::VTABLE_PlayerCharacter[0]};
+        story::init(data);
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.1.0, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.2.0, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:
         loaded = false;
+        story::resetSession();
         reset();
         break;
     case M::kNewGame:
@@ -689,6 +704,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse) {
     REL::Module::reset();
     SKSE::Init(skse);
+    story::install();
     if (auto dir = SKSE::log::log_directory()) {
         auto sink =
             std::make_shared<spdlog::sinks::basic_file_sink_mt>((*dir / "SeranaNocturne.log").string(), true);

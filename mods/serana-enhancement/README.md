@@ -1,8 +1,19 @@
-# 瑟拉娜 · 战斗增强 0.1.0
+# 瑟拉娜：永夜之歌 0.2.0
 
-首个离线测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.1.0.zip` 并启用 `SeranaNocturne.esp`。包内包含带 ESL 标记的 ESP、独立 DLL、11 个模型和 15 张 DDS。无需安装冰霜、武器或双随从剧情模组。
+第一章对白与战斗离线测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.2.0.zip` 并启用 `SeranaNocturne.esp`。包内包含带 ESL 标记的 ESP、独立 DLL、11 个模型和 15 张 DDS。无需安装冰霜、武器或双随从剧情模组。
 
-只调度 Dawnguard 的瑟拉娜本人（基础 002B6C、引用 002B74），只在作为玩家队友进入战斗时启用。插件新增法术和魔法效果，不覆盖 NPC、任务、对白、配音、装备、原有法术列表或关系记录。原版 AI 仍可能自行施法。查看 SKSE 日志目录的 `SeranaNocturne.log`，检查启动和施法记录。施法记录只能确认调度，实际扣血受游戏引擎影响。
+战斗组件只调度 Dawnguard 的瑟拉娜本人（基础 002B6C、引用 002B74），只在作为玩家队友进入战斗时启用。战斗组件新增法术和魔法效果，不覆盖 NPC、任务、装备、原有法术列表或关系记录。原版 AI 仍可能自行施法。查看 SKSE 日志目录的 `SeranaNocturne.log`，检查启动和施法记录。施法记录只能确认调度，实际扣血受游戏引擎影响。
+
+## 第一章 · 沉睡千年
+
+[章节稿](story/01-沉睡千年.md)记录创作方案，当前接入范围以 [话题表](source/chapter1.txt) 为准。第一批 555 条英文试音中使用了 420 条，复用后打包为 529 个单声道 44.1 kHz WAV，中文玩家选项和字幕。保留其余备选台词供后续调整。尚无 LIP，新增 INFO 带 No LIP File 与强制字幕标记。尚未实测游戏中的音频查找、口型、语音节奏和触发顺序。
+
+- 沿用原版开场问句，暂不在它之前插入 E01–11。构建时读取本机 Dawnguard.esm 与简中字符串，在 11 条原版 INFO 上增加可选话题链接，保留原脚本、条件和原有出口。未改动推进任务的 011973。其他扩展若覆盖同一条对白，加载顺序会影响可见选项。暂未合并第三方对白补丁。
+- 从幽窟地穴到海岸，空闲时使用 Say 主动说话。玩家可点她接话，不强开对话框。对话记忆由 SKSE 随档保存，包含已听话题、承诺、拒绝、交代情况与同行时间。保留原战斗 FormID。话题表的数字是永久编号，星号指玩家可从对话菜单进入，短横线指她主动说，@ 指向原版话题。日志中的 N 编号可反查本表。
+- 同行满 12 分钟并共同战斗两次，或同行满 22 分钟，才考虑主动索血。还会检查隐私、生命、威胁与拒绝记录。同类另走一条路线。个人供血需二次确认，血瓶路线检查持有 DLC1BloodPotion。交接仅用对白表现，不扣生命、不消耗物品、无新动作、无恋爱数值。
+- 海岸和岛屿使用原版场景、地点和渡船/城堡标记附近范围判定，天气作为能见度近似。部分地标与战斗细节暂不触发。进入大厅后不插话。
+
+实机优先用独立测试档从开棺前开始，核对两种玩家身份都能通过原版“你要去哪？”。分别检查未透露委托人、明确拒绝后存读档、供血前反悔、血瓶与同类、快速抵达码头、哈孔场景。安装到已经完成相关对白的进度时，无法倒推没监听过的选择。不要在正式存档中直接移除现有剧情模组。
 
 ## 暗影魔法
 
@@ -38,7 +49,7 @@
 
 ## 构建与验收
 
-从仓库根目录使用 MSVC、xmake、仓库本地 CommonLibSSE NG、Python 3.12+、NumPy 和 Pillow。
+从仓库根目录使用 MSVC、xmake、仓库本地 CommonLibSSE NG、Python 3.12+、NumPy 和 Pillow。另需游戏本体的 Dawnguard 数据和中文字符串、本机 Creation Kit Papyrus 编译器与源码、[配音批次](story/voice-SN01.md)及 SoX。环境变量 SN_GAME 指向包含 SkyrimSE 和 TOOLS 的目录，SN_TAKES 指向试听 WAV 目录，SN_SOX 指向 sox.exe。默认路径见 source/dialogue.py。
 
 ```powershell
 Push-Location mods/serana-enhancement/native
@@ -48,6 +59,6 @@ Pop-Location
 python mods/serana-enhancement/source/build.py
 ```
 
-构建时核对法术、效果、资源引用与归档。两份包均存在时可运行 `python tools/magic_fx/check_packages.py` 验证资源隔离、纹理和 UV，并在本模组 build 下生成材质预览。
+构建时核对法术、效果、对白链接、供血出口、资源引用与归档。可用 python mods/serana-enhancement/source/check_chapter.py 单独核对成品。两份包均存在时可运行 `python tools/magic_fx/check_packages.py` 验证资源隔离、纹理和 UV，并在本模组 build 下生成材质预览。
 
 尚未实机验收。固定等级、装备、难度、场地与玩家行为，单独测试两人再同队测试。近战、法师、六人强盗、重甲精英、尸鬼、机械、龙、高魔抗、三波持久战、狭窄地形各重复十次。记录胜率、击杀时间中位数、前 10/30/60 秒实际伤害（含召唤）、控制、最低生命、有效回复、倒地与误伤。各场景等权比较，综合时间目标差距不超过 10%，常规单体不超过 15%。另检验隔墙、读档、治愈、离队、任务保护和特效清理。
