@@ -96,7 +96,7 @@ struct HairCheck {
     float next{};
     RE::FormID hair{}, longHair{};
     int front{-2}, back{-2};
-    bool strand{};
+    bool head{}, spine{};
 } hairCheck;
 
 void checkBellaw(A *actor) {
@@ -118,11 +118,11 @@ void checkBellaw(A *actor) {
     };
     using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
     HairCheck result{hairCheck.next, worn(Slot::kHair), worn(Slot::kLongHair),
-                     state("SNBellawFront"), state("SNBellawBack"), state("dd1 1") >= 0};
+                     state("SNBellawFront"), state("SNBellawBack"), state("NPC Head [Head]") >= 0, state("NPC Spine2 [Spn2]") >= 0};
     if (result.front != hairCheck.front || result.back != hairCheck.back || result.hair != hairCheck.hair ||
-        result.longHair != hairCheck.longHair || result.strand != hairCheck.strand)
-        spdlog::info("Bellaw front={} back={} (-1 absent, 0 culled, 1 present), strand={}, slots 31={:08X} 41={:08X}",
-                     result.front, result.back, result.strand, result.hair, result.longHair);
+        result.longHair != hairCheck.longHair || result.head != hairCheck.head || result.spine != hairCheck.spine)
+        spdlog::info("Bellaw front={} back={} (-1 absent, 0 culled, 1 present), head={} spine={}, slots 31={:08X} 41={:08X}",
+                     result.front, result.back, result.head, result.spine, result.hair, result.longHair);
     hairCheck = result;
 }
 
@@ -721,7 +721,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.4.2, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.4.3, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:
