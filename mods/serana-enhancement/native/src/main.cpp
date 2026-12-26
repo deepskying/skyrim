@@ -92,7 +92,42 @@ struct Battle {
 } b;
 std::array<float, SpellCount> cooldown{};
 float nextShadow = 0, nextBlood = 0;
+struct HairCheck {
+    float next{};
+    RE::FormID hair{}, longHair{};
+    int front{-2}, back{-2};
+    bool strand{};
+} hairCheck;
+
+void checkBellaw(A *actor) {
+    if (now < hairCheck.next)
+        return;
+    hairCheck.next = now + 3.f;
+    auto root = actor && actor->GetActorBase() == base ? actor->Get3D() : nullptr;
+    if (!root) {
+        hairCheck.front = -2;
+        return;
+    }
+    auto state = [&](const char *name) {
+        auto node = root->GetObjectByName(RE::BSFixedString(name));
+        return node ? (node->GetAppCulled() ? 0 : 1) : -1;
+    };
+    auto worn = [&](RE::BGSBipedObjectForm::BipedObjectSlot slot) {
+        auto item = actor->GetWornArmor(slot, true);
+        return item ? item->GetFormID() : 0u;
+    };
+    using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
+    HairCheck result{hairCheck.next, worn(Slot::kHair), worn(Slot::kLongHair),
+                     state("SNBellawFront"), state("SNBellawBack"), state("dd1 1") >= 0};
+    if (result.front != hairCheck.front || result.back != hairCheck.back || result.hair != hairCheck.hair ||
+        result.longHair != hairCheck.longHair || result.strand != hairCheck.strand)
+        spdlog::info("Bellaw front={} back={} (-1 absent, 0 culled, 1 present), strand={}, slots 31={:08X} 41={:08X}",
+                     result.front, result.back, result.strand, result.hair, result.longHair);
+    hairCheck = result;
+}
+
 void reset() {
+    hairCheck = {};
     scene.clear();
     b = {};
     cooldown = {};
@@ -598,6 +633,7 @@ void update(RE::PlayerCharacter *player, float dt) {
         return;
     auto c = RE::TESForm::LookupByID<A>(refID);
     story::tick(player, c);
+    checkBellaw(c);
     if (!alive(c) || c->GetActorBase() != base || !c->Get3D() || !c->Get3D()->AsNode() || !c->IsInCombat() ||
         c->IsInKillMove() || c->IsHostileToActor(player) || !c->IsPlayerTeammate()) {
         if (scene.root) {
@@ -685,7 +721,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.4.1, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.4.2, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:

@@ -131,6 +131,47 @@ def node(b, kids):
     return b[:72] + p(len(kids)) + words(kids) + p(0)
 
 
+# SSE FaceGen keeps position and bitangent X in the dynamic vertex stream.
+# UV, normal, tangent, blend weights and indices stay in the skin partition.
+STATIC = bytes.fromhex("0a04657000b00500")
+DYNAMIC = bytes.fromhex("4600213000a04500")
+
+
+def dynamic_face(mesh, index):
+    kind, shape = mesh.blocks[index]
+    assert kind == b"BSTriShape" and shape[100:108] == STATIC
+    assert shape[108:] == bytes(12)
+    skin = mesh.blocks[u(shape, 88)][1]
+    partition = u(skin, 4)
+    kind, data = mesh.blocks[partition]
+    assert kind == b"NiSkinPartition" and data[12:20] == STATIC
+    count, rem = divmod(u(data, 4), 40)
+    assert u(data, 8) == 40 and not rem and 0 < count <= 65535
+    end = 20 + 40 * count
+    vertices = range(20, end, 40)
+    positions = b"".join(data[i : i + 16] for i in vertices)
+    attributes = b"".join(data[i + 16 : i + 40] for i in vertices)
+    # Each subpartition repeats the descriptor before its true triangle list.
+    partitions = data[end:]
+    assert partitions.count(STATIC) == u(data)
+    mesh.blocks[partition] = (
+        kind,
+        data[:4]
+        + p(len(attributes))
+        + p(24)
+        + DYNAMIC
+        + attributes
+        + partitions.replace(STATIC, DYNAMIC),
+    )
+    mesh.blocks[index] = (
+        b"BSDynamicTriShape",
+        shape[:100]
+        + DYNAMIC
+        + st.pack("<HHIII", 0, count, 0, 0, len(positions))
+        + positions,
+    )
+
+
 def import_hair(model, face, xml):
     hair = Mesh(model)
     head = Mesh(face)
@@ -232,6 +273,8 @@ def import_hair(model, face, xml):
         else:
             assert t in (b"NiSkinData", b"NiSkinPartition", b"BSShaderTextureSet"), t
         head.blocks[ref(i)] = (t, b)
+    for index in head.names(b"BSTriShape").values():
+        dynamic_face(head, index)
     return hair.save(), head.save(), xml
 
 
@@ -246,7 +289,16 @@ def check(model, face, xml, private):
         mesh = Mesh(blob)
         blocks = mesh.blocks
         assert mesh.save() == blob
-        shapes = mesh.names(b"BSTriShape")
+        if root == 0:
+            shapes = mesh.names(b"BSTriShape")
+            source = mesh
+        else:
+            assert not mesh.names(b"BSTriShape")
+            shapes = {
+                k: i
+                for k, i in mesh.names(b"BSDynamicTriShape").items()
+                if k in expected
+            }
         assert shapes.keys() == expected
         bones = mesh.names(b"NiNode")
         assert len(bones) == sum(t == b"NiNode" for t, _ in blocks)
@@ -293,6 +345,26 @@ def check(model, face, xml, private):
             for pos in range(16, len(skin), 4):
                 bone = u(skin, pos)
                 assert bone in seen and blocks[bone][0] == b"NiNode"
+            if root:
+                # Round-trip every vertex back to the original Bellaw stream.
+                src = source.blocks[source.names(b"BSTriShape")[name]][1]
+                instance = source.blocks[u(src, 88)][1]
+                orig = source.blocks[u(instance, 4)][1]
+                part = blocks[u(skin, 4)][1]
+                n = st.unpack_from("<H", b, 110)[0]
+                assert b[100:108] == part[12:20] == DYNAMIC
+                assert u(b, 120) == len(b) - 124 == 16 * n and u(part, 4) == 24 * n
+                assert u(part, 8) == 24 and u(orig, 4) == 40 * n
+                assert (
+                    b"".join(
+                        b[124 + 16 * j : 140 + 16 * j] + part[20 + 24 * j : 44 + 24 * j]
+                        for j in range(n)
+                    )
+                    == orig[20 : 20 + 40 * n]
+                )
+                assert (
+                    part[20 + 24 * n :].replace(DYNAMIC, STATIC) == orig[20 + 40 * n :]
+                )
             if name in ("SNBellawFront", "SNBellawBack"):
                 t, shader = blocks[u(b, 92)]
                 assert (
