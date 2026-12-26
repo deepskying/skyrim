@@ -1,0 +1,725 @@
+Scriptname BSHomeStory extends Quest
+
+Actor player
+Actor ice
+Actor mother
+Actor serana
+Quest reunion
+Quest escort
+Quest first
+Quest second
+Cell house
+GlobalVariable mode
+GlobalVariable sample
+Int phase
+Int firstObj
+Int secondObj
+Int bedChoice
+Int promise
+Int affection
+Int confession
+Int affectionIce
+Int affectionSerana
+Int dinner
+Int helper
+Int gift
+Int told
+Int memory
+Bool together
+Bool knows
+Bool met
+Bool sleeping
+Bool rested
+Bool hasSample
+Bool lateLead
+Float sleepStart
+BSHSignal glow
+Bool offerSeen
+Bool visited
+Bool invited
+
+Form Function local(Int id)
+    return Game.GetFormFromFile(id,"BSHome.esp")
+EndFunction
+
+ObjectReference Function ref(Int id)
+    return local(id) as ObjectReference
+EndFunction
+
+Event OnInit()
+    player = Game.GetPlayer()
+    ice = Game.GetFormFromFile(0x898,"BingShuang.esp") as Actor
+    serana = Game.GetFormFromFile(0x2B74,"Dawnguard.esm") as Actor
+    mother = ref(0x806) as Actor
+    house = local(0x804) as Cell
+    first = local(0x800) as Quest
+    second = local(0x801) as Quest
+    mode = local(0x802) as GlobalVariable
+    sample = local(0x803) as GlobalVariable
+    escort = Game.GetFormFromFile(0x2F65,"Dawnguard.esm") as Quest
+    reunion = Game.GetFormFromFile(0x98CB,"Dawnguard.esm") as Quest
+    If !ice || !serana || !mother || !house || !first || !second || !escort || !reunion || !mode || !sample
+        Debug.Trace("BSHome initialization failed. Verify BingShuang and Dawnguard.")
+        return
+    EndIf
+    RegisterForSleep()
+    RegisterForSingleUpdate(4.0)
+EndEvent
+
+Bool Function inside()
+    return player.GetParentCell() == house
+EndFunction
+
+Bool Function calm()
+    return !Utility.IsInMenuMode() && !player.IsInCombat() && !player.IsSneaking() && !player.GetCurrentScene() && !player.IsOnMount() && !player.IsDead()
+EndFunction
+
+Bool Function near(Actor who)
+    return who && who.Is3DLoaded() && !who.IsInCombat() && !who.IsDisabled() && !who.IsDead() && !who.IsInDialogueWithPlayer() && !who.GetCurrentScene() && player.GetDistance(who) < 1550.0
+EndFunction
+
+Function speak(Actor who, Int id, Float duration)
+    While !calm() || !near(who) || (phase >= 2 && phase < 5 && !inside()) || (phase >= 7 && phase < 11 && !inside())
+        Utility.Wait(1.2)
+    EndWhile
+    Topic speech = local(0x1000 + id) as Topic
+    who.Say(speech)
+    Utility.Wait(duration)
+EndFunction
+
+Int Function ask(Int id)
+    Message choice = local(0x1400 + id) as Message
+    While !calm()
+        Utility.Wait(0.5)
+    EndWhile
+    return choice.Show()
+EndFunction
+
+Function objective(Int nextId)
+    Quest story = first
+    Int prev = firstObj
+    If nextId >= 100
+        story = second
+        prev = secondObj
+        secondObj = nextId
+    Else
+        firstObj = nextId
+    EndIf
+    If prev > 0
+        story.SetObjectiveCompleted(prev)
+    EndIf
+    If nextId == 90 || nextId == 190
+        story.CompleteQuest()
+    Else
+        story.SetObjectiveDisplayed(nextId)
+        story.SetActive()
+    EndIf
+EndFunction
+
+Event OnSleepStart(Float startTime, Float endTime)
+    If inside() && (phase == 3 || phase == 9)
+        sleeping = true
+        sleepStart = startTime
+    EndIf
+EndEvent
+
+Event OnSleepStop(Bool interrupted)
+    If sleeping && !interrupted && inside()
+        If phase==9 && together && bedChoice==3
+            ref(0x826).EnableNoWait()
+            ref(0x827).EnableNoWait()
+        EndIf
+        Float now = Utility.GetCurrentGameTime()
+        Float hour = (now - Math.Floor(now)) * 24
+        If now > sleepStart && hour >= 4.0 && hour < 12.0 && (Math.Floor(now) > Math.Floor(sleepStart) || (sleepStart - Math.Floor(sleepStart))*24 < 4.0)
+            rested = true
+        Else
+            ask(60)
+        EndIf
+    EndIf
+    sleeping = false
+EndEvent
+
+Function readyForBed(Int nextPhase)
+    rested = false
+    sleeping = false
+    phase = nextPhase
+    If nextPhase==3
+        ask(63)
+    EndIf
+EndFunction
+
+Function place(Actor who, Int marker)
+    If who && !who.IsDead() && !who.IsInCombat() && !who.GetCurrentScene()
+        who.MoveTo(ref(marker))
+        who.EvaluatePackage()
+    EndIf
+EndFunction
+
+Function heal()
+    EffectShader gold = Game.GetForm(0x12FD9) as EffectShader
+    If gold && mother.Is3DLoaded()
+        gold.Play(mother, 2.8)
+    EndIf
+EndFunction
+
+Function firstEvening()
+    mode.SetValue(2)
+    ice.SetPlayerTeammate(false)
+    place(ice,0x810)
+    place(mother,0x811)
+    @104-108
+    ask(1)
+    ref(0x820).MoveTo(ref(0x812))
+    @109
+    ask(2)
+    ref(0x821).TranslateToRef(ref(0x813),45.0)
+    @110-112
+    memory = ask(3)
+    If hasSample
+        @113-116
+    Else
+        @496
+    EndIf
+    @117-121 502 503
+    If ask(4)==0
+        @501
+    EndIf
+    objective(20)
+    readyForBed(3)
+EndFunction
+
+Function firstMorning()
+    heal()
+    @122 123 124
+    player.AddItem(local(0x808),1)
+    @125
+    ask(5)
+    @126 127
+    gift = ask(6)
+    If gift==0
+        @128 129
+    ElseIf gift==1
+        @130
+    Else
+        @131
+    EndIf
+    @132-134
+    invited=ask(64)==0
+    mode.SetValue(3)
+    objective(90)
+    phase=5
+EndFunction
+
+Function signal()
+    objective(100)
+    glow=ref(0x822) as BSHSignal
+    glow.BeginSignal()
+    Utility.Wait(0.85)
+    If near(serana) && !reunion.IsCompleted()
+        met=true
+        reunionTalk()
+    EndIf
+    glow.FinishComment()
+    phase=6
+EndFunction
+
+Function reunionTalk()
+    @201
+    ask(7)
+    @202
+    ask(8)
+    @203 204
+    If gift==0 && ask(9)==0
+        @205
+        ask(10)
+        @206
+    EndIf
+    glow.FinishComment()
+    @207 208
+    If reunion.GetStage() < 60
+        If reunion.GetStage() < 40
+            @209
+        Else
+            @509
+        EndIf
+    Else
+        @490
+    EndIf
+    ask(11)
+    @210-212
+    Int plan=ask(12)
+    If plan==0
+        @213
+    ElseIf plan==1
+        @214
+    Else
+        @215
+    EndIf
+EndFunction
+
+Function welcome()
+    place(ice,0x810)
+    place(mother,0x811)
+    @216
+    If ask(13)==0
+        @217
+    Else
+        @218
+        ask(14)
+    EndIf
+    If together
+        @219
+        If invited && met
+            @220
+        Else
+            @489
+        EndIf
+        @221 222
+        If met
+            @223-227
+        EndIf
+    EndIf
+    If hasSample && together
+        @228-232
+        If ask(15)==0
+            @245-247
+        EndIf
+        @233-235
+    Else
+        @488
+    EndIf
+    ask(16)
+    @236
+    lateLead = reunion.GetStage() >= 40
+    If together
+        If !lateLead
+            @237-240
+            If hasSample
+                @241-243
+            Else
+                @492
+            EndIf
+            ask(17)
+            @244
+        Else
+            @491 492
+        EndIf
+    EndIf
+EndFunction
+
+Function supper()
+    objective(110)
+    If together
+        @248-255
+        ref(0x823).Enable()
+        @256-261
+        If memory == 0
+            @497 498
+        ElseIf memory == 1
+            @499
+            ask(18)
+            @500
+        Else
+            @510
+        EndIf
+        @262-264
+        If hasSample
+            @265-268
+        Else
+            @482
+        EndIf
+        @269-273
+        If ask(19)==0
+            @274-277
+            If met
+                @278
+            EndIf
+            @279-289
+        EndIf
+        helper=ask(20)
+        If helper==0
+            @506
+        ElseIf helper==1
+            @505
+        Else
+            @504
+        EndIf
+        @290-297
+        If hasSample
+            dinner=ask(21)
+        Else
+            dinner=ask(22)
+        EndIf
+        If dinner==0
+            @298
+        ElseIf dinner==1 && hasSample
+            @299 300
+        ElseIf dinner==3
+            @302-307
+        Else
+            @301
+        EndIf
+        @308-314
+        place(ice,0x814)
+        place(serana,0x815)
+    Else
+        @510
+        place(ice,0x814)
+    EndIf
+EndFunction
+
+Function lastLight()
+    objective(120)
+    ask(23)
+    @315
+    heal()
+    Utility.Wait(2.0)
+    @316
+    ask(24)
+    @317-319
+    ask(25)
+    @320
+    ask(26)
+    @321
+    ask(27)
+    @322
+    Utility.Wait(2)
+    @323
+    ask(28)
+    @324 325
+    Int q=ask(29)
+    While q<3 && q>=0
+        If q==0
+            @326-328
+        ElseIf q==1
+            @329-331
+        Else
+            @332-334
+        EndIf
+        q=ask(29)
+    EndWhile
+    @335
+    ask(30)
+    @336
+    If together
+        @347-352
+        @337
+    EndIf
+    @338
+    promise=ask(31)
+    If promise==0
+        @477
+    ElseIf promise==1
+        @478
+    ElseIf promise==2
+        @479
+    ElseIf promise==3
+        @480
+    Else
+        @481
+    EndIf
+    @339
+    ask(32)
+    @340 341
+    If together && met
+        affection=ask(33)
+    Else
+        affection=ask(34)
+    EndIf
+    If affection==0
+        @342
+    ElseIf affection==1
+        @343
+    Else
+        @344
+    EndIf
+    If together
+        @345 346
+    EndIf
+EndFunction
+
+Function privateTalk()
+    If ask(35)==0
+        @353-363
+    EndIf
+    place(mother,0x816)
+    place(serana,0x817)
+    If ask(36)==0
+        @364
+        ask(37)
+        @365
+        If ask(38)==0
+            knows=true
+            @366
+            ask(39)
+            @367
+            ask(40)
+            @368 369
+        Else
+            @370 371
+        EndIf
+    EndIf
+    place(mother,0x811)
+    place(ice,0x810)
+EndFunction
+
+Function beds()
+    objective(130)
+    @372
+    bedChoice=3
+    If together
+        @373 374 376-381
+        bedChoice=ask(41)
+        While bedChoice==1
+            @388
+            Int agree=ask(42)
+            If agree==0
+                @389-391
+                bedChoice=4
+            ElseIf agree==1
+                @392
+                bedChoice=ask(41)
+            Else
+                bedChoice=3
+            EndIf
+        EndWhile
+        If bedChoice==4
+            bedChoice=1
+        ElseIf bedChoice==0
+            @382-387
+        ElseIf bedChoice==2
+            @393-398
+        Else
+            @399
+            ask(43)
+            @400 401
+        EndIf
+    EndIf
+    place(mother,0x816)
+    place(ice,0x814)
+    If together
+        If bedChoice==0
+            place(serana,0x815)
+            @402-412
+        ElseIf bedChoice==1
+            place(serana,0x818)
+            @413
+            ask(44)
+            @414
+            ask(45)
+            @415
+            affectionIce=ask(46)+1
+            If affectionIce==1
+                @416
+                ask(47)
+                @417
+            ElseIf affectionIce==2
+                @418
+            Else
+                @419
+            EndIf
+        ElseIf bedChoice==2
+            place(serana,0x818)
+            @420
+            ask(48)
+            @421 422
+            affectionSerana=ask(49)+1
+            If affectionSerana==1
+                @423
+                ask(50)
+                @424
+            ElseIf affectionSerana==2
+                @425
+            Else
+                @426
+            EndIf
+            @483
+        Else
+            place(serana,0x818)
+            ref(0x824).Enable()
+        EndIf
+    EndIf
+    objective(140)
+    If bedChoice==1
+        ask(61)
+    ElseIf together && bedChoice==3
+        ask(62)
+    Else
+        ask(63)
+    EndIf
+    readyForBed(9)
+EndFunction
+
+Function breakfast()
+    place(mother,0x811)
+    heal()
+    place(ice,0x810)
+    If together
+        place(serana,0x817)
+        If bedChoice==0
+            @427-429
+        ElseIf bedChoice==1
+            @430
+            ask(51)
+            @431-434
+        ElseIf bedChoice==2
+            @435
+            ask(52)
+            @436
+            If affectionSerana==1
+                @484
+            EndIf
+        Else
+            @485 486
+            ask(53)
+            @437
+        EndIf
+    EndIf
+    If promise==1
+        @438
+        confession=ask(54)
+        If confession==2
+            @449
+        Else
+            If confession==0
+                @439
+                ask(55)
+            Else
+                @448 487
+            EndIf
+            @440-447
+            told=1
+        EndIf
+    EndIf
+    If together
+        @450-457
+    EndIf
+    @458
+    If told==1
+        @464-467
+    Else
+        @459
+        If hasSample
+            @460
+        EndIf
+        @461-463
+    EndIf
+    @468
+    Int farewell=ask(56)
+    If farewell==0
+        @469
+    ElseIf farewell==1
+        Utility.Wait(1)
+        @470
+    Else
+        @471
+    EndIf
+    mode.SetValue(4)
+    ice.SetPlayerTeammate(true,true)
+    ice.EvaluatePackage()
+    objective(150)
+    phase=11
+EndFunction
+
+Function goodbye()
+    place(mother,0x819)
+    If together
+        @472 473
+        ask(57)
+    EndIf
+    @474
+    If together
+        If lateLead && !reunion.IsCompleted()
+            @493 494
+        Else
+            @475 476
+        EndIf
+    EndIf
+    heal()
+    objective(190)
+    phase=12
+    Utility.Wait(14)
+    place(mother,0x811)
+    UnregisterForSleep()
+    RegisterForSingleUpdate(20)
+EndFunction
+
+Event OnUpdate()
+    Float delay=2.0
+    If calm()
+        If phase==12
+            If inside() && !visited && near(mother) && near(ice)
+                visited=true
+                @507 508
+            ElseIf !inside()
+                visited=false
+            EndIf
+            delay=15
+        ElseIf phase==0 && (escort.IsCompleted() || escort.GetStage()>=200) && near(ice) && ice.IsPlayerTeammate() && (!near(serana) || reunion.GetStage()>=20) && player.GetWorldSpace()==(Game.GetForm(60) as WorldSpace)
+            If mode.GetValue()==0 && !offerSeen
+                offerSeen=true
+                RegisterForSingleUpdate(25)
+                return
+            EndIf
+            If ask(58)==0
+                hasSample=sample.GetValue()>0
+                @101-103
+                ref(0x825).AddToMap(false)
+                objective(10)
+                phase=1
+            Else
+                delay=90.0
+            EndIf
+        ElseIf phase==1 && inside()
+            phase=2
+            firstEvening()
+        ElseIf phase==3 && rested && inside()
+            phase=4
+            firstMorning()
+        ElseIf phase==5 && inside() && !near(serana)
+            If !visited
+                visited=true
+                @495
+            EndIf
+        ElseIf phase==5 && !inside() && reunion.GetStage()>=20 && (near(serana) || reunion.GetStage()>=50)
+            signal()
+        ElseIf phase==6 && inside()
+            Utility.Wait(3)
+            together=near(serana)
+            If !together && serana.IsPlayerTeammate() && !serana.IsInCombat() && !serana.GetCurrentScene()
+                place(serana,0x817)
+                Utility.Wait(1)
+                together=near(serana)
+            EndIf
+            If together || ask(59)==1
+                phase=7
+                welcome()
+                supper()
+                lastLight()
+                If together
+                    privateTalk()
+                EndIf
+                phase=8
+                beds()
+            Else
+                delay=45
+            EndIf
+        ElseIf phase==9 && rested && inside()
+            phase=10
+            breakfast()
+        ElseIf phase==11 && !inside() && player.GetDistance(ref(0x819)) < 1500
+            If !near(ice) && ice.IsPlayerTeammate() && ice.GetParentCell()==house
+                place(ice,0x81A)
+            EndIf
+            If together && !near(serana) && serana.IsPlayerTeammate() && serana.GetParentCell()==house
+                place(serana,0x81B)
+            EndIf
+            If near(ice) && (!together || near(serana)) && player.GetDistance(ref(0x819)) > 260
+                goodbye()
+                return
+            EndIf
+        EndIf
+    EndIf
+    RegisterForSingleUpdate(delay)
+EndEvent

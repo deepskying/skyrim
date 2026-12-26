@@ -1,0 +1,191 @@
+import collections
+import re
+import shutil
+import zipfile
+
+import geometry
+from cabin import H, create, ed, full
+from forms import group, p, record, st, sub, u, z
+from papyrus import OUT, compile_story
+from speech import pair
+from voice import HERE, WORK, read
+
+VERSION = "2.4.0"
+archive = WORK.parent / f"BingShuang-Home-{VERSION}.zip"
+
+
+def ws(name):
+    return st.pack("<H", len(name)) + name.encode()
+
+
+def quest(i, key, title, objectives):
+    vm = b""
+    if i == 0x80F:
+        data = (
+            st.pack("<HHH", 5, 2, 1)
+            + ws("BSHomeStory")
+            + bytes(3)
+            + st.pack("<BH", 2, 0)
+            + ws("")
+            + bytes(2)
+        )
+        vm = sub("VMAD", data)
+    body = (
+        ed(key)
+        + vm
+        + (full(title) if title else b"")
+        + sub("DNAM", st.pack("<HBBII", 0x8011, 65, 0, 0, 0))
+        + sub("NEXT", b"")
+    )
+    for n, txt in objectives.items():
+        body += sub("QOBJ", st.pack("<H", n)) + sub("FNAM", p(0)) + sub("NNAM", z(txt))
+    return record("QUST", H + i, 0, body + sub("ANAM", p(0)))
+
+
+def count(blob):
+    i = total = 0
+    while i < len(blob):
+        n = u(blob, i + 4)
+        if blob[i : i + 4] == b"GRUP":
+            total += count(blob[i + 24 : i + n])
+            i += n
+        else:
+            i += 24 + n
+        total += 1
+    assert i == len(blob)
+    return total
+
+
+def build():
+    compile_story()
+    geometry.make(OUT)
+    groups = collections.defaultdict(list)
+    create(groups)
+    groups["QUST"] = [
+        quest(
+            0x800,
+            "BSHFirst",
+            "灯下留客",
+            {
+                10: "陪冰霜前往裂谷城南部的山中小屋",
+                20: "在小屋睡到次日清晨（4 至 12 点）",
+            },
+        ),
+        quest(
+            0x801,
+            "BSHSecond",
+            "共鸣冰晶",
+            {
+                100: "回到山中小屋，听听冰霜的发现",
+                110: "和大家共进晚餐",
+                120: "私下与冰霜的母亲谈谈",
+                130: "商量今晚的床铺",
+                140: "留宿一晚，睡到次日清晨（4 至 12 点）",
+                150: "走出小屋，沿山路离开门前一段距离，与同行者道别",
+            },
+        ),
+        quest(0x80F, "BSH", "", {}),
+    ]
+    for i, name in [(0x802, "BSHomeMode"), (0x803, "BSHomeSample")]:
+        groups["GLOB"].append(
+            record("GLOB", H + i, 0, ed(name) + sub("FNAM", b"f") + sub("FLTV", p(0)))
+        )
+    for line in (HERE / "choices.txt").read_text("utf-8-sig").splitlines():
+        if not line:
+            continue
+        n, desc, *opts = line.split("|")
+        assert 1 <= len(opts) <= 10
+        data = (
+            ed("BSHChoice" + n)
+            + sub("DESC", z(desc))
+            + sub("INAM", p(0))
+            + sub("DNAM", p(1))
+        )
+        groups["MESG"].append(
+            record(
+                "MESG",
+                H + 0x1400 + int(n),
+                0,
+                data + b"".join(sub("ITXT", z(opt)) for opt in opts),
+            )
+        )
+    src = (WORK / "BSHomeStory.psc").read_text("utf8")
+    spoken = set(re.findall(r"speak\(\w+, (\d+),", src))
+    rows = read()
+    print("reserve:", sorted(set(rows) - spoken))
+    assert spoken == set(rows)
+    for code, row in rows.items():
+        who, zh, _en = row
+        n = int(code)
+        dial = H + 0x1000 + n
+        info = H + 0x1200 + n
+        body = (
+            ed("BH" + code)
+            + sub("PNAM", st.pack("<f", 60))
+            + sub("QNAM", p(H + 0x80F))
+            + sub("DATA", bytes.fromhex("00020e00"))
+            + sub("SNAM", b"SCEN")
+            + sub("TIFC", p(1))
+        )
+        line = (
+            sub("ENAM", p(0x200))
+            + sub("TPIC", p(dial))
+            + sub("PNAM", p(0))
+            + sub("CNAM", b"\0")
+        )
+        line += (
+            sub("TRDT", st.pack("<IIIB3xIB3x", 0, 0, 0, 1, 0, 0))
+            + sub("NAM1", z(zh))
+            + sub("NAM2", b"\0")
+            + sub("NAM3", b"\0")
+        )
+        groups["DIAL"].append(
+            record("DIAL", dial, 0, body)
+            + group(p(dial), 7, record("INFO", info, 0, line))
+        )
+        vt = {"I": "BSIceVoice", "S": "DLC1SeranaVoice", "M": "FemaleOldKindly"}[who]
+        folder = OUT / "Sound/Voice/BSHome.esp" / vt
+        folder.mkdir(exist_ok=True, parents=True)
+        for path in pair(row):
+            shutil.copyfile(
+                path, folder / f"bsh_bh{code}_{info - H:08x}_1{path.suffix}"
+            )
+    order = [
+        "GLOB",
+        "MISC",
+        "STAT",
+        "NAVI",
+        "NPC_",
+        "CELL",
+        "WRLD",
+        "DIAL",
+        "QUST",
+        "MESG",
+    ]
+    assert set(groups) == set(order)
+    body = b"".join(group(k.encode(), 0, b"".join(groups[k])) for k in order)
+    head = sub("HEDR", st.pack("<fII", 1.7, count(body), 0x1500)) + sub(
+        "CNAM", z("BingShuang Home " + VERSION)
+    )
+    for master in ("Skyrim.esm", "Dawnguard.esm"):
+        head += sub("MAST", z(master)) + sub("DATA", bytes(8))
+    (OUT / "BSHome.esp").write_bytes(record("TES4", 0, 0, head) + body)
+    (OUT / "SEQ").mkdir(exist_ok=True)
+    (OUT / "SEQ/BSHome.seq").write_bytes(
+        b"".join(p(H + i) for i in [0x800, 0x801, 0x80F])
+    )
+    native = OUT / "SKSE/Plugins"
+    native.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(
+        HERE.parent / "native/build/windows/x64/release/BS00Native.dll",
+        native / "BingShuang.dll",
+    )
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as a:
+        for f in sorted(OUT.rglob("*")):
+            if f.is_file():
+                a.write(f, f.relative_to(OUT).as_posix())
+    print(archive, archive.stat().st_size)
+
+
+if __name__ == "__main__":
+    build()

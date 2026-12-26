@@ -1,0 +1,101 @@
+"""Verify the playable package and make a short local three-voice audition."""
+
+import array
+import io
+import wave
+
+from forms import fields, records
+from package import WORK, H, archive, collections, count, re, read, u, z, zipfile
+from speech import lips
+
+
+def verify():
+    lines = read()
+    source = (WORK / "BSHomeStory.psc").read_text("utf8")
+    answers = {int(n) for n in re.findall(r"ask\((\d+)\)", source)}
+    with zipfile.ZipFile(archive) as bundle:
+        assert not bundle.testzip()
+        names = set(bundle.namelist())
+        assert len(names) == len(bundle.namelist())
+        assert not any(n.endswith(".esm") for n in names)
+        data = bundle.read("BSHome.esp")
+        all_records = list(records(data))
+        byid = {j: (k, fl, list(fields(a))) for k, j, fl, a in all_records}
+        assert len(byid) == len(all_records)
+        assert count(data) - 1 == u(dict(byid[0][2])["HEDR"], 4)
+        assert {i for i in byid if i < H} == {0, 60, 0xD74}
+
+        def item(key, kind):
+            k, _fl, fs = byid[H + key]
+            assert k == kind, (key, k, kind)
+            return dict(fs)
+
+        for key in answers:
+            item(0x1400 + key, "MESG")
+        for key in re.findall(r"(?:ref\(|place\(\w+,)(0x[0-9A-Fa-f]+)", source):
+            assert byid[H + int(key, 16)][1] & 1024
+        for k in [0x80E, 0x80D]:
+            assert u(item(k, "REFR")["XTEL"]) == H + (0x80D + 0x80E - k)
+        for k in [0x800, 0x801, 0x80F]:
+            item(k, "QUST")
+        assert b"BSHomeStory" in item(0x80F, "QUST")["VMAD"]
+        assert b"BSHSignal" in item(0x822, "REFR")["VMAD"]
+        assert len(bundle.read("SEQ/BSHome.seq")) == 12
+        for script in ("BSHomeStory", "BSHSignal"):
+            assert len(bundle.read("Scripts/" + script + ".pex")) > 300
+        assert bundle.read("SKSE/Plugins/BingShuang.dll")[:2] == b"MZ"
+        assert set(re.findall(r"@([0-9]+)", source)) == set()
+        assert len([n for n in names if n.endswith(".wav")]) == len(lines)
+        expected = {k for k in lines}
+        counts = collections.Counter()
+        durations = collections.Counter()
+        audio = {}
+        for actor, key, dur in re.findall(r"speak\((\w+), (\d+), ([.0-9]+)\)", source):
+            role, cn, _en = lines[key]
+            assert actor == {"I": "ice", "M": "mother", "S": "serana"}[role]
+            if key not in expected:
+                continue
+            expected.remove(key)
+            n = int(key)
+            inf = item(0x1200 + n, "INFO")
+            assert inf["NAM1"] == z(cn)
+            assert u(inf["TPIC"]) == H + 0x1000 + n
+            assert item(0x1000 + n, "DIAL")["SNAM"] == b"SCEN"
+            stem = f"bsh_bh{key}_{0x1200 + n:08x}_1"
+            (name,) = [f for f in names if f.endswith("/" + stem + ".wav")]
+            with wave.open(io.BytesIO(bundle.read(name))) as w:
+                assert (
+                    w.getframerate() == 44100
+                    and w.getsampwidth() == 2
+                    and w.getnchannels() == 1
+                )
+                seconds = w.getnframes() / 44100
+                audio[key] = w.readframes(w.getnframes())
+                assert abs(seconds + 0.46 - float(dur)) < 0.001
+                assert max(map(abs, array.array("h", audio[key]))) > 650
+            lips.validate(bundle.read(name[:-3] + "lip"), seconds)
+            durations[role] += seconds
+            counts[role] += 1
+        assert not expected
+        print(
+            len(names),
+            "files",
+            len(byid),
+            "records",
+            len(answers),
+            "prompts",
+            counts,
+            dict(durations),
+        )
+        for name, keys in [
+            ("Reunion", "223 224 225 226 227"),
+            ("Mother", "320 322 324 325"),
+            ("Supper", "248 249 250 251 252 253 254 255"),
+        ]:
+            with wave.open(str(WORK / (name + ".wav")), "wb") as w:
+                w.setparams((1, 2, 44100, 0, "NONE", "not compressed"))
+                w.writeframes(bytes(26000).join(audio[k] for k in keys.split()))
+
+
+if __name__ == "__main__":
+    verify()

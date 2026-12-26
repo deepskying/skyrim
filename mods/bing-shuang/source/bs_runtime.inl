@@ -29,6 +29,8 @@ constexpr bool seranaLine(unsigned i) {
     }
 }
 RE::TESQuest *story{}, *vq1{}, *vq2{};
+RE::TESGlobal *homeMode{}, *homeSample{};
+RE::FormID returnLast{}, returnShort{};
 RE::TESObjectREFR *marker{};
 std::array<RE::TESGlobal *, Family::last + 1> gates{};
 std::array<RE::TESTopic *, Family::last + 1> topics{};
@@ -105,6 +107,7 @@ void refresh() {
     auto c = context();
     auto g = family.filter(choices(m, c, gift), m, c);
     g[0] = m.owned && !m.waiting;
+    const bool atHome = homeMode && (homeMode->value == 2 || homeMode->value == 3);
     for (unsigned i = 0; i < gates.size(); ++i) {
         if (!gates[i])
             continue;
@@ -119,7 +122,7 @@ void refresh() {
             show = daily.select(167, m) == i;
         else if (i >= Family::first)
             show = family.offer(i, m, c);
-        gates[i]->value = float(show);
+        gates[i]->value = float(show && !atHome);
     }
 }
 void journal(int stage) {
@@ -160,6 +163,9 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (!e || !loaded || !enabled || !e->speakerRef)
             return done;
         bool end = e->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd;
+        if (end && homeMode && homeMode->value == 0 && e->speakerRef->GetFormID() == refID &&
+            returnLast && (e->topicInfoFormID == returnLast || e->topicInfoFormID == returnShort))
+            homeMode->value = 1;
         eyes.topic(e->topicInfoFormID, e->speakerRef->GetFormID(), end);
         quiet = now + (end ? 4 : 30);
         unsigned i = e->topicInfoFormID - info;
@@ -289,6 +295,14 @@ struct Hits : RE::BSTEventSink<RE::TESHitEvent> {
     }
 } hits;
 void init(RE::TESDataHandler *d) {
+    if (d->LookupModByName("BSHome.esp")) {
+        homeMode = d->LookupForm<RE::TESGlobal>(0x802, "BSHome.esp");
+        homeSample = d->LookupForm<RE::TESGlobal>(0x803, "BSHome.esp");
+        if (d->LookupModByName("BingShuangReturn.esp")) {
+            returnLast = d->LookupFormID(0xa0c, "BingShuangReturn.esp");
+            returnShort = d->LookupFormID(0xa6b, "BingShuangReturn.esp");
+        }
+    }
     story = d->LookupForm<RE::TESQuest>(0xa00, file);
     vq1 = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
     vq2 = d->LookupForm<RE::TESQuest>(0x2f65, "Dawnguard.esm");
@@ -367,6 +381,23 @@ void tick(A *p, float delta) {
         return;
     auto c = context();
     auto w = p->GetWorldspace();
+    if (homeMode && homeSample) {
+        homeSample->value = gift.delivered ? 1.f : 0.f;
+        if (homeMode->value == 2 || homeMode->value == 3) {
+            if (m.objective == 75)
+                journal(80);
+            refresh();
+            return;
+        }
+        if (homeMode->value == 4) {
+            m.waiting = false;
+            m.joined = true;
+            m.owned = true;
+            refresh();
+            if (dispatch("Travel", a, true))
+                homeMode->value = 5;
+        }
+    }
     bool canyon = w && w->GetFormID() == dg + 0x1db8;
     if (!m.placed || (canyon && m.clearingPending())) {
         if (!canyon && !a->IsPlayerTeammate())
