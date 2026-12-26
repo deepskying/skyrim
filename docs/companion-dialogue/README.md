@@ -90,7 +90,7 @@ MO2 的 -clean- 配置中，BingShuang.esp 的 NPC 局部 0x805 直接引用 Sky
 
 本地对照在 D:\-dev-\VoiceStudio\references\BingShuang-Current。Quiet.wav 为原版平静回应，Bright.wav 为较活泼的表达，RDO-short.wav 为 RDO 同声线样例。各自同名 TXT 记录原始文件。优先对照 Quiet.wav 中的 “You lead. I'll follow.”，具体声线未定稿。避免覆盖共享声音目录，以免影响其他 NPC。
 
-## 冰霜第三轮试音 · 当前声线（待选）
+## 冰霜第三轮试音 · 保留 Q1 原速，重选音色
 
 采用现有 FemaleYoungEager 作为音色参照。优先确定音色，语速、情绪及其他设计后续再定。使用 Qwen3-TTS 1.7B Base，种子 42，同一句守夜台词。未训练新模型，未改变游戏声音。
 
@@ -105,3 +105,9 @@ MO2 的 -clean- 配置中，BingShuang.esp 的 NPC 局部 0x805 直接引用 Sky
 ## 目标配置
 
 保留原版黎明守卫和自制剧情。用户计划自行移除其他瑟拉娜剧情扩展。SDA、Serana Dialogue Expansion 及其恋爱扩展等不纳入兼容和测试范围。这项决定不涉及停用通用对话模组 RDO。
+
+## 冰霜第四轮试音 · 守夜（待选）
+
+用户希望改用东方女性音色，保留 Q1 原速。本轮先尝试成年东亚女性以自然英语说话的方向，口音强弱尚未确认。保持清冷、平静，避免明显起伏。Q1 只作语速参照，继续使用第二轮的英文守夜台词。
+
+本地目录 D:\-dev-\VoiceStudio\output\local\BingShuang-04。VoiceDesign 生成 E1 至 E4，种子 873 至 876，原始音频和 JSON 参数分别保存。四条试听调平响度并保持音高，将每句总时长对齐到 4.16 秒。Compare.wav 按编号顺序播放。
