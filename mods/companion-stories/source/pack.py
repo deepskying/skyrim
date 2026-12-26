@@ -1,0 +1,84 @@
+"""Build two ESL-flagged scene plugins and the native dialogue index."""
+from takes import OUT, ROOT, rows, groups
+import sys, struct as st, zipfile
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
+from build import sub, z, p, record, records, group
+import lips
+lips.BUILD=OUT
+lips.CACHE=OUT/"lips"
+lips.TAKES=OUT/"takes"
+BASE=0x03000000
+QUEST=BASE+0x800
+titles={
+    "归途":"刚才在大厅里，你怎么了？",
+    "共情":"我也想替她说两句。",
+    "辩解":"也许他有急着要卷轴的理由。",
+    "担心":"你在担心她？",
+    "手伤":"要是你母亲见你这样回家呢？",
+    "重逢":"你还想见她吗？",
+    "左边":"我看见你往前走了半步。",
+    "自省":"你还在想你们初见的时候？",
+    "赠礼":"我接受了赠礼。你怎么一直看着我？",
+    "暂停":"我想先赶路，晚点再聊。",
+    "回家":"先回去看你母亲吧。",
+}
+def cond(fn,arg):
+    return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
+
+def make(main,files):
+    name,tag=("BingShuangReturn","BSR") if main else ("CompanionStories","CS1")
+    chunks={k:[] for k in ["GLOB","DIAL","QUST","DLBR"]}
+    chunks["QUST"].append(record("QUST",QUEST,0,sub("EDID",z(tag))+sub("FULL",z("下山的人 · "+("归途" if main else "同行")))+sub("DNAM",st.pack("<HBBII",0x8011,50,0,0,0))+sub("NEXT",b"")+sub("ANAM",p(0))))
+    assets={}
+    for idx,(scene,keys) in enumerate(groups.items()):
+        if (scene in titles)!=main: continue
+        runs=[keys] if scene in titles else [[k] for k in keys]
+        for run in runs:
+            n=int(run[0][2:])
+            ser=rows[run[0]][2]!="E2"
+            d,i,g,b=(BASE+x+n for x in (0x900,0xa00,0xb00,0xc00))
+            ed=f"{tag}N{n:03}"
+            dial=sub("EDID",z(ed))
+            if scene in titles:
+                chunks["GLOB"].append(record("GLOB",g,0,sub("EDID",z(ed+"Gate"))+sub("FNAM",b"f")+sub("FLTV",p(0))))
+                chunks["DLBR"].append(record("DLBR",b,0,sub("EDID",z(ed+"Branch"))+sub("QNAM",p(QUEST))+sub("TNAM",p(0))+sub("DNAM",p(1))+sub("SNAM",p(d))))
+                dial+=sub("FULL",z(titles[scene]))
+            dial+=sub("PNAM",st.pack("<f",70.))
+            if main: dial+=sub("BNAM",p(b))
+            dial+=sub("QNAM",p(QUEST))+sub("DATA",p(0) if main else bytes.fromhex("00020e00"))+sub("SNAM",b"CUST" if main else b"SCEN")+sub("TIFC",p(1))
+            info=sub("ENAM",p(0x200))+sub("TPIC",p(d))+sub("PNAM",p(0))+sub("CNAM",b"\0")
+            for pos,key in enumerate(run,1):
+                info+=sub("TRDT",st.pack("<IIIB3xIB3x",0,0,0,pos,0,0))+sub("NAM1",z(rows[key][0]))+sub("NAM2",b"\0")+sub("NAM3",b"\0")
+                voice="DLC1SeranaVoice" if ser else "FemaleYoungEager"
+                for f in files[key][:2]:
+                    path=f"Sound/Voice/{name}.esp/{voice}/{tag.lower()}_{ed.lower()}_{i&0xffffff:08x}_{pos}{f.suffix}"
+                    assets[path]=f.read_bytes()
+            info+=cond(72,0x01002b6c if ser else 0x02000805)
+            if main: info+=cond(74,g)
+            chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
+    body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
+    count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
+    head=sub("HEDR",st.pack("<fII",1.7,count,0xd00))+sub("CNAM",z("Companion Stories 0.1.0"))
+    for m in ["Skyrim.esm","Dawnguard.esm","BingShuang.esp"]:
+        head+=sub("MAST",z(m))+sub("DATA",bytes(8))
+    assets[name+".esp"]=record("TES4",0,0x200,head)+body
+    assets["SEQ/"+name+".seq"]=p(QUEST)
+    ids=[j for t,j,_,_ in records(body)]
+    assert len(ids)==len(set(ids)) and all(QUEST<=j<BASE+0x1000 for j in ids)
+    if main: assets["SKSE/Plugins/BSReturn.dll"]=(ROOT/"native/build/windows/x64/release/BSReturn.dll").read_bytes()
+    with zipfile.ZipFile(OUT/(name+"-0.1.0.zip"),"w",zipfile.ZIP_DEFLATED) as archive:
+        for path,data in assets.items(): archive.writestr(path,data)
+    print(name,len(ids),len(assets))
+
+if __name__=="__main__":
+    with ThreadPoolExecutor(4) as pool:
+        files=dict(zip(rows,pool.map(lambda k:lips.generate(k,rows[k][1]),rows)))
+    print("Pairs",len(files),"seconds",sum(x[2] for x in files.values()))
+    header="constexpr bool seranaLine[]={false,"+",".join(str(int(v[2]!="E2")) for v in rows.values())+"};\n"
+    for title,keys in groups.items():
+        header+=f"constexpr Span {title}{{{int(keys[0][2:])},{int(keys[-1][2:])}}};\n"
+    (OUT/"lines.h").write_text(header,encoding="utf8")
+    if "--lips" not in sys.argv:
+        make(True,files)
+        make(False,files)

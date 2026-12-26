@@ -1,0 +1,143 @@
+# 归途
+E2|他就不能再等一会儿吗？|Couldn't he have waited just a moment?
+E2|那卷轴就在她背上。他看不见吗？|The Scroll was right there on her back. Couldn't he see it?
+E2|问问她伤着没有。问问她这一路怎么回来的。能耽误他多久？|Was she hurt? How did she make it home? How long would that have taken him?
+# 共情
+E2|我差点就走过去了。|I nearly stepped in.
+E2|后来她自己问了。问得比我想说的好多了。|Then she asked him herself. She put it better than I could have.
+# 辩解
+E2|那他就不能先抱抱她，再问他的卷轴吗？|Couldn't he have held her first, and asked about his precious Scroll later?
+E2|……我还以为他会抱抱她的。|I really thought he'd hold her.
+# 担心
+E2|嗯。我一直以为，今天最难的，是把她送到家。|Yes. I thought getting her home would be the hard part.
+# 手伤
+E2|我有一回回去晚了，手上冻裂了两道口子。|Once I got home late. The cold had split the skin across my knuckles.
+E2|我把手藏在袖子里，想先给母亲看看我改好的咒文。|I hid my hands in my sleeves. I wanted Mother to see the spell I'd rewritten first.
+E2|她连书都没接。她先捧住了我的手。|She didn't even take the book. She took my hands in hers.
+# 重逢
+E2|想。下次见她，我得先问问她，回去以后过得好不好。|I do. Next time I see her, I'll ask how things went after we left.
+E2|走吧。我也想回家了。|Come on. I'd like to go home, too.
+# 左边
+E2|我差点就走过去了。她往左边看了我一眼。|I nearly stepped in. Then she glanced to her left, straight at me.
+E2|她要我站在那儿。我就站在那儿了。|She'd asked me to stand there. So I stayed.
+# 饥饿
+E2|你上一次觉得饿，是什么时候？|When was the last time you felt hungry?
+dry|现在。|Right now.
+E2|……你的手很稳。|Your hands are steady.
+plain|是吗？那我把手从石头上拿开试试。|Are they? Let's see what happens when I let go of this stone.
+E2|抱歉。你要坐一会儿吗？|I'm sorry. Would you like to sit down?
+soft|在这儿坐得够久了。|I've spent long enough in here.
+# 研究
+plain|你这么急着弄明白我们为什么不会老。是为了谁？|You're in quite a hurry to learn why we don't age. Who's it for?
+E2|我母亲。她老了。|My mother. She's getting old.
+soft|……那你可别随便答应谁的条件。哪怕是我的。|Then be careful what you agree to. Even with me.
+# 同行
+E2|你真的要我们两个都去？|You really want us both along?
+plain|一个认得现在的路。另一个，看得出我什么时候需要扶一把。|One of you knows the roads. The other can tell when I need a hand.
+E2|刚才没看出来。|I couldn't tell back there.
+dry|所以我让你看了。|That's why I showed you.
+# 叫谁
+E2|等等！……我叫的是你。你衣角挂住了。|Wait! I meant you. Your cloak's caught.
+plain|瑟拉娜。|Serana.
+E2|嗯？|Sorry?
+dry|我的名字。下回你喊一声，就只有我回头了。|My name. Next time you call out, only one of us will turn around.
+# 坐
+E2|你饿吗？|Are you hungry?
+plain|有一点。不过现在我更想坐坐。|A little. Right now I'd rather sit down.
+E2|坐这儿吧。我的斗篷是干的。|Here. My cloak's dry.
+dry|你也坐。你站在那儿，我总觉得还得回答点什么。|You too. When you stand over me like that, I keep expecting another question.
+# 照顾
+soft|我们是不是走得快了些？|Do you think we're walking a little fast?
+E2|刚才还好。……哦。前面歇一会儿吧。|We were doing fine a moment ago. Oh. Let's stop up ahead.
+# 路标
+plain|往左。以前那边有条近路。|Left. There used to be a shortcut that way.
+E2|以前？|Used to be?
+dry|……好吧。这回我也想听听带路的怎么说。|Fair enough. Let's hear what our guide thinks.
+# 现在
+plain|我说我饿的时候，你在本子上写了什么？|When I told you I was hungry, what did you write down?
+E2|现在。|Right now.
+dry|就这两个字？|Just two words?
+E2|你只答了两个字。|You only gave me two.
+soft|给我留两行吧。等我想好怎么说。|Leave me a couple of lines. Until I find the words.
+# 两行
+soft|那两行还空着吗？|Did you save those lines for me?
+E2|嗯。|I did.
+memory|我记得醒来以后，一直想让你把手从腰上拿开。|When I woke up, I kept wishing you'd move your hand away from your belt.
+E2|这句也写进去吗？|Do you want me to write that down?
+soft|不用。这句只说给你听。|No. That was just for you.
+# 归期
+plain|你回家还来得及吗？|Will you make it home in time?
+E2|得走近路了。今夜不停的话……|I'll need a shortcut. If I walk all night...
+soft|上了船我来划。你睡一会儿。|I'll take the oars. Get some sleep on the boat.
+# 岸
+E2|船在这儿。|Here's the boat.
+soft|我看见了。|I see it.
+E2|你想一个人待着？|Would you like to be alone?
+soft|……不用。陪我站一会儿吧。|No. Stay with me a little while.
+# 门
+soft|回去记得睡一觉。别让你母亲一见面就替你操心。|Get some sleep on the way back. Don't give your mother cause to worry.
+E2|好。进去以后，你想让我站哪边？|All right. When we go in, which side do you want me on?
+plain|什么？|What do you mean?
+E2|你要是回头找我们，往哪边看？|If you turn around to look for us, which way will you look?
+soft|左边吧。别站太远。|My left. Don't go too far.
+# 冰
+plain|你也用寒霜。怎么没把脚下冻住？|You use frost too. How do you keep it off your feet?
+E2|最后一道咒，往回收半寸。|Pull the last rune back half an inch.
+dry|半寸？我可是花了几十年才学会往后跳。|Half an inch? I spent decades learning to jump backwards.
+# 母亲
+soft|你母亲也教你魔法？|Did your mother teach you magic?
+E2|嗯。她第一次教我生火，先让我把屋里的书都搬出去。|Yes. Before my first fire spell, she made me carry every book outside.
+dry|看来她很了解你。|She knew you well.
+E2|第二次，她把桌子也搬了。|The second time, she moved the table too.
+# 永生
+plain|你问过她吗？她想活多久？|Have you asked her? How long she wants to live?
+E2|我只问过她，明年春天想去哪儿。|I asked where she'd like to go next spring.
+soft|她怎么说？|What did she say?
+E2|等雪化了再挑。……我想让她有时间慢慢挑。|She'll decide when the snow melts. I want her to have time to choose.
+# 阳光
+E2|要借我的兜帽吗？|Would you like my hood?
+dry|要是你能借我一朵云就更好了。|I'd prefer a cloud, if you have one to spare.
+# 战斗
+plain|刚才那一下，离我的耳朵可真近。|That last one came awfully close to my ear.
+E2|我留了半尺。|I left you six inches.
+dry|下次留一尺吧。我挺喜欢这只耳朵的。|Make it a foot next time. I'm fond of that ear.
+# 死灵
+E2|你唤起来的死人，还记得自己生前会什么吗？|When you raise the dead, do they remember what they knew in life?
+dry|有些记得。剑术比礼貌记得牢。|Sometimes. Swordplay seems to stick better than manners.
+# 卷轴
+E2|我能问问你背上的卷轴吗？|May I ask about that Scroll?
+plain|可以。不过我未必会答。|You can ask. I might not answer.
+E2|那根带子勒得疼吗？我有块软皮。|Does the strap cut into your shoulder? I've got some soft leather.
+soft|……我还以为你要问别的。谢谢。|I thought you were going to ask something else. Thank you.
+# 守卫
+plain|你找那些猎人，也是为了问长生的事？|Did you go to those hunters to ask about eternal life?
+E2|嗯。他们比较擅长让它结束。|Yes. They're better at ending it.
+# 龙裔
+plain|我们这位向导一直这么安静吗？|Is our guide always this quiet?
+E2|听着呢。|Our guide's listening.
+dry|我知道。我在等人反驳。|I know. I'm waiting for an objection.
+# 雨
+memory|好久没听见雨打在树叶上的声音了。|It's been a long time since I heard rain on leaves.
+E2|要再听一会儿吗？|Want to listen a little longer?
+soft|等这阵雨小一点吧。|Until it eases up a little.
+# 夜
+E2|我守上半夜。|I'll take the first watch.
+dry|那我负责在天亮前提醒你，该叫醒我了。|Then I'll remind you before dawn that you were supposed to wake me.
+# 梦
+E2|你在里面做过梦吗？|Did you dream in there?
+memory|有一次，我梦见有人在楼下摆餐具。|Once I heard someone setting the table downstairs.
+soft|我一直等着有人喊我下楼。|I kept waiting for someone to call me down.
+# 时间
+memory|我还记得进地穴前那天穿的鞋。却想不起是哪一年。|I remember the shoes I wore that day. I can't remember the year.
+E2|那双鞋是什么颜色？|What color were they?
+soft|红色。……谢谢你没问年份。|Red. Thank you for not asking about the year.
+# 自省
+E2|她刚从石棺里出来，我也没等多久，就开口问她要东西了。|She'd barely stepped out of that coffin when I asked her for something, too.
+E2|我记得她答应了。我却得仔细想，才记得自己有没有问过她疼不疼。|I remember her saying yes. I can't even remember if I asked her whether it hurt.
+# 赠礼
+E2|先让我看看你。……你现在感觉怎么样？|Let me look at you first. How are you feeling?
+E2|你想歇一会儿，我们就歇一会儿。别急着走。|If you need to rest, we'll rest. There's no hurry.
+# 暂停
+E2|好。等你想说的时候再说。|All right. When you're ready, then.
+# 回家
+E2|走吧。我也想回家了。|Come on. I'd like to go home, too.
