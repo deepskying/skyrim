@@ -1,0 +1,101 @@
+# 01 · 附魔师的价钱
+plain|你给一双靴子附过最贵的魔是什么？|What's the most expensive enchantment you've ever put on a pair of boots?
+E2|让左脚那只，走到哪儿都能找到右脚那只。|I made the left boot find the right one, wherever it went.
+dry|谁肯花钱买这个？|Who would pay for that?
+E2|一个有六个孩子的女人。|A woman with six children.
+plain|她付了多少？|What did she pay you?
+E2|一块苹果派。第二天她带着另外五双来了。|A slice of apple pie. The next day she brought the other five pairs.
+# 02 · 隔着门
+E2|你能隔着门，把门闩拨开吗？|Could you lift a latch from the other side of a door?
+plain|能。你呢？|I could. Can you?
+E2|我得先知道门闩往哪边开。|I'd have to know which way the latch swings.
+dry|我也得先知道。|So would I.
+E2|那你刚才怎么那么有把握？|Then why did you sound so sure?
+dry|因为开得开的那边，一般都在我这边。|Because I'm usually on the side that can get out.
+# 03 · 面包出炉
+soft|慢一点。面包快出炉了。|Slow down. They're about to take the bread out.
+E2|你想吃？|Would you like some?
+memory|我喜欢闻最开始那一下。炉门一开，整条街都暖了。|I like that first breath of it. The oven opens and the whole street feels warm.
+E2|那我们站错地方了。|Then we're on the wrong side.
+plain|去哪儿？|Where are we going?
+E2|下风口。|Downwind.
+# 04 · 借个脉
+E2|我能摸摸你的手腕吗？|May I feel your wrist?
+dry|这次要数到几？|How high are we counting this time?
+E2|不数。你刚才把手放在我手腕上，我以为你也想试试。|We're not counting. You touched my wrist earlier. I thought you might be curious, too.
+soft|我是在等你的脉慢下来。|I was waiting for your pulse to slow down.
+E2|……我看起来有那么害怕？|Did I look that frightened?
+soft|没有。所以我才没当着别人的面问。|No. That's why I didn't ask in front of anyone.
+# 05 · 发簪
+plain|别动。你头发缠在扣子上了。|Hold still. Your hair's caught in that clasp.
+E2|剪了吧。|Cut it off.
+plain|我才刚开始解。|I've barely started.
+E2|上次解了半个钟头。|It took half an hour last time.
+dry|上次你脑袋后面有眼睛吗？|Did you have eyes in the back of your head last time?
+E2|……没有。|No, I didn't.
+soft|好了。发簪还你。|There. Here's your pin.
+# 06 · 银耳环
+E2|你在看哪一对？|Which pair are you looking at?
+plain|蓝的。你戴上一定好看。|The blue ones. They'd look lovely on you.
+E2|那你为什么一直拿着这对银的？|Then why are you still holding the silver ones?
+dry|因为我也有耳朵。|Because I have ears, too.
+E2|我知道。你那天特意提醒过我。|I know. You went out of your way to remind me.
+# 07 · 一把木勺
+plain|一把木勺。|A wooden spoon.
+E2|我看见了。|I saw.
+dry|那个箱子有三道锁。我们还差点让火烧了眉毛。|Three locks on that chest. We nearly lost our eyebrows to a fire trap.
+E2|能把勺子给我吗？|Could I have the spoon?
+plain|你也开始了？|You too, now?
+E2|你昨晚拿匕首搅汤。我不想再看第二次了。|You stirred the soup with a dagger last night. Once was enough.
+# 08 · 压低声音
+plain|你注意过吗？我们一蹲下，那位就开始小声说话。|Have you noticed? The moment we crouch, our friend starts whispering.
+E2|嗯。|I have.
+dry|可一看见龙，隔着半座山都要喊一嗓子。|But the moment a dragon appears, the whole mountain gets to hear about it.
+E2|你也小声点。|Keep your voice down.
+plain|附近有人？|Is someone nearby?
+E2|没有。你刚才蹲下了。|No. You just crouched.
+# 09 · 留一盏灯
+soft|你母亲知道你什么时候回去吗？|Does your mother know when to expect you?
+E2|大概知道。她会在窗边留一盏灯。|Roughly. She leaves a lamp in the window.
+memory|要是你晚一天呢？|What if you're a day late?
+E2|她会说，反正她也要看书。|She'll say she was going to stay up reading anyway.
+soft|你信吗？|Do you believe her?
+E2|她看书那把椅子，在屋子另一头。|Her reading chair's at the other end of the house.
+# 10 · 说不出口
+E2|你有没有过这种时候？一句话在心里说了几百遍，见了人却说不出来。|Have you ever rehearsed something a hundred times, then lost the words the moment you saw someone?
+soft|有。有时候对方还会先开口。|Yes. Sometimes they get the first word in.
+E2|那不是更好吗？|Doesn't that help?
+memory|要看他们说什么。|That depends on what they say.
+E2|……要是我想说的是谢谢呢？|What if all I wanted to say was thank you?
+soft|那我想，对方已经听见了。|Then I think they heard you.
+# 11 · 左边
+plain|今天怎么换到右边了？|Why are you walking on my right today?
+E2|左边有水坑。|There's a puddle on the left.
+soft|那天在门口，我说左边。你一直都记得？|That day at the gate, I said the left. Have you remembered all this time?
+E2|嗯。|I have.
+soft|那就好。那天我回头的时候，你真的在。|Good. When I looked back that day, you were there.
+E2|水坑过去了。|We're past the puddle.
+# 12 · 那页纸
+plain|你还留着那两行空白吗？|Have you still got those two empty lines?
+E2|一行。另一行你用过了。|One. You used the other one.
+soft|这次我自己写，行吗？|Could I write this one myself?
+E2|给。|Here you are.
+plain|你不看看？|Aren't you going to read it?
+E2|等墨干。你一紧张就把手搁在纸上。|I'm waiting for the ink to dry. You rest your hand on the page when you're nervous.
+dry|你果然还是在看我的手。|You really are still watching my hands.
+# 13 · 海边的小屋
+plain|要是能挑个地方住，你挑哪儿？|If you could settle anywhere, where would you choose?
+E2|海边。离邻居远一点。|By the sea. A fair way from the neighbors.
+dry|多远？|How far?
+E2|远到他们听不见爆炸，近到我能去借盐。|Far enough that they won't hear an explosion. Close enough to borrow salt.
+plain|那我住哪儿？|Where would that put me?
+E2|你知道什么时候该躲。你可以住近一点。|You know when to duck. You can live a little closer.
+# 14 · 春天的路
+soft|你说过，等雪化了再挑。|You said you'd choose when the snow melted.
+E2|嗯。|I did.
+plain|要是到了春天，还没挑好呢？|What if spring comes and you still haven't decided?
+E2|先走到岔路口。|We'll walk as far as the fork.
+dry|然后听谁的？路牌的，还是我的？|And then? Do we trust the sign, or do we trust me?
+E2|听你的。|You.
+plain|真的？|Really?
+E2|这回不赶时间。|We won't be in a hurry this time.
