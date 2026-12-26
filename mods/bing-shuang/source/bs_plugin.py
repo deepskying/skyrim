@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.3.0"
+VERSION = "2.3.1"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 VT = LOCAL + 0xA01
@@ -34,12 +34,42 @@ OBJECTIVES = {
 }
 
 
+# Leave questions at normal priority. Lower the marked choices below them.
+ADVANCE = {
+    10,
+    12,
+    29,
+    58,
+    64,
+    65,
+    66,
+    68,
+    73,
+    74,
+    75,
+    76,
+    79,
+    117,
+    123,
+    124,
+    125,
+    127,
+    191,
+    192,
+    198,
+    199,
+}
+
+
 def routes():
     result = {}
     for line in (SOURCE / "BS00.txt").read_text("utf8").splitlines():
         i, title, *takes = line.split()
         assert int(i) not in result and takes
         assert all((int(key) in SERANA) == (int(i) in SERANA_TOPICS) for key in takes)
+        if int(i) in ADVANCE:
+            assert title != "-"
+            title = "【继续】" + title
         result[int(i)] = title, list(map(int, takes))
     assert {x for _, ids in result.values() for x in ids} == set(LINES)
     return result
@@ -141,7 +171,7 @@ def compile_esp(base, graph):
                 + sub("SNAM", p(D + n)),
             )
             dial += sub("FULL", z(title))
-        dial += sub("PNAM", st.pack("<f", 65.0))
+        dial += sub("PNAM", st.pack("<f", 35.0 if n in ADVANCE else 65.0))
         if root:
             dial += sub("BNAM", p(B + n))
         dial += (
@@ -225,6 +255,10 @@ def verify(esp, graph):
             z(LINES[i][0]) for i in ids
         ]
         assert (B + n in byid) == (title != "-")
+        if title != "-":
+            dial = dict(byid[D + n][1])
+            assert dial["FULL"] == z(title)
+            assert st.unpack("<f", dial["PNAM"])[0] == (35.0 if n in ADVANCE else 65.0)
     print(len(graph), "topics;", len(LINES), "takes;", len(rows), "records")
 
 

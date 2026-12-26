@@ -236,6 +236,15 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
         offer(c.assigned ? 69 : 1);
         return g;
     }
+    // Keep the first meeting's questions throughout the conversation, even
+    // when the player accepts the errand before asking about the stone.
+    if (!m.joined && h[4]) {
+        offer(5);
+        offer(6);
+        offer(h[8] ? 9 : 8);
+        if (h[10])
+            offer(67);
+    }
     if (!h[2])
         offer(2);
     else if (!h[3])
@@ -243,13 +252,9 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
     else if (!h[4])
         offer(4);
     else if (!h[10]) {
-        offer(5);
-        offer(6);
-        offer(h[8] ? 9 : 8);
         offer(10);
     } else if (!h[66] && !h[68]) {
         offer(66);
-        offer(67);
         offer(68);
     } else if (!m.joined) {
         if (!c.assigned) {
@@ -273,6 +278,28 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
             offer(123);
             return g;
         }
+        // These follow-ups depend on what Ice already said, not on the main
+        // quest cursor. Do not re-offer the alternate version of the same line.
+        if (decided(h, c)) {
+            offer(27);
+            if (h[28])
+                offer(31);
+            else if (h[27] && !h[88])
+                offer(28);
+            if ((h[32] || h[72]) && !h[33] && !h[119])
+                offer(h[32] ? 33 : 119);
+            if (h[33] || h[119])
+                offer(35);
+            for (int i : {92, 97, 99, 101, 103, 105, 111})
+                if (h[i])
+                    offer(i + 1);
+            if (h[108] && !h[109] && !h[110])
+                offer(h[28] ? 109 : 110);
+        }
+        if (c.awake && (h[58] || h[79]) && !h[42] && !h[115])
+            offer(80);
+        if (h[126] && !h[63] && !h[89])
+            offer((h[32] || h[72]) ? 89 : 63);
         auto beat = road(m, c);
         if (beat.question)
             offer(beat.question);
@@ -312,18 +339,8 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
             for (int i = 73; i <= 77; i++)
                 offer(i);
         } else if (!c.awake) {
-            if (!h[27])
-                offer(27);
-            if (c.crypt && !h[32] && !h[72] && !h[119] && !h[33])
+            if (c.crypt && !h[32] && !h[72] && !h[119] && !h[33] && !h[40])
                 offer(56);
-            if (!h[28] && h[27])
-                offer(28);
-            if (h[28] && !h[31])
-                offer(31);
-            if ((h[32] || h[72]) && !h[33] && !h[119])
-                offer(h[32] ? 33 : 119);
-            if (h[33] || h[119])
-                offer(35);
             if (c.crypt) {
                 if (m.fought && !h[36] && !h[118])
                     offer(h[73] ? 118 : 36);
@@ -341,12 +358,6 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
                     else
                         offer(h[28] ? 44 : 45);
                 }
-            } else {
-                for (int i : {92, 97, 99, 101, 103, 105, 111})
-                    if (h[i])
-                        offer(i + 1);
-                if (h[108])
-                    offer(h[28] ? 109 : 110);
             }
         } else if (!h[46] && !h[116])
             offer(46);
@@ -378,7 +389,7 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
                 offer(60);
         } else if (!h[61])
             offer(61);
-        else if (!h[126] && !h[63] && !h[64] && !h[65] && !h[89]) {
+        else if (!h[126] && m.objective < 80) {
             if (h[125] || h[127] || x.finished || c.escorted)
                 offer(126);
             else if (!h[124]) {
@@ -388,8 +399,8 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
                 } else
                     offer(127);
             }
-        } else if (!h[63] && !h[64] && !h[65] && !h[89]) {
-            offer((h[32] || h[72]) ? 89 : 63);
+        } else if (h[126] && m.objective < 80 && !h[29] && !h[64] && !h[65]) {
+            offer(29);
             if (!c.escorted)
                 offer(64);
             offer(65);

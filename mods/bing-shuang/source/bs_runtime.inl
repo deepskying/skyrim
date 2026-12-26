@@ -251,7 +251,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         }
         if (i >= 90 && i <= 112 && i != 91 && i != 94)
             m.travel = 0;
-        if (i == 12 || i == 13) {
+        if (i == 12) {
             m.joined = true;
             m.owned = !a->IsPlayerTeammate();
         }
@@ -262,18 +262,18 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (i == 121 || i == 122)
             m.waiting = i == 121;
         refresh();
-        if (m.owned && (i == 12 || i == 13 || i == 121 || i == 122))
+        if (m.owned && (i == 12 || i == 121 || i == 122))
             dispatch("Travel", a, !m.waiting);
         notice(i);
         if (i == 66 || i == 68)
             journal(20);
-        if (i == 12 || i == 13)
+        if (i == 12)
             journal(30);
         if (i == 17 || i == 70 || i == 71)
             journal(40);
         if (i >= 73 && i <= 76)
             journal(50);
-        if (i == 63 || i == 64 || i == 65 || i == 89 || i == 123)
+        if (i == 29 || i == 64 || i == 65 || i == 123)
             journal(80);
         spdlog::info("BS00 heard {}", i);
         return done;

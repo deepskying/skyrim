@@ -5,7 +5,17 @@ namespace bs00 {
 // Separate SKSE record: the 144-byte Progress and the blood exchange remain compatible.
 struct Family {
     uint8_t invited{}, stage{}, questions{}, answer{};
-    static constexpr unsigned first = 182, last = 198;
+    static constexpr unsigned first = 182, last = 199;
+    // 2.3.0 answers 2..4 were observations, not promises. Keep the chapter
+    // complete for old saves and adopt the old answer as an already heard topic.
+    static unsigned bit(unsigned id) {
+        if (id >= 187 && id <= 190)
+            return 1u << (id - 187);
+        if (id >= 193 && id <= 195)
+            return 1u << (id - 193 + 4);
+        return 0;
+    }
+    unsigned heard() const { return questions | (answer >= 2 && answer <= 4 ? bit(191 + answer) : 0); }
     bool finished() const { return answer != 0; }
     bool started() const { return invited || stage; }
     bool retrospective(const Progress &m) const {
@@ -33,6 +43,14 @@ struct Family {
         return m.heard[40] ? 182 : 0;
     }
     bool offer(unsigned id, const Progress &m, Context c) const {
+        if (!m.joined || m.waiting)
+            return false;
+        if (stage >= 3 && id >= 187 && id <= 190)
+            return (id != 190 || (heard() & bit(188))) && !(heard() & bit(id));
+        if (stage == 4 && id >= 193 && id <= 195)
+            return !(heard() & bit(id));
+        if (stage == 4 && (id == 192 || id == 199))
+            return answer != 1 && answer != 5;
         if (!available(m, c))
             return false;
         switch (stage) {
@@ -47,13 +65,7 @@ struct Family {
         case 3:
             if (id == 191 || id == 198)
                 return id == (m.heard[28] || retrospective(m) ? 191u : 198u);
-            if (id < 187 || id > 190)
-                return false;
-            if (id == 190 && !(questions & 2))
-                return false;
-            return !(questions & (1u << (id - 187)));
-        case 4:
-            return id >= 192 && id <= 195;
+            return false;
         default:
             return false;
         }
@@ -72,11 +84,13 @@ struct Family {
         if (id == 197) {
             m.heard[40] = 1;
         }
-        if (id >= 187 && id <= 190)
-            questions |= 1u << (id - 187);
-        else if (id >= 192 && id <= 195) {
-            answer = static_cast<uint8_t>(id - 191);
-            if (!retrospective(m)) {
+        if (bit(id))
+            questions |= bit(id);
+        else if (id == 192 || id == 199) {
+            bool firstAnswer = !finished();
+            questions = static_cast<uint8_t>(heard());
+            answer = id == 192 ? 1 : 5;
+            if (firstAnswer && !retrospective(m)) {
                 // Unlock the established "mother" ambient lines and skip the redundant reveal.
                 m.heard[28] = 1;
                 m.travel = 0;
@@ -87,9 +101,8 @@ struct Family {
     }
     Flags filter(Flags g, const Progress &m, Context c) const {
         if (required(m, c)) {
-            auto wait = g[121];
-            g = {};
-            g[121] = wait;
+            for (unsigned i : {36, 37, 41, 42, 43, 44, 45, 46, 78, 118, 123})
+                g[i] = 0;
         }
         return g;
     }

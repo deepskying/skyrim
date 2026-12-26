@@ -33,3 +33,5 @@
 | BS00-204 | 也许吧。可要是我连试都没试过，以后怎么回那间书房？ | Perhaps. But if I never even try, how am I to walk into that study again? |
 | BS00-205 | 我想跟你说说我母亲。可以吗？ | May I tell you something about my mother? |
 | BS00-206 | 你还记得那枚冰晶吗？我母亲教过我怎么把咒文封进冰里。 | Do you remember the crystal? My mother taught me how to bind a spell in ice. |
+| BS00-207 | 我明白。你肯听我说完，就已经很好了。 | I understand. It helps just to have someone listen. |
+| BS00-208 | 好。那我得先写封信，告诉她家里要来客人了。 | Good. I'd better write to her, then. Tell her we're expecting company. |

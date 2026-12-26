@@ -159,75 +159,128 @@ int main() {
     }
     if (Family{}.available(Progress{}, way))
         return 70;
+    // 2.3.0 saved 193 as answer 2. Completing the chapter did not mean
+    // the player had already asked 194/195 or promised help.
+    for (uint8_t answer : {1, 2, 3, 4}) {
+        Family previous{1, 4, 15, answer};
+        auto restored = oldFile;
+        for (unsigned id = 193; id <= 195; id++) {
+            if (previous.offer(id, restored, late) == (id == 191u + answer))
+                return 85;
+            if (id != 191u + answer && !previous.accept(id, restored, late))
+                return 86;
+        }
+        if (previous.offer(192, restored, late) != (answer != 1))
+            return 87;
+        if (answer != 1 && !previous.accept(192, restored, late))
+            return 88;
+        for (unsigned id : {192u, 193u, 194u, 195u, 199u})
+            if (previous.offer(id, restored, late))
+                return 89;
+        if (restored.objective != 80 || !restored.heard[63] || previous.required(restored, late))
+            return 90;
+    }
+    Progress first{};
+    first.placed = true;
+    for (int i : {1, 2, 3, 4, 10, 66})
+        first.heard[i] = 1;
+    for (int i : {5, 6, 8, 67, 11, 13, 9}) {
+        if (!choices(first, way)[i])
+            return 91;
+        remember(first.heard, i);
+    }
+    if (!choices(first, way)[12] || choices(first, way)[13])
+        return 92;
     int familyRoutes = 0;
     for (int mode = 0; mode < 4; mode++)
         for (int options = 0; options < 8; options++)
-            for (unsigned reply = 192; reply <= 195; reply++) {
-                auto m = mode == 0 ? quick : mode == 1 ? sprint : mode == 2 ? oldFile : partial;
-                auto c = mode == 0 ? way : late;
-                if (mode == 3) {
-                    c.awake = false;
-                    m.witness = false;
-                }
-                Family f{};
-                if (mode != 2 && (options & 1))
-                    m.heard[28] = 1;
-                auto original = m;
-                bool legacy = mode == 2;
-                auto accepted = [&](unsigned slot) {
-                    if (!f.accept(slot, m, c) || f.accept(slot, m, c)) {
-                        std::printf("bad family transition %u, mode %d\n", slot, mode);
-                        std::exit(71);
+            for (unsigned mask = 0; mask < 8; ++mask)
+                for (unsigned reply : {192u, 199u}) {
+                    auto m = mode == 0 ? quick : mode == 1 ? sprint : mode == 2 ? oldFile : partial;
+                    auto c = mode == 0 ? way : late;
+                    if (mode == 3) {
+                        c.awake = false;
+                        m.witness = false;
                     }
-                    // Persist and resume each node, including the optional friend branch.
-                    Family saved;
-                    std::memcpy(&saved, &f, sizeof(f));
-                    f = {};
-                    std::memcpy(&f, &saved, sizeof(f));
-                };
-                if (f.required(m, c) == legacy || f.offer(191, m, c))
-                    return 72;
-                if (legacy) {
-                    if (f.invite(m, c) || !f.offer(196, m, c))
-                        return 73;
-                    accepted(196);
-                } else {
-                    if (mode == 1 && f.filter(choices(m, c), m, c)[46])
-                        return 74;
-                    if (mode != 3)
-                        accepted(mode == 0 ? 182 : 183);
-                    accepted(mode == 0 ? 184 : 197);
+                    Family f{};
+                    if (mode != 2 && (options & 1))
+                        m.heard[28] = 1;
+                    auto original = m;
+                    bool legacy = mode == 2;
+                    auto accepted = [&](unsigned slot) {
+                        if (!f.accept(slot, m, c) || f.accept(slot, m, c)) {
+                            std::printf("bad family transition %u, mode %d\n", slot, mode);
+                            std::exit(71);
+                        }
+                        // Persist and resume each node, including the optional friend branch.
+                        Family saved;
+                        std::memcpy(&saved, &f, sizeof(f));
+                        f = {};
+                        std::memcpy(&f, &saved, sizeof(f));
+                    };
+                    if (f.required(m, c) == legacy || f.offer(191, m, c))
+                        return 72;
+                    if (legacy) {
+                        if (f.invite(m, c) || !f.offer(196, m, c))
+                            return 73;
+                        accepted(196);
+                    } else {
+                        if (mode == 1 && f.filter(choices(m, c), m, c)[46])
+                            return 74;
+                        if (mode != 3)
+                            accepted(mode == 0 ? 182 : 183);
+                        accepted(mode == 0 ? 184 : 197);
+                    }
+                    m.waiting = true;
+                    if (f.offer(185, m, c) || f.invite(m, c))
+                        return 75;
+                    m.waiting = false;
+                    accepted(185);
+                    accepted(186);
+                    if (f.offer(190, m, c) || f.offer(reply, m, c))
+                        return 76;
+                    if (options & 1)
+                        accepted(187);
+                    if (options & 2) {
+                        accepted(188);
+                        accepted(190);
+                    }
+                    if (options & 4)
+                        accepted(189);
+                    accepted(legacy || m.heard[28] ? 191 : 198);
+                    for (unsigned id = 192; id <= 195; ++id)
+                        if (!f.offer(id, m, c))
+                            return 77;
+                    for (unsigned id : {195u, 193u, 194u}) {
+                        if (mask & (1u << (id - 193)))
+                            accepted(id);
+                        if (!f.offer(192, m, c) || !f.offer(199, m, c) || f.finished())
+                            return 81;
+                    }
+                    accepted(reply);
+                    if (f.offer(192, m, c) || f.offer(199, m, c))
+                        return 82;
+                    for (unsigned id = 193; id <= 195; id++) {
+                        if (f.offer(id, m, c) == bool(mask & (1u << (id - 193))))
+                            return 83;
+                        if (f.offer(id, m, c))
+                            accepted(id);
+                    }
+                    if (!(options & 2)) {
+                        if (f.offer(190, m, c))
+                            return 84;
+                        accepted(188);
+                        accepted(190);
+                    }
+                    if (f.answer != (reply == 192 ? 1 : 5) || f.available(m, c) ||
+                        f.filter(choices(m, c), m, c) != choices(m, c))
+                        return 78;
+                    if (legacy && std::memcmp(&m, &original, sizeof(m)))
+                        return 79;
+                    if (!legacy && !m.heard[28])
+                        return 80;
+                    ++familyRoutes;
                 }
-                m.waiting = true;
-                if (f.offer(185, m, c) || f.invite(m, c))
-                    return 75;
-                m.waiting = false;
-                accepted(185);
-                accepted(186);
-                if (f.offer(190, m, c) || f.offer(reply, m, c))
-                    return 76;
-                if (options & 1)
-                    accepted(187);
-                if (options & 2) {
-                    accepted(188);
-                    accepted(190);
-                }
-                if (options & 4)
-                    accepted(189);
-                accepted(legacy || m.heard[28] ? 191 : 198);
-                for (unsigned id = 192; id <= 195; ++id)
-                    if (!f.offer(id, m, c))
-                        return 77;
-                accepted(reply);
-                if (f.answer != reply - 191 || f.available(m, c) ||
-                    f.filter(choices(m, c), m, c) != choices(m, c))
-                    return 78;
-                if (legacy && std::memcmp(&m, &original, sizeof(m)))
-                    return 79;
-                if (!legacy && !m.heard[28])
-                    return 80;
-                ++familyRoutes;
-            }
     std::printf("%d family routes passed\n", familyRoutes);
     way.crypt = true;
     if (road(quick, way).scene != 48)
@@ -368,7 +421,17 @@ int main() {
                         if (x.next || !x.finished || !choices(m, c, x)[126])
                             return 14;
                         m.heard[126] = 1;
+                        auto deferred = m;
                         take(mother ? 89 : 63);
+                        if (!choices(m, c)[29] || !choices(m, c)[65])
+                            return 93;
+                        take(29);
+                        if (choices(m, c)[64] || choices(m, c)[65])
+                            return 94;
+                        deferred.heard[65] = 1;
+                        deferred.objective = 80;
+                        if (!choices(deferred, c)[mother ? 89 : 63] || choices(deferred, c)[29])
+                            return 95;
                         ++paths;
                     }
     std::printf("%d route checks passed\n", paths);

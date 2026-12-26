@@ -49,7 +49,7 @@ for line in (ROOT / "story/Voice-Family.md").read_text("utf8").splitlines():
     if line.startswith("| BS00-"):
         key, cn, en = line.strip("| ").split(" | ")
         LINES[int(key[5:])] = cn, en
-assert sorted(LINES) == list(range(1, 207))
+assert sorted(LINES) == list(range(1, 209))
 
 
 def pair(i):
