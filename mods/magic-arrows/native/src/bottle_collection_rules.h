@@ -3,7 +3,7 @@
 #include <string_view>
 
 namespace bottle_collection {
-enum class Setting { corpses, ingredients, divineBlood, gold, soulGems, gems, arrows, bolts, potions, food, pauseInCombat, insects, fish };
+enum class Setting { corpses, ingredients, divineBlood, gold, soulGems, gems, arrows, bolts, potions, food, pauseInCombat, insects, fish, spellTomes, unknownSpellsOnly };
 struct Option { Setting id; std::string_view key; bool enabled; };
 inline constexpr std::array options{
     Option{Setting::pauseInCombat, "pauseInCombat", true},
@@ -13,6 +13,8 @@ inline constexpr std::array options{
     Option{Setting::fish, "fish", true},
     Option{Setting::potions, "potions", true},
     Option{Setting::food, "food", true},
+    Option{Setting::spellTomes, "spellTomes", true},
+    Option{Setting::unknownSpellsOnly, "unknownSpellsOnly", false},
     Option{Setting::divineBlood, "divineBlood", true},
     Option{Setting::gold, "gold", true},
     Option{Setting::soulGems, "soulGems", true},
@@ -28,6 +30,11 @@ constexpr Settings Defaults() {
 }
 constexpr bool Enabled(const Settings& settings, Setting id) {
     return settings[static_cast<std::size_t>(id)];
+}
+inline bool CanCollectTome(const Settings& settings, auto& book, auto& player) {
+    if (!Enabled(settings, Setting::spellTomes) || !book.TeachesSpell()) return false;
+    auto* spell = book.GetSpell();
+    return spell && (!Enabled(settings, Setting::unknownSpellsOnly) || !player.HasSpell(spell));
 }
 constexpr bool CanCollect(const Settings& settings, bool inCombat) {
     return !inCombat || !Enabled(settings, Setting::pauseInCombat);

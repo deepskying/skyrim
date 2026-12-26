@@ -9,7 +9,7 @@ declare global { interface Window { MagicArrows?: { receiveState: (state: ArrowS
 const empty: ArrowState = { loaded: false, arrows: [], spells: [], materials: [], recipes: [] };
 // Browser-only fixture for reviewing the out-of-range crafting messages.
 const bottleArrowDemo: ArrowState = { ...arrowDemo, bottles: bottleDemo,
-  bottleCollection: { available: true, pauseInCombat: true, corpses: true, ingredients: true, insects: true, fish: true, potions: true, food: true, divineBlood: true, gold: true, soulGems: true, gems: true, arrows: true, bolts: false },
+  bottleCollection: { available: true, pauseInCombat: true, corpses: true, ingredients: true, insects: true, fish: true, potions: true, food: true, spellTomes: true, unknownSpellsOnly: false, divineBlood: true, gold: true, soulGems: true, gems: true, arrows: true, bolts: false },
   ...(import.meta.env.DEV && new URLSearchParams(window.location.search).get('bottles') === 'queue' ? {
     resources: { ...arrowDemo.resources!, magicka: 12 },
     orders: { available: true, paused: false, reason: '等待法力恢复', entries: [

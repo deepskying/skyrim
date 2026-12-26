@@ -267,7 +267,8 @@ inline std::int64_t Count(RE::PlayerCharacter& player, RE::TESBoundObject* item)
 
 inline bool Loot(RE::Actor& actor, RE::PlayerCharacter& player) {
     bool received = false;
-    for (auto& [item, entry] : actor.GetInventory([](RE::TESBoundObject& object) {
+    for (auto& [item, entry] : actor.GetInventory([&player](RE::TESBoundObject& object) {
+        if (auto* book = object.As<RE::TESObjectBOOK>()) return CanCollectTome(settings, *book, player);
         const auto category = LootCategory(object);
         return category && Enabled(settings, *category);
     })) {
@@ -314,6 +315,8 @@ inline const char* CollectionBlock(RE::TESObjectREFR& ref, RE::PlayerCharacter& 
         if (!ref.Is3DLoaded()) return "critter not loaded";
         return Enabled(settings, it->second.category) ? nullptr : "critter category disabled";
     }
+    if (auto* book = base->As<RE::TESObjectBOOK>())
+        return book->GetPlayable() && CanCollectTome(settings, *book, player) ? nullptr : "ineligible book";
     if (base->As<RE::AlchemyItem>()) {
         const auto category = LootCategory(*base);
         if (category != Setting::potions && category != Setting::food) return "not a potion or food";
@@ -409,6 +412,7 @@ inline void Tick(RE::PlayerCharacter* player) {
         auto* base = ref ? ref->GetBaseObject() : nullptr;
         if (ref && (ref->As<RE::Actor>() ||
             (base && (base->Is(RE::FormType::Ingredient, RE::FormType::Flora, RE::FormType::Tree) ||
+                      (Enabled(settings, Setting::spellTomes) && base->Is(RE::FormType::Book)) ||
                       base->As<RE::AlchemyItem>() || critters.contains(base->GetFormID())))))
             nearby.emplace_back(ref->GetFormID(), ref->GetHandle());
         return RE::BSContainer::ForEachResult::kContinue;

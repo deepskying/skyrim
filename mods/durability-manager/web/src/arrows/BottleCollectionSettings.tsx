@@ -9,6 +9,8 @@ const options = [
   ['fish', '炼金鱼类'],
   ['potions', '药水（含毒药）'],
   ['food', '食物'],
+  ['spellTomes', '法术书'],
+  ['unknownSpellsOnly', '仅采集尚未学会的法术书'],
   ['divineBlood', '神血'],
   ['gold', '金币'],
   ['soulGems', '灵魂石'],
@@ -25,7 +27,8 @@ export function BottleCollectionSettings({ collection, action, message }: { coll
     <p>战斗时默认停止采集，能力继续计时。关闭此项后，战斗中可采集已启用的类别，包括敌人尸体。</p>
     {!collection?.available && <p role="status">请启用新版 MagicBottles.esp 后重新读档。</p>}
     <div>{options.map(([key, label]) => <label key={key} className="arrow-setting-toggle">
-      <input type="checkbox" checked={collection?.[key] ?? (key !== 'bolts')} disabled={!collection?.available}
+      <input type="checkbox" checked={collection?.[key] ?? (key !== 'bolts' && key !== 'unknownSpellsOnly')}
+        disabled={!collection?.available || (key === 'unknownSpellsOnly' && collection.spellTomes === false)}
         onChange={event => action('bottleCollectionSetting', { key, enabled: event.target.checked })} />
       {label}
     </label>)}</div>

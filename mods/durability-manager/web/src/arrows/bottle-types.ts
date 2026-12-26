@@ -3,6 +3,7 @@ export type BottleCollection = {
   pauseInCombat?: boolean; insects: boolean; fish: boolean;
   available: boolean; corpses: boolean; ingredients: boolean; divineBlood: boolean; gold: boolean;
   soulGems: boolean; gems: boolean; arrows: boolean; bolts: boolean; potions: boolean; food: boolean;
+  spellTomes: boolean; unknownSpellsOnly: boolean;
 };
 export type Bottles = {
   available: boolean; epoch: number; selectedSpell: number; limit: number; reason: string;

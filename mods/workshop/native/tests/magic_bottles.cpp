@@ -87,6 +87,26 @@ int main(){
     assert(!ConfirmCatch(false, awards) && awards == 1);
     assert(ConfirmCatch(true, awards) && !ConfirmCatch(true, awards));
     auto collection = Defaults();
+    struct Book {
+        bool teaches;
+        int* spell;
+        bool TeachesSpell() const { return teaches; }
+        int* GetSpell() const { assert(teaches); return spell; }
+    };
+    struct Reader {
+        int* known;
+        bool HasSpell(int* spell) const { return spell == known; }
+    };
+    int learned{}, unlearned{};
+    Reader reader{&learned};
+    Book ordinaryBook{false, nullptr}, invalid{true, nullptr}, known{true, &learned}, unknown{true, &unlearned};
+    auto tomes = collection;
+    assert(!CanCollectTome(tomes, ordinaryBook, reader) && !CanCollectTome(tomes, invalid, reader));
+    assert(CanCollectTome(tomes, known, reader) && CanCollectTome(tomes, unknown, reader));
+    tomes[static_cast<std::size_t>(Setting::unknownSpellsOnly)] = true;
+    assert(!CanCollectTome(tomes, known, reader) && CanCollectTome(tomes, unknown, reader));
+    tomes[static_cast<std::size_t>(Setting::spellTomes)] = false;
+    assert(!CanCollectTome(tomes, unknown, reader));
     auto onlyFish = collection;
     onlyFish[static_cast<std::size_t>(Setting::ingredients)] = false;
     onlyFish[static_cast<std::size_t>(Setting::insects)] = false;
@@ -94,7 +114,7 @@ int main(){
     assert(CanCollect(collection, false) && !CanCollect(collection, true));
     assert(CanLoot(collection, false) && !CanLoot(collection, true));
     for (const auto& option : options) {
-        assert(Enabled(collection, option.id) == (option.id != Setting::bolts));
+        assert(Enabled(collection, option.id) == (option.id != Setting::bolts && option.id != Setting::unknownSpellsOnly));
         auto toggled = collection;
         toggled[static_cast<std::size_t>(option.id)] = !option.enabled;
         for (const auto& other : options)
