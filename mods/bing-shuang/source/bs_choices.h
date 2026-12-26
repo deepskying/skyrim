@@ -83,6 +83,38 @@ struct Exchange {
             introduced = true;
             next = 130;
             break;
+        case 130:
+            next = 200;
+            break;
+        case 200:
+            next = 201;
+            break;
+        case 201:
+            next = 202;
+            break;
+        case 202:
+            next = 131;
+            break;
+        case 132:
+            next = 203;
+            break;
+        case 203:
+            next = 133;
+            break;
+        case 208:
+            next = 0;
+            break;
+        case 211:
+            next = 209;
+            break;
+        case 209:
+            next = 210;
+            break;
+        case 210:
+            deferred = true;
+            offered = true;
+            next = 0;
+            break;
         case 133:
             offered = true;
             next = 0;
@@ -119,29 +151,67 @@ struct Exchange {
             ++next;
         }
     }
-    void plan(const Progress &m, Context c, bool atDoor, bool recovered) {
+    bool complete() const { return delivered && finished; }
+    void plan(const Progress &m, Context c, bool atDoor, bool recovered, bool researched = true) {
         auto &h = m.heard;
-        if (!h[61] || h[125] || h[127] || finished || m.waiting ||
-            (!h[124] && (h[126] || h[63] || h[64] || h[65] || h[89])))
+        if (!h[61] || m.waiting || finished || delivered || h[64] || h[125] || h[127])
             return;
-        if (!h[124]) {
-            if (c.escorted)
-                next = 0;
-            else if (!offered && !next)
-                next = 151;
-            return;
-        }
-        if (c.escorted && !delivered && !deferred) {
+        if (c.escorted && !atDoor && next >= 136 && next <= 139) {
             deferred = true;
             next = 0;
         }
-        if (next || delivered)
+        if (next)
             return;
-        if (deferred) {
-            if (recovered && c.escorted)
-                next = 150;
-        } else if (atDoor)
-            next = recovered ? (introduced ? 136 : 137) : 152;
+        if (!h[124]) {
+            if (c.escorted)
+                next = offered ? 210 : 211;
+            else if (!offered)
+                next = 151;
+            return;
+        }
+        if (!researched) {
+            next = 204;
+            return;
+        }
+        if (!atDoor && !c.escorted)
+            return;
+        if (c.escorted)
+            deferred = true;
+        if (!recovered) {
+            if (!deferred)
+                next = 152;
+            return;
+        }
+        next = deferred ? 150 : (introduced ? 136 : 137);
+    }
+};
+static_assert(sizeof(Exchange) == 8);
+struct Pact {
+    bool researched{}, repair{};
+    // Only reopen the lost BS00 branch. Do not clear the road/family or Dawnguard history.
+    bool restore(Progress &m, Exchange &x) {
+        auto &h = m.heard;
+        if (x.delivered || !m.joined || (!h[61] && !h[123]))
+            return false;
+        if (!h[125] && !h[127] && !h[123] && !h[126] && m.objective < 75)
+            return false;
+        repair = m.objective >= 80;
+        for (int i : {29, 63, 64, 65, 89, 123, 125, 126, 127})
+            h[i] = 0;
+        h[61] = 1;
+        if (!h[124])
+            x.next = 0;
+        x.finished = false;
+        return true;
+    }
+    unsigned state(const Progress &m, const Exchange &x) const {
+        if (x.complete())
+            return 4;
+        if (!m.heard[61])
+            return 0;
+        if (!m.heard[124] || !researched)
+            return 1;
+        return x.next || x.deferred || x.delivered ? 3 : 2;
     }
 };
 // Previously unused topic slots share the existing v1 save bitmap. A scene and
@@ -272,9 +342,9 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
             g[m.waiting ? 122 : 121] = 1;
         if (!m.waiting && m.witness && (h[46] || h[116]) && !informed(h) && !h[26])
             offer(52);
-        if (m.waiting || !c.outside || h[123])
+        if (m.waiting || !c.outside)
             return g;
-        if (c.awake && !m.witness) {
+        if (c.awake && !m.witness && !h[61]) {
             offer(123);
             return g;
         }
@@ -298,13 +368,32 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
         }
         if (c.awake && (h[58] || h[79]) && !h[42] && !h[115])
             offer(80);
-        if (h[126] && !h[63] && !h[89])
+        if (h[61] && !x.complete()) {
+            if (!h[124] && x.offered && !c.escorted)
+                offer(124);
+            return g;
+        }
+        if (x.complete() && h[126] && !h[63] && !h[89])
             offer((h[32] || h[72]) ? 89 : 63);
         auto beat = road(m, c);
         if (beat.question)
             offer(beat.question);
         if (beat.question && !informed(h))
             return g;
+        if (h[61] && x.complete() && !h[126]) {
+            if (m.objective < 80)
+                offer(126);
+            return g;
+        }
+        if (h[61] && x.complete() && h[126]) {
+            if (m.objective < 80 && !h[29] && !h[64] && !h[65]) {
+                offer(29);
+                if (!c.escorted)
+                    offer(64);
+                offer(65);
+            }
+            return g;
+        }
         if (!h[15] && !h[113])
             offer(15);
         else if (!h[16])
@@ -389,22 +478,6 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
                 offer(60);
         } else if (!h[61])
             offer(61);
-        else if (!h[126] && m.objective < 80) {
-            if (h[125] || h[127] || x.finished || c.escorted)
-                offer(126);
-            else if (!h[124]) {
-                if (x.offered) {
-                    offer(124);
-                    offer(125);
-                } else
-                    offer(127);
-            }
-        } else if (h[126] && m.objective < 80 && !h[29] && !h[64] && !h[65]) {
-            offer(29);
-            if (!c.escorted)
-                offer(64);
-            offer(65);
-        }
     }
     return g;
 }

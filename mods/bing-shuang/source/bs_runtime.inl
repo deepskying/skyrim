@@ -6,12 +6,26 @@ using Serial = SKSE::SerializationInterface;
 constexpr uint32_t tag = 0x42533030;
 Progress m;
 Exchange gift;
+Pact pact;
+constexpr uint32_t pactTag = 0x42535032;
+RE::TESQuest *recovery{};
+RE::TESGlobal *promiseState{};
+bool resumePromise{};
+float travelQuestion{};
 Family family;
 constexpr uint32_t familyTag = 0x42534631;
 float talkUntil{};
 constexpr uint32_t exchangeTag = 0x42534731;
 constexpr bool seranaLine(unsigned i) {
     switch (i) {
+    case 200:
+    case 202:
+    case 203:
+    case 204:
+    case 206:
+    case 208:
+    case 209:
+    case 210:
     case 131:
     case 133:
     case 136:
@@ -33,12 +47,15 @@ RE::TESGlobal *homeMode{}, *homeSample{};
 RE::FormID returnLast{}, returnShort{};
 RE::TESObjectREFR *marker{};
 std::array<RE::TESGlobal *, Family::last + 1> gates{};
-std::array<RE::TESTopic *, Family::last + 1> topics{};
+std::array<RE::TESTopic *, 212> topics{};
 RE::TESObjectREFR *door{};
 float exchangeRetry{};
 Daily daily;
 bool friendlyHit{};
 void clearExchange() {
+    pact = {};
+    resumePromise = false;
+    travelQuestion = 0;
     family = {};
     talkUntil = 0;
     daily = {};
@@ -64,6 +81,7 @@ void saveHooks() {
     s->SetSaveCallback([](Serial *io) {
         io->WriteRecord(tag, 1, m);
         io->WriteRecord(exchangeTag, 1, gift);
+        io->WriteRecord(pactTag, 1, pact);
         io->WriteRecord(familyTag, 1, family);
     });
     s->SetRevertCallback([](Serial *) {
@@ -80,7 +98,10 @@ void saveHooks() {
         m = {};
         nextTick = quiet = retry = idle = 0;
         uint32_t id, v, n;
+        bool old = true;
         while (io->GetNextRecordInfo(id, v, n)) {
+            if (id == pactTag && v == 1 && n == sizeof(pact))
+                old = io->ReadRecordData(pact) != sizeof(pact);
             if (id == tag && v == 1 && n == sizeof(m) && io->ReadRecordData(m) != sizeof(m))
                 m = {};
             if (id == familyTag && v == 1 && n == sizeof(family) &&
@@ -89,6 +110,8 @@ void saveHooks() {
             if (id == exchangeTag && v == 1 && n == sizeof(gift) && io->ReadRecordData(gift) != sizeof(gift))
                 gift = {};
         }
+        if (old)
+            resumePromise = pact.restore(m, gift);
     });
 }
 Context context() {
@@ -104,6 +127,8 @@ Context context() {
             vq2->GetCurrentStageID() >= 5 || vq1->IsCompleted(), vq2->GetCurrentStageID() >= 20};
 }
 void refresh() {
+    if (promiseState)
+        promiseState->value = float(pact.state(m, gift));
     auto c = context();
     auto g = family.filter(choices(m, c, gift), m, c);
     g[0] = m.owned && !m.waiting;
@@ -125,8 +150,10 @@ void refresh() {
         gates[i]->value = float(show && !atHome);
     }
 }
-void journal(int stage) {
-    if (stage > m.objective && story->IsRunning() && dispatch("Journal", story, m.objective, stage)) {
+void journal(int stage, bool force = false) {
+    auto quest = pact.repair ? recovery : story;
+    if ((force || stage > m.objective) && quest && (pact.repair || quest->IsRunning()) &&
+        dispatch("Journal", quest, pact.repair && force ? 0 : m.objective, stage)) {
         spdlog::info("BS00 objective {}", stage);
         m.objective = stage;
     }
@@ -163,8 +190,9 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (!e || !loaded || !enabled || !e->speakerRef)
             return done;
         bool end = e->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd;
-        if (end && homeMode && homeMode->value == 0 && e->speakerRef->GetFormID() == refID &&
-            returnLast && (e->topicInfoFormID == returnLast || e->topicInfoFormID == returnShort))
+        if (end && gift.complete() && homeMode && homeMode->value == 0 &&
+            e->speakerRef->GetFormID() == refID && returnLast &&
+            (e->topicInfoFormID == returnLast || e->topicInfoFormID == returnShort))
             homeMode->value = 1;
         eyes.topic(e->topicInfoFormID, e->speakerRef->GetFormID(), end);
         quiet = now + (end ? 4 : 30);
@@ -180,7 +208,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (a->IsInCombat())
             return done;
         auto &h = m.heard;
-        if (i >= Family::first) {
+        if (i >= Family::first && i <= Family::last) {
             if (family.accept(i, m, context())) {
                 retry = 0;
                 if (m.objective == 50 && !family.finished())
@@ -202,7 +230,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             }
             return done;
         }
-        if (i >= 153) {
+        if (i >= 153 && i < Family::first) {
             if (i <= 155)
                 ++daily.hello;
             else if (i <= 158) {
@@ -219,7 +247,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
                 i = 122;
             else if (i <= 169)
                 ++daily.goodbye;
-            if (i >= 153) {
+            if (i >= 153 && i < Family::first) {
                 refresh();
                 return done;
             }
@@ -235,25 +263,39 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             }
             quiet = now + ((i == 139 || i == 150) ? 2.5f : .45f);
             exchangeRetry = quiet;
-            if (i == 133)
-                RE::DebugNotification("与冰霜确认是否一起送瑟拉娜回家。");
-            if (gift.finished)
+            if (i == 133) {
+                journal(66);
+                RE::DebugNotification("瑟拉娜提出了交易。与冰霜确认护送约定。");
+            }
+            if (i == 210) {
+                h[124] = 1;
+                journal(72);
+            }
+            if (i == 208)
+                pact.researched = true;
+            if (i == 152)
+                journal(71);
+            if (gift.complete())
                 journal(75);
             refresh();
             spdlog::info("BS00 exchange {} next {}", i, gift.next);
             return done;
         }
+        if (i == 125 || i == 127 || (i == 124 && !gift.offered))
+            return done;
+        if ((i == 126 || i == 29 || i == 63 || i == 64 || i == 65 || i == 89) && !gift.complete())
+            return done;
         remember(h, i);
         if (i >= 73 && i <= 77)
             m.travel = 0;
         retry = 0;
-        if (i == 61)
-            journal(65);
-        if (i == 124)
+        if (i == 61 || i == 123) {
+            h[61] = 1;
+            journal(context().escorted ? 72 : 65);
+        }
+        if (i == 124) {
             journal(70);
-        if (i == 125 || i == 127) {
-            gift.next = 0;
-            journal(75);
+            travelQuestion = now + 14;
         }
         if (i >= 90 && i <= 112 && i != 91 && i != 94)
             m.travel = 0;
@@ -279,7 +321,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             journal(40);
         if (i >= 73 && i <= 76)
             journal(50);
-        if (i == 29 || i == 64 || i == 65 || i == 123)
+        if (i == 29 || i == 64 || i == 65)
             journal(80);
         spdlog::info("BS00 heard {}", i);
         return done;
@@ -304,6 +346,8 @@ void init(RE::TESDataHandler *d) {
         }
     }
     story = d->LookupForm<RE::TESQuest>(0xa00, file);
+    recovery = d->LookupForm<RE::TESQuest>(0xa02, file);
+    promiseState = d->LookupForm<RE::TESGlobal>(0xa03, file);
     vq1 = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
     vq2 = d->LookupForm<RE::TESQuest>(0x2f65, "Dawnguard.esm");
     marker = d->LookupForm<RE::TESObjectREFR>(0xe8ca, "Dawnguard.esm");
@@ -338,8 +382,8 @@ void init(RE::TESDataHandler *d) {
 }
 void exchangeTick(A *p, A *a, Context c) {
     auto s = RE::TESForm::LookupByID<A>(dg + 0x2b74);
-    if (c.escorted && m.heard[124])
-        journal(75);
+    if (c.escorted && !gift.complete())
+        journal(72);
     if (!s || s->IsDead() || s->IsDisabled() || !s->Is3DLoaded() || s->IsInCombat() ||
         s->IsHostileToActor(p) ||
         (p->GetParentCell() != s->GetParentCell() &&
@@ -353,11 +397,16 @@ void exchangeTick(A *p, A *a, Context c) {
                     (p->GetPosition() - door->GetPosition()).Length() < 1850;
     // Recovery is evaluated on arrival, independent of the player's blood choice.
     bool recovered = !s->AsActorState()->IsBleedingOut() && healthRatio(s) > .5f;
-    gift.plan(m, c, nearDoor, recovered);
+    if (m.heard[124] && !pact.researched && !gift.next && !nearDoor && !c.escorted &&
+        (now < travelQuestion || (c.crypt && !p->IsMoving() && now < travelQuestion + 30)))
+        return;
+    gift.plan(m, c, nearDoor, recovered, pact.researched);
+    if (promiseState)
+        promiseState->value = float(pact.state(m, gift));
     unsigned i = gift.next;
     if (!i || i >= topics.size() || !topics[i] || now < exchangeRetry)
         return;
-    if (i >= 136 && i <= 139 && !nearDoor)
+    if (i >= 136 && i <= 139 && !nearDoor && !c.escorted)
         return;
     if (i == 150 && !recovered)
         return;
@@ -381,10 +430,15 @@ void tick(A *p, float delta) {
         return;
     auto c = context();
     auto w = p->GetWorldspace();
+    if (resumePromise) {
+        journal(c.escorted ? 72 : m.heard[124] ? 70 : gift.offered ? 66 : 65, true);
+        resumePromise = false;
+        RE::DebugNotification("血样的约定尚未完成。请让冰霜和瑟拉娜在安全的地方会合。");
+    }
     if (homeMode && homeSample) {
-        homeSample->value = gift.delivered ? 1.f : 0.f;
+        homeSample->value = gift.complete() ? 1.f : 0.f;
         if (homeMode->value == 2 || homeMode->value == 3) {
-            if (m.objective == 75)
+            if (m.objective == 75 && gift.complete())
                 journal(80);
             refresh();
             return;
@@ -481,7 +535,9 @@ void tick(A *p, float delta) {
         dispatch("FamilyTalk", a);
         return;
     }
-    if (h[61] && !m.waiting && now >= quiet && idle >= 1.2f && !gift.finished && !h[125] && !h[127]) {
+    if (h[61] && !m.waiting && !gift.complete()) {
+        if (now < quiet || idle < 1.2f)
+            return;
         exchangeTick(p, a, c);
         return;
     }

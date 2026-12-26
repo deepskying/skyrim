@@ -1,8 +1,12 @@
-# 冰霜的家 · 2.4.1 开发测试包
+# 冰霜的家 · 2.4.2 开发测试包
 
 [蓝图与逐场对白](../story/Chapter-02.md) · [灯下留客](../story/Chapter-01.md) · [母亲与后续剧情](../story/Long-Night.md)
 
-本包在原有冰霜 2.3.1 上增加 BSHome.esp 和配套运行库。它是开发期增量包，缺少本体角色时无法独立使用。以 dev 的黎明守卫路线为测试目标。未在游戏中完成通关验证。
+本包在冰霜 2.4.2 上增加 BSHome.esp 和配套运行库。它是开发期增量包，缺少本体角色时无法独立使用。以 dev 的黎明守卫路线为测试目标。未在游戏中完成通关验证。
+
+## 2.4.2 · 血样约定
+
+与冰霜本体使用同一版运行库，配套同行故事 0.3.2。只有瑟拉娜实际交付血样并完成致谢，山中小屋的邀请才可触发。已进入小屋剧情的存档不倒退章节。
 
 ## 2.4.1 · 半张桌子
 
@@ -13,8 +17,8 @@
 
 ## 包与存档
 
-- 成品位于 `mods/bing-shuang/build/BingShuang-Home-2.4.1.zip`。用作 MO2 覆盖层时需保持原有 BingShuang.esp、BingShuangReturn.esp 及 BSReturn.dll 生效，并让测试包中的 SKSE/Plugins/BingShuang.dll 最终胜出。BSHome.esp 排在冰霜本体与同行故事之后。无需叠加其他瑟拉娜剧情模组。
-- 有效组合是 Skyrim SE 1.5.97、SKSE、Address Library、Dawnguard 及本地冰霜开发版。BSHome.esp 使用一个普通插件位。为避免覆盖并行工作，本次未修改 MO2、plugins.txt 或存档。
+- 成品位于 `mods/bing-shuang/build/BingShuang-Home-2.4.2.zip`。用作 MO2 覆盖层时需保持原有 BingShuang.esp、BingShuangReturn.esp 及 BSReturn.dll 生效，并让测试包中的 SKSE/Plugins/BingShuang.dll 最终胜出。BSHome.esp 排在冰霜本体与同行故事之后。无需叠加其他瑟拉娜剧情模组。
+- 有效组合是 Skyrim SE 1.5.97、SKSE、Address Library、Dawnguard 及本地冰霜开发版。BSHome.esp 使用一个普通插件位。更新不改动插件顺序或存档文件。
 - 推荐使用出城堡前的独立手动存档。移除测试包时返回安装前存档。不要在已启动脚本的存档上反复拔插 ESP。
 - `build/home/Cottage.png` 为 Blender 模型检查图，场地、门板和照明是预览布景。游戏里的门、灯、床与家具使用本地游戏记录。Supper.wav、Mother.wav 和 Reunion.wav 是从最终对白拼接的试听，不包含配乐。
 

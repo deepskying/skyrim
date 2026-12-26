@@ -11,7 +11,9 @@ struct Gaze {
     To ice{}, serana{};
     bool stillScene{}, walked{};
     static constexpr bool shared(unsigned n) { return (n >= 16 && n <= 101) || (n >= 108 && n <= 272); }
-    static constexpr bool exchange(unsigned n) { return (n >= 130 && n <= 133) || (n >= 136 && n <= 152); }
+    static constexpr bool exchange(unsigned n) {
+        return (n >= 130 && n <= 133) || (n >= 136 && n <= 152) || (n >= 200 && n <= 211);
+    }
     void begin(uint32_t id, unsigned n, bool travel) {
         walked = false;
         line = id;
@@ -21,6 +23,8 @@ struct Gaze {
         ice = serana = To::Partner;
         // "She still needs to rest" is addressed to the player. CS89/90
         // are the punch line about the party's unusually quiet guide.
+        if (!travel && n == 131)
+            serana = To::Player;
         if (!travel && n == 152) {
             ice = To::Player;
             serana = To::None;

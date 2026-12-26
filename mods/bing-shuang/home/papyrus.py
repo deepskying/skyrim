@@ -6,7 +6,7 @@ from forms import GAME
 from speech import lips, pair, trim
 from voice import HERE, WORK, read
 
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 OUT = WORK / f"data-{VERSION}"
 
 

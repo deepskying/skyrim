@@ -33,6 +33,7 @@ struct Playback
 } play;
 ID dg{}, bs{}, sn{}, cs{}, ret{}, bing{};
 RE::TESQuest *escort{};
+RE::TESGlobal *promiseState{};
 RE::TESObjectREFR *entrance{};
 RE::TESGlobal *gates[108]{};
 RE::TESTopic *topics[std::size(seranaLine)]{};
@@ -269,7 +270,7 @@ Span selectScene(bool crypt, bool inside, bool gate)
             return 岸;
         return {};
     }
-    if (!m.declined && fresh(研究))
+    if (!promiseState && !m.declined && fresh(研究))
         return 研究;
     if (!m.declined && crypt && fresh(同行))
         return 同行;
@@ -324,7 +325,19 @@ void tick(RE::PlayerCharacter *p)
     bool party = nearPlayer(b) && b->IsPlayerTeammate();
     bool alone = !nearPlayer(s, 1400);
     bool finished = m.choice || escort->IsCompleted();
-    options(finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
+    // The personal quest owns the conversation about the sample. Resume
+    // banter only after its last reply and hold homecoming until the handoff.
+    int phase = promiseState ? int(promiseState->value) : -1;
+    if (phase >= 2) {
+        m.agreed = true;
+        m.declined = m.ask = false;
+        if (phase == 4) m.gift = m.delivered = true;
+    }
+    options((!promiseState || phase == 4) && finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
+    if (promiseState && phase != 2 && phase != 4) {
+        if (play.next) cancel();
+        return;
+    }
     // Reunion requires both followers to be back on the team outside the castle.
     auto location = p->GetCurrentLocation();
     ID place = location ? location->GetFormID() : 0;
@@ -472,6 +485,7 @@ void message(SKSE::MessagingInterface::Message *event)
     dg = escort->GetFormID() - 0x2f65;
     entrance = d->LookupForm<RE::TESObjectREFR>(0x2888, "Dawnguard.esm");
     bs = d->LookupFormID(0xc01, base) - 1;
+    promiseState = d->LookupForm<RE::TESGlobal>(0xa03, base);
     ret = d->LookupFormID(0xa01, home) - 1;
     if (d->LookupModByName("SeranaNocturne.esp"))
         sn = d->LookupFormID(0xb81, "SeranaNocturne.esp") - 1;

@@ -2,10 +2,36 @@
 #include "bs_family.h"
 #include "bs_gaze.h"
 #include <cstdio>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 #include <cstdlib>
 #include <cstring>
 using namespace bs00;
-int main() {
+int main(int argc, char **argv) {
+    // Read-only smoke test for the v1 Progress payload extracted from an affected co-save.
+    if (argc == 2 && std::strcmp(argv[1], "--check-skipped") == 0) {
+#ifdef _WIN32
+        _setmode(_fileno(stdin),_O_BINARY);
+#endif
+        Progress saved{};
+        if (std::fread(&saved, 1, sizeof(saved), stdin) != sizeof(saved))
+            return 104;
+        for (bool past : {false, true}) {
+            auto m = saved;
+            Exchange x{};
+            Pact p{};
+            Context c{true, true, false, true, past};
+            if (!p.restore(m, x) || !p.repair || !m.heard[61] || m.heard[126] || m.heard[127])
+                return 105;
+            m.objective = past ? 72 : 65;
+            x.plan(m, c, false, true, false);
+            if (x.next != (past ? 211 : 151) || choices(m, c, x)[126])
+                return 106;
+        }
+        return 0;
+    }
     static_assert(sizeof(Progress) == 144);
     Gaze gaze{};
     if (!Gaze::shared(16) || !Gaze::shared(272) || Gaze::shared(102) || Gaze::shared(15) ||
@@ -191,6 +217,41 @@ int main() {
     }
     if (!choices(first, way)[12] || choices(first, way)[13])
         return 92;
+    for (int skip : {123, 125, 127}) {
+        auto broken = oldFile;
+        broken.heard[skip] = broken.heard[29] = 1;
+        if (skip == 123)
+            broken.heard[61] = 0;
+        Exchange lost{};
+        Pact recovery{};
+        if (!recovery.restore(broken, lost) || !recovery.repair || broken.heard[126] || broken.heard[29] ||
+            broken.heard[skip])
+            return 99;
+        broken.objective = 72;
+        Context after = late;
+        after.escorted = true;
+        lost.plan(broken, after, false, true, false);
+        for (int id : {211, 209, 210}) {
+            if (lost.next != id || choices(broken, after, lost)[126])
+                return 100;
+            lost.advance(id, true);
+        }
+        broken.heard[124] = 1;
+        lost.plan(broken, after, false, true, false);
+        for (int id : {204, 205, 206, 207, 208}) {
+            if (lost.next != id || choices(broken, after, lost)[126])
+                return 101;
+            lost.advance(id, true);
+        }
+        lost.plan(broken, after, false, true, true);
+        for (int id : {150, 140, 149, 142, 143, 144, 145, 146, 148}) {
+            if (lost.next != id || choices(broken, after, lost)[126])
+                return 102;
+            lost.advance(id, true);
+        }
+        if (!lost.complete() || !choices(broken, after, lost)[126] || recovery.restore(broken, lost))
+            return 103;
+    }
     int familyRoutes = 0;
     for (int mode = 0; mode < 4; mode++)
         for (int options = 0; options < 8; options++)
@@ -382,19 +443,27 @@ int main() {
                         take(61);
                         Exchange x{};
                         x.plan(m, c, false, true);
-                        for (int slot : {151, 130, 131, 132, 133}) {
+                        for (int slot : {151, 130, 200, 201, 202, 131, 132, 203, 133}) {
+                            auto pending = choices(m, c, x);
+                            if (pending[124] || pending[125] || pending[127] || pending[126])
+                                return 96;
                             if (x.next != slot)
                                 return 7;
                             x.advance(slot, true);
                         }
-                        if (!choices(m, c, x)[124] || !choices(m, c, x)[125])
+                        if (!choices(m, c, x)[124] || choices(m, c, x)[125])
                             return 8;
                         auto declined = m;
                         declined.heard[125] = 1;
-                        if (!choices(declined, c, x)[126])
+                        if (choices(declined, c, x)[126])
                             return 9;
                         m.heard[124] = 1;
-                        x.plan(m, c, false, true);
+                        x.plan(m, c, false, true, false);
+                        for (int slot : {204, 205, 206, 207, 208}) {
+                            if (x.next != slot || choices(m, c, x)[126])
+                                return 97;
+                            x.advance(slot, true);
+                        }
                         if (x.next || choices(m, c, x)[126])
                             return 10;
                         x.plan(m, c, true, !rushed);
@@ -411,7 +480,7 @@ int main() {
                             for (int slot : {136, 138, 139})
                                 x.advance(slot, true);
                         }
-                        if (!x.delivered)
+                        if (!x.delivered || choices(m, c, x)[126])
                             return 13;
                         x.advance(140, true);
                         x.advance(rushed ? 149 : 141, true);
@@ -422,15 +491,17 @@ int main() {
                             return 14;
                         m.heard[126] = 1;
                         auto deferred = m;
-                        take(mother ? 89 : 63);
-                        if (!choices(m, c)[29] || !choices(m, c)[65])
+                        if (!choices(m, c, x)[mother ? 89 : 63])
+                            return 98;
+                        remember(m.heard, mother ? 89 : 63);
+                        if (!choices(m, c, x)[29] || !choices(m, c, x)[65])
                             return 93;
-                        take(29);
-                        if (choices(m, c)[64] || choices(m, c)[65])
+                        remember(m.heard, 29);
+                        if (choices(m, c, x)[64] || choices(m, c, x)[65])
                             return 94;
                         deferred.heard[65] = 1;
                         deferred.objective = 80;
-                        if (!choices(deferred, c)[mother ? 89 : 63] || choices(deferred, c)[29])
+                        if (!choices(deferred, c, x)[mother ? 89 : 63] || choices(deferred, c, x)[29])
                             return 95;
                         ++paths;
                     }

@@ -57,6 +57,9 @@ Function Travel(Actor speaker, Bool follow) Global
 EndFunction
 
 Function Journal(Quest story, Int old, Int target) Global
+    If story && !story.IsRunning() && !story.IsCompleted()
+        story.Start()
+    EndIf
     If story && story.IsRunning()
         If old > 0 && old < 80
             story.SetObjectiveCompleted(old)

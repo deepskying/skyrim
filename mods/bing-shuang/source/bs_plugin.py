@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.4.0"
+VERSION = "2.4.2"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 VT = LOCAL + 0xA01
@@ -18,7 +18,7 @@ Q = LOCAL + 0xA00
 D, I, G, B = [LOCAL + x for x in (0xB00, 0xC00, 0xD00, 0xE00)]
 F = LOCAL + 0xF00
 VOICE = "Sound/Voice/BingShuang.esp/BSIceVoice"
-SERANA_TOPICS = {key + 17 for key in SERANA}
+SERANA_TOPICS = {key + 17 if key <= 135 else key - 9 for key in SERANA}
 OBJECTIVES = {
     10: "在黎明守卫堡垒下方的空地与冰霜交谈",
     20: "接下调查幽窟地穴的任务，回堡垒下方的空地找冰霜",
@@ -28,9 +28,12 @@ OBJECTIVES = {
     51: "和冰霜谈谈她的母亲",
     52: "与冰霜探索幽窟地穴，留意冰晶上的纹路",
     60: "与冰霜谈谈石棺里的发现",
-    65: "结束对话，听冰霜和瑟拉娜商谈研究请求，再与冰霜确认",
+    65: "结束对话，带冰霜走近瑟拉娜，听她请求血样",
+    66: "瑟拉娜提出交易。与冰霜确认一同护送她回家",
     70: "和冰霜一起护送瑟拉娜，在沃基哈尔城堡正门前稍候",
-    75: "与冰霜谈谈回家的事",
+    71: "等瑟拉娜恢复，听她与冰霜完成血样交接",
+    72: "与瑟拉娜会合，和冰霜一起补谈血样的约定",
+    75: "冰霜已收好血样。和她商量去见母亲的事",
 }
 
 
@@ -52,8 +55,6 @@ ADVANCE = {
     117,
     123,
     124,
-    125,
-    127,
     191,
     192,
     198,
@@ -147,6 +148,27 @@ def compile_esp(base, graph):
             sub("QOBJ", st.pack("<H", n)) + sub("FNAM", p(0)) + sub("NNAM", z(title))
         )
     add("QUST", Q, quest + sub("ANAM", p(0)))
+    # A completed quest in an old save cannot display fresh objectives reliably.
+    # Start this separate journal only for the affected save, without resetting BS00.
+    repair = (
+        sub("EDID", z("BS00Promise"))
+        + sub("FULL", z("下山的人 · 未竟的约定"))
+        + sub("DNAM", st.pack("<HBBII", 0x8010, 60, 0, 0, 0))
+        + sub("NEXT", b"")
+    )
+    for n, title in OBJECTIVES.items():
+        if n >= 65:
+            repair += (
+                sub("QOBJ", st.pack("<H", n))
+                + sub("FNAM", p(0))
+                + sub("NNAM", z(title))
+            )
+    add("QUST", Q + 2, repair + sub("ANAM", p(0)))
+    add(
+        "GLOB",
+        Q + 3,
+        sub("EDID", z("BS00PromiseState")) + sub("FNAM", b"f") + sub("FLTV", p(0)),
+    )
     groups["PACK"].append(follow())
     for n in [0, *graph]:
         add(
@@ -197,7 +219,7 @@ def compile_esp(base, graph):
             + sub("TIFC", p(1))
         )
         info = (
-            sub("ENAM", p(0x201 if 156 <= n <= 161 else 0x200))
+            sub("ENAM", p(0x201 if n in (61, 123, 124) or 156 <= n <= 161 else 0x200))
             + sub("TPIC", p(D + n))
             + sub("PNAM", p(0))
             + sub("CNAM", b"\0")

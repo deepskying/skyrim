@@ -684,7 +684,7 @@ Event OnUpdate()
                 visited=false
             EndIf
             delay=15
-        ElseIf phase==0 && (escort.IsCompleted() || escort.GetStage()>=200) && near(ice) && ice.IsPlayerTeammate() && (!near(serana) || reunion.GetStage()>=20) && player.GetWorldSpace()==(Game.GetForm(60) as WorldSpace)
+        ElseIf phase==0 && sample.GetValue()>0 && (escort.IsCompleted() || escort.GetStage()>=200) && near(ice) && ice.IsPlayerTeammate() && (!near(serana) || reunion.GetStage()>=20) && player.GetWorldSpace()==(Game.GetForm(60) as WorldSpace)
             If mode.GetValue()==0 && !offerSeen
                 offerSeen=true
                 RegisterForSingleUpdate(25)

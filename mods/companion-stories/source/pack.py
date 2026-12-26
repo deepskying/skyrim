@@ -6,7 +6,7 @@ sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
 from build import sub, z, p, record, records, group
 import lips, csv
 
-VERSION="0.3.1"
+VERSION="0.3.2"
 
 # Retain all original record IDs. Match the new subtitles to the recorded takes.
 extra={}
