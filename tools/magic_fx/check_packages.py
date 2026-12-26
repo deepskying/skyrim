@@ -10,7 +10,7 @@ from verify import verify
 MODS = Path(__file__).resolve().parents[2] / "mods"
 ICE = MODS / "bing-shuang/build"
 SERANA = MODS / "serana-enhancement/build"
-SERANA_ZIP = SERANA / "SeranaNocturne-0.4.3.zip"
+SERANA_ZIP = SERANA / "SeranaNocturne-0.4.4.zip"
 ICE_ZIP = ICE / "BingShuang-2.0.4.zip"
 
 

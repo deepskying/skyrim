@@ -1,4 +1,5 @@
 #include "chapter.h"
+#include "hair_motion.h"
 #include "pch.h"
 namespace {
 using A = RE::Actor;
@@ -92,6 +93,7 @@ struct Battle {
 } b;
 std::array<float, SpellCount> cooldown{};
 float nextShadow = 0, nextBlood = 0;
+#include "hair_motion.inl"
 struct HairCheck {
     float next{};
     RE::FormID hair{}, longHair{};
@@ -127,6 +129,7 @@ void checkBellaw(A *actor) {
 }
 
 void reset() {
+    bellawMotion.clear();
     hairCheck = {};
     scene.clear();
     b = {};
@@ -629,9 +632,10 @@ void update(RE::PlayerCharacter *player, float dt) {
         RE::UI::GetSingleton()->GameIsPaused())
         return;
     now += std::min(dt, .2f);
+    auto c = RE::TESForm::LookupByID<A>(refID);
+    bellawMotion.update(c, player, dt);
     if (now < search)
         return;
-    auto c = RE::TESForm::LookupByID<A>(refID);
     story::tick(player, c);
     checkBellaw(c);
     if (!alive(c) || c->GetActorBase() != base || !c->Get3D() || !c->Get3D()->AsNode() || !c->IsInCombat() ||
@@ -721,7 +725,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.4.3, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.4.4, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:

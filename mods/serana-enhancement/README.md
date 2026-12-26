@@ -1,6 +1,6 @@
-# 瑟拉娜：永夜之歌 0.4.3
+# 瑟拉娜：永夜之歌 0.4.4
 
-独立外观、服装、第一章对白与战斗测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.4.3.zip` 并启用 `SeranaNocturne.esp`。包内有两个带 ESL 标记的 ESP、独立 DLL、18 个外观模型和 11 个魔法模型。披肩与裙摆使用 Faster HDT-SMP。Bellaw 发丝暂时采用原生骨骼蒙皮，不提供独立物理摆动。无需安装冰霜、武器或双随从剧情模组。
+独立外观、服装、第一章对白与战斗测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.4.4.zip` 并启用 `SeranaNocturne.esp`。包内有两个带 ESL 标记的 ESP、独立 DLL、18 个外观模型和 11 个魔法模型。披肩与裙摆使用 Faster HDT-SMP。Bellaw 使用原生骨骼蒙皮和本模组的阻尼弹簧模拟。发尾随走动、转身和急停产生惯性摆动，无 SMP 逐束碰撞。无需安装冰霜、武器或双随从剧情模组。
 
 战斗组件只调度 Dawnguard 的瑟拉娜本人（基础 002B6C、引用 002B74），只在作为玩家队友进入战斗时启用。战斗组件新增法术和魔法效果，不覆盖 NPC、任务、装备、原有法术列表或关系记录。原版 AI 仍可能自行施法。查看 SKSE 日志目录的 `SeranaNocturne.log`，检查启动和施法记录。施法记录只能确认调度，实际扣血受游戏引擎影响。
 
@@ -18,7 +18,8 @@
 - 在有其他 NPC 美化的配置里，启用同包的 `SeranaNocturne - Appearance.esp` 并放到其他瑟拉娜外观覆盖之后。它仅转发瑟拉娜与兜帽两条记录，依赖主插件。主插件保持原位置，FaceGen 的松散文件也要优先于其他美化。停用旧 Fester.esp。千图、Luxury Collection 和 Witchy 可以继续供其他角色使用。
 - 本机使用 MO2 的 `dev` 配置。只需停用针对 `DLC1Serana` 的 `YunDaoA_bellaw` 和 `YunDaoA_lighting` 两条假发分发。独立包自带模型与贴图，其他角色可继续使用云道。旧存档若已装备假发，需先卸下才能看见原生头发。其他占用头发槽的头盔仍可能隐藏发型。
 - `source/bellaw.py` 只适配本地 Bellaw 和无精灵耳版头模。构建检查头部部件名称、骨骼引用、顶点权重、三角面、着色器与贴图路径。实机测试时先确认室内发际线和转头时的发尾位置，再换装、走出洞穴、返回室内并存读档，检查发丝是否消失、重叠或拉伸。
-- 0.4.3 的头顶跟随 NPC Head，发尾逐渐过渡到 NPC Spine2。FaceGen 使用 BSDynamicTriShape，独立头部部件使用 BSTriShape。两份网格均不依赖自定义发束骨骼。游戏中靠近瑟拉娜后，查看 SKSE 日志目录里的 `SeranaNocturne.log`。Bellaw 行中 front 和 back 的 -1 表示找不到节点，0 表示节点被隐藏，1 表示节点存在且没有设置隐藏标志。head 和 spine 检查两根原生骨骼，31 和 41 是两个头发槽上的装备编号，0 表示未找到。日志无法确认最终渲染效果。
+- 0.4.4 的头顶跟随 NPC Head，发尾逐渐过渡到 NPC Spine2。FaceGen 使用 BSDynamicTriShape，独立头部部件使用 BSTriShape。两份网格均不依赖自定义发束骨骼。游戏中靠近瑟拉娜后，查看 SKSE 日志目录里的 `SeranaNocturne.log`。Bellaw 行中 front 和 back 的 -1 表示找不到节点，0 表示节点被隐藏，1 表示节点存在且没有设置隐藏标志。head 和 spine 检查两根原生骨骼，31 和 41 是两个头发槽上的装备编号，0 表示未找到。`Bellaw motion active` 表示两层发丝均通过检查，模拟已写入发尾偏移。日志无法确认最终渲染效果。
+- 0.4.4 保留 0.4.3 的 Bellaw 头模。发根跟随角色头部，两层发丝同步使用上背部权重产生偏移，最大为 3.6 个游戏单位。只在玩家附近更新，远离、换模、传送或读档会重置。实机测试可观察快走、急停、原地转头与站定后的发尾回弹。若看不到摆动，可检查上述日志。
 - 实机待测项目包括开棺时的面部颜色与发型、衣服穿模、披肩和裙摆物理、换装后恢复、室内外切换、治愈及读档。建议先用开棺前的测试档验证。
 
 ## 第一章 · 沉睡千年
