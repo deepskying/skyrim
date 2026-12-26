@@ -1,0 +1,160 @@
+#pragma once
+#include <array>
+#include <cstdint>
+namespace bs00 {
+using Flags = std::array<uint8_t, 128>;
+struct Progress {
+    Flags heard{};
+    int objective{};
+    bool placed{}, joined{}, owned{}, waiting{}, witness{}, visited{}, fought{}, deep{};
+    float travel{};
+};
+struct Context {
+    bool assigned{}, outside{}, crypt{}, awake{}, escorted{};
+};
+inline Flags choices(const Progress &m, Context c) {
+    Flags g{};
+    auto &h = m.heard;
+    auto offer = [&](int i) {
+        if (!h[i])
+            g[i] = 1;
+    };
+    if (!m.placed)
+        return g;
+    if (!h[1] && !h[69] && !h[114]) {
+        offer(c.assigned ? 69 : 1);
+        return g;
+    }
+    if (!h[2])
+        offer(2);
+    else if (!h[3])
+        offer(3);
+    else if (!h[4])
+        offer(4);
+    else if (!h[10]) {
+        offer(5);
+        offer(6);
+        offer(h[8] ? 9 : 8);
+        offer(10);
+    } else if (!h[66] && !h[68]) {
+        offer(66);
+        offer(67);
+        offer(68);
+    } else if (!m.joined) {
+        if (!c.assigned) {
+            if (h[68])
+                offer(66);
+        } else if (!h[11] && !h[120])
+            offer(h[68] ? 120 : 11);
+        else {
+            offer(12);
+            offer(13);
+            offer(14);
+        }
+    } else {
+        if (m.owned)
+            g[m.waiting ? 122 : 121] = 1;
+        if (m.waiting || !c.outside || h[123])
+            return g;
+        if (c.awake && !m.witness) {
+            offer(123);
+            return g;
+        }
+        if (!h[15] && !h[113])
+            offer(15);
+        else if (!h[16])
+            offer(16);
+        else if (!h[17] && !h[70] && !h[71])
+            offer(h[5] ? 17 : h[8] ? 70 : 71);
+        else if (!h[73] && !h[74] && !h[75] && !h[76] && !(h[77] && (c.crypt || c.awake))) {
+            if (!h[20])
+                offer(20);
+            else if (!h[21])
+                offer(21);
+            else if (!h[22])
+                offer(22);
+            else if (!h[24])
+                offer(24);
+            else if (!h[25])
+                offer(25);
+            else
+                offer(26);
+            if (!h[27])
+                offer(27);
+            else if (!h[28])
+                offer(28);
+            else if (!h[31])
+                offer(31);
+            else if (!h[32] && !h[72])
+                offer(h[25] ? 32 : 72);
+            else if (!h[33] && !h[119])
+                offer(h[32] ? 33 : 119);
+            else
+                offer(35);
+            for (int i = 73; i <= 77; i++)
+                offer(i);
+        } else if (!c.awake) {
+            if (c.crypt) {
+                if (m.fought && !h[36] && !h[118])
+                    offer(h[73] ? 118 : 36);
+                if (h[36] || h[118])
+                    offer(37);
+                if (h[39])
+                    offer(41);
+                else if (m.deep && m.fought)
+                    offer(78);
+                if (m.deep) {
+                    if (!h[42] && !h[115])
+                        offer(42);
+                    else if (!h[43])
+                        offer(43);
+                    else
+                        offer(h[28] ? 44 : 45);
+                }
+            } else {
+                for (int i : {92, 97, 99, 101, 103, 105, 111})
+                    if (h[i])
+                        offer(i + 1);
+                if (h[108])
+                    offer(h[28] ? 109 : 110);
+            }
+        } else if (!h[46] && !h[116])
+            offer(46);
+        else if (!h[47])
+            offer(47);
+        else if (!h[49] && !h[81])
+            offer(h[25] ? 49 : 81);
+        else if (!h[50])
+            offer(50);
+        else if (!h[53])
+            offer(53);
+        else if (!h[54])
+            offer(54);
+        else if (!h[55])
+            offer(55);
+        else if (!h[82] && !h[83] && !h[84] && !h[85] && !h[86])
+            offer(h[73] ? 82 : h[74] ? 83 : h[75] ? 84 : h[76] ? 85 : 86);
+        else if (!h[28] && !h[88])
+            offer(88);
+        else if (!h[58] && !h[79]) {
+            if (!h[42] && !h[115])
+                offer(80);
+            offer(h[43] ? 58 : 79);
+        } else if (!h[60] && !h[117]) {
+            if (!h[87]) {
+                offer(87);
+                offer(117);
+            } else
+                offer(60);
+        } else if (!h[61])
+            offer(61);
+        else if (!h[63] && !h[64] && !h[65] && !h[89]) {
+            offer((h[32] || h[72]) ? 89 : 63);
+            if (!c.escorted)
+                offer(64);
+            offer(65);
+        }
+    }
+    return g;
+}
+} // namespace bs00

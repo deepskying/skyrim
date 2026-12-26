@@ -1,0 +1,38 @@
+"""Compile the E2 takes using the shared offline FaceFX pipeline."""
+
+from pathlib import Path
+import sys
+import shutil
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / "build/BS00"
+sys.path.append(str(ROOT.parent / "serana-enhancement/source"))
+import lips
+
+lips.BUILD = WORK
+lips.CACHE = WORK / "lips"
+lips.TAKES = WORK / "takes"
+TAKES = Path("D:/-dev-/VoiceStudio/output/BingShuang-Prologue-E2/wav")
+LINES = {}
+for line in (ROOT / "story/Voice-Prologue.md").read_text("utf8").splitlines():
+    if line.startswith("| BS00-"):
+        key, cn, en = line.strip("| ").split(" | ")
+        LINES[int(key[5:])] = cn, en
+assert sorted(LINES) == list(range(1, 113))
+
+
+def pair(i):
+    key = f"BS00-{i:03}"
+    lips.TAKES.mkdir(exist_ok=True, parents=True)
+    dest = lips.TAKES / f"SN01-{key}.wav"
+    shutil.copyfile(TAKES / (key + ".wav"), dest)
+    return lips.generate(key, LINES[i][1])[:2]
+
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(4) as pool:
+        tasks = {i: pool.submit(pair, i) for i in LINES}
+        errors = [(i, str(t.exception())) for i, t in tasks.items() if t.exception()]
+        print("WAV/LIP pairs", len(tasks) - len(errors), errors)
+        sys.exit(bool(errors))
