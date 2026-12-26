@@ -77,7 +77,7 @@ def make(main,files):
             info=sub("ENAM",p(0x200))+sub("TPIC",p(d))+sub("PNAM",p(0))+sub("CNAM",b"\0")
             for pos,key in enumerate(run,1):
                 info+=sub("TRDT",st.pack("<IIIB3xIB3x",0,0,0,pos,0,0))+sub("NAM1",z(rows[key][0]))+sub("NAM2",b"\0")+sub("NAM3",b"\0")
-                voice="DLC1SeranaVoice" if ser else "FemaleYoungEager"
+                voice="DLC1SeranaVoice" if ser else "BSIceVoice"
                 inputs=extra[key] if key in extra else {f.suffix[1:]:f.read_bytes() for f in files[key][:2]}
                 for ext,blob in inputs.items():
                     path=f"Sound/Voice/{name}.esp/{voice}/{tag.lower()}_{ed.lower()}_{i&0xffffff:08x}_{pos}.{ext}"
@@ -87,7 +87,7 @@ def make(main,files):
             chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
     body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
     count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
-    head=sub("HEDR",st.pack("<fII",1.7,count,0xe00))+sub("CNAM",z("Companion Stories 0.2.0"))
+    head=sub("HEDR",st.pack("<fII",1.7,count,0xe00))+sub("CNAM",z("Companion Stories 0.2.1"))
     for m in ["Skyrim.esm","Dawnguard.esm","BingShuang.esp"]:
         head+=sub("MAST",z(m))+sub("DATA",bytes(8))
     assets[name+".esp"]=record("TES4",0,0x200,head)+body
@@ -95,7 +95,7 @@ def make(main,files):
     ids=[j for t,j,_,_ in records(body)]
     assert len(ids)==len(set(ids)) and all(QUEST<=j<BASE+0x1000 for j in ids)
     if main: assets["SKSE/Plugins/BSReturn.dll"]=(ROOT/"native/build/windows/x64/release/BSReturn.dll").read_bytes()
-    with zipfile.ZipFile(OUT/(name+"-0.2.0.zip"),"w",zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(OUT/(name+"-0.2.1.zip"),"w",zipfile.ZIP_DEFLATED) as archive:
         for path,data in assets.items(): archive.writestr(path,data)
     print(name,len(ids),len(assets))
 

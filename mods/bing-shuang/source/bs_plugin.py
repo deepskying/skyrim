@@ -10,13 +10,14 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.1.3"
+VERSION = "2.2.0"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
+VT = LOCAL + 0xA01
 Q = LOCAL + 0xA00
 D, I, G, B = [LOCAL + x for x in (0xB00, 0xC00, 0xD00, 0xE00)]
 F = LOCAL + 0xF00
-VOICE = "Sound/Voice/BingShuang.esp/FemaleYoungEager"
+VOICE = "Sound/Voice/BingShuang.esp/BSIceVoice"
 SERANA_TOPICS = {key + 17 for key in SERANA}
 OBJECTIVES = {
     10: "在黎明守卫堡垒下方的空地与冰霜交谈",
@@ -77,6 +78,8 @@ def npc(blob):
         if k == "PKID":
             result += sub(k, p(F)) + sub(k, p(0x2AC7B))
             continue
+        if k == "VTCK":
+            v = p(VT)
         if k == "SPCT":
             assert u(v) == 14
             v = p(6)
@@ -100,6 +103,7 @@ def compile_esp(base, graph):
     def add(k, j, a):
         groups[k].append(record(k, j, 0, a))
 
+    add("VTYP", VT, sub("EDID", z("BSIceVoice")) + sub("DNAM", b"\x02"))
     quest = (
         sub("EDID", z("BS00"))
         + sub("FULL", z("下山的人"))
@@ -120,6 +124,8 @@ def compile_esp(base, graph):
         )
     for n, (title, ids) in graph.items():
         root = title != "-"
+        greeting = 153 <= n <= 155
+        goodbye = 167 <= n <= 169
         tag = f"BSN{n:03}"
         dial = sub("EDID", z(tag))
         if root:
@@ -138,12 +144,28 @@ def compile_esp(base, graph):
             dial += sub("BNAM", p(B + n))
         dial += (
             sub("QNAM", p(Q))
-            + sub("DATA", p(0) if root else bytes.fromhex("00020e00"))
-            + sub("SNAM", b"CUST" if root else b"SCEN")
+            + sub(
+                "DATA",
+                p(0)
+                if root
+                else bytes.fromhex(
+                    "00074900" if greeting else "00074800" if goodbye else "00020e00"
+                ),
+            )
+            + sub(
+                "SNAM",
+                b"CUST"
+                if root
+                else b"HELO"
+                if greeting
+                else b"GBYE"
+                if goodbye
+                else b"SCEN",
+            )
             + sub("TIFC", p(1))
         )
         info = (
-            sub("ENAM", p(0x200))
+            sub("ENAM", p(0x201 if 156 <= n <= 161 else 0x200))
             + sub("TPIC", p(D + n))
             + sub("PNAM", p(0))
             + sub("CNAM", b"\0")
@@ -156,13 +178,13 @@ def compile_esp(base, graph):
                 + sub("NAM3", b"\0")
             )
         info += cond(72, 0x01002B6C if n in SERANA_TOPICS else LOCAL + 0x805)
-        if root:
+        if root or greeting or goodbye:
             info += cond(74, G + n)
         groups["DIAL"].append(
             record("DIAL", D + n, 0, dial)
             + group(p(D + n), 7, record("INFO", I + n, 0, info))
         )
-    order = "GLOB TXST HDPT RACE MGEF SPEL ARMO NPC_ CELL DIAL QUST PACK FLST ARMA SHOU DLBR RELA OTFT CLFM".split()
+    order = "GLOB TXST HDPT RACE MGEF SPEL ARMO NPC_ CELL DIAL QUST PACK FLST ARMA VTYP SHOU DLBR RELA OTFT CLFM".split()
     assert set(order) == set(groups)
     body = b"".join(group(k.encode(), 0, b"".join(groups[k])) for k in order)
     count = len(list(records(body))) + len(groups) + 4 + len(graph)
@@ -182,6 +204,8 @@ def verify(esp, graph):
     rows = list(records(esp))
     byid = {j: (t, list(fields(a))) for t, j, _, a in rows}
     assert len(byid) == len(rows)
+    assert dict(byid[LOCAL + 0x805][1])["VTCK"] == p(VT)
+    assert byid[VT] == ("VTYP", [("EDID", z("BSIceVoice")), ("DNAM", b"\x02")])
     assert max(j for _, j, _, _ in rows) == F
     assert dict(byid[LOCAL + 0x898][1])["NAME"] == p(LOCAL + 0x805)
     assert [u(v) for k, v in byid[LOCAL + 0x805][1] if k == "PKID"] == [F, 0x2AC7B]

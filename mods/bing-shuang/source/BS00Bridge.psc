@@ -1,5 +1,24 @@
 Scriptname BS00Bridge Hidden
 
+Function Trade(Actor speaker) Global
+    If speaker && !speaker.IsInCombat()
+        speaker.OpenInventory(true)
+    EndIf
+EndFunction
+
+Function Favor(Actor speaker) Global
+    If speaker && speaker.IsPlayerTeammate() && !speaker.IsInCombat()
+        speaker.SetPlayerTeammate(true, true)
+        speaker.SetDoingFavor()
+    EndIf
+EndFunction
+
+Function React(Actor speaker, Topic line) Global
+    If speaker && line && !speaker.IsDead() && !speaker.IsBleedingOut() && !Utility.IsInMenuMode()
+        speaker.Say(line)
+    EndIf
+EndFunction
+
 Function Invite(Actor speaker, Topic line) Global
     If speaker && line && !speaker.IsInCombat() && !Game.GetPlayer().IsInCombat() && !Utility.IsInMenuMode()
         speaker.Say(line)
@@ -18,7 +37,7 @@ EndFunction
 
 Function Travel(Actor speaker, Bool follow) Global
     If speaker
-        speaker.SetPlayerTeammate(follow, false)
+        speaker.SetPlayerTeammate(follow, true)
         speaker.EvaluatePackage()
     EndIf
 EndFunction

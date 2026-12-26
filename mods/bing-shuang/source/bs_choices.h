@@ -12,6 +12,62 @@ struct Progress {
     bool clearingPending() const { return placed && !joined && !waiting && !heard[0]; }
     void markClearing() { heard[0] = 1; }
 };
+// Ambient variations are transient. Never index Progress::heard with these INFO slots.
+struct Daily {
+    unsigned hello{}, goodbye{}, trade{}, favor{}, wait{}, resume{};
+    unsigned enter{}, leave{}, hit{}, danger{};
+    float ready{}, warn{}, started{}, finish{};
+    bool combat{}, warned{};
+    static unsigned cycle(unsigned base, unsigned &counter) { return base + counter++ % 3; }
+    unsigned select(unsigned n, const Progress &p) const {
+        const bool active = p.joined && !p.waiting;
+        switch (n) {
+        case 153:
+            return 153 + (p.joined ? hello % 3 : 0);
+        case 167:
+            return p.joined ? 167 + goodbye % 3 : 0;
+        case 156:
+            return active ? 156 + trade % 3 : 0;
+        case 159:
+            return active && p.owned ? 159 + favor % 3 : 0;
+        case 121:
+            return wait % 3 ? 161 + wait % 3 : 121;
+        case 122:
+            return resume % 3 ? 164 + resume % 3 : 122;
+        default:
+            return 0;
+        }
+    }
+    unsigned react(float t, bool fight, bool hurt, bool safe) {
+        if (fight != combat) {
+            combat = fight;
+            if (fight) {
+                started = t;
+                warned = false;
+                finish = 0;
+                if (safe && !hurt && t >= ready) {
+                    ready = t + 12;
+                    return cycle(170, enter);
+                }
+            } else if (t - started >= 5)
+                finish = t + 2;
+        }
+        if (fight && hurt && !warned && safe && t >= warn) {
+            warned = true;
+            warn = t + 35;
+            ready = t + 12;
+            return cycle(179, danger);
+        }
+        if (finish && t >= finish) {
+            finish = 0;
+            if (safe && t >= ready) {
+                ready = t + 18;
+                return cycle(173, leave);
+            }
+        }
+        return 0;
+    }
+};
 struct Context {
     bool assigned{}, outside{}, crypt{}, awake{}, escorted{};
 };

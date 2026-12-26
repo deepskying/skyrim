@@ -19,10 +19,11 @@ def prepare():
     for plugin, folder in mods.items():
         root = MO / "mods" / folder
         assert root.resolve() == root
-        with zipfile.ZipFile(OUT / (plugin + "-0.1.0.zip")) as old, zipfile.ZipFile(
-            OUT / (plugin + "-0.2.0.zip")
+        with zipfile.ZipFile(OUT / (plugin + "-0.2.0.zip")) as old, zipfile.ZipFile(
+            OUT / (plugin + "-0.2.1.zip")
         ) as new:
-            assert set(old.namelist()) <= set(new.namelist())
+            names={f.replace("/FemaleYoungEager/","/BSIceVoice/"):f for f in old.namelist()}
+            assert set(names)==set(new.namelist())
             def index(pack):
                 return {fid: (kind, flags, body) for kind, fid, flags, body in
                         records(pack.read(plugin + ".esp")) if kind != "TES4"}
@@ -32,8 +33,10 @@ def prepare():
             for entry in new.namelist():
                 target = root / entry
                 assert target.is_relative_to(root) and target.resolve() == target
-                prior = old.read(entry) if entry in old.namelist() else None
+                prior = old.read(names[entry]) if entry == names[entry] else None
                 data = new.read(entry)
+                if prior is None:
+                    assert old.read(names[entry]) == data
                 installed = target.read_bytes() if target.exists() else None
                 assert installed in (prior, data), target
                 if prior and entry.endswith((".wav", ".lip", ".seq")):
@@ -42,10 +45,10 @@ def prepare():
                     changes[target] = installed, data
     meta = MO / "mods" / mods["CompanionStories"] / "meta.ini"
     raw = meta.read_bytes()
-    if b"version=0.1.0" in raw:
-        changes[meta] = raw, raw.replace(b"version=0.1.0", b"version=0.2.0")
+    if b"version=0.2.0" in raw:
+        changes[meta] = raw, raw.replace(b"version=0.2.0", b"version=0.2.1")
     else:
-        assert b"version=0.2.0" in raw
+        assert b"version=0.2.1" in raw
     return changes
 
 
@@ -54,7 +57,7 @@ def apply(changes):
     if not changes:
         verify(True)
         return
-    backup = MO.parent / "mod-backups" / datetime.now().strftime("CompanionStories-before-020-%Y%m%d-%H%M%S")
+    backup = MO.parent / "mod-backups" / datetime.now().strftime("CompanionStories-before-021-%Y%m%d-%H%M%S")
     backup.mkdir()
     print("Backup", backup, flush=True)
     for path, (old, data) in changes.items():

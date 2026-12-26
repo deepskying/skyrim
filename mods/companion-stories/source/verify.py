@@ -11,7 +11,7 @@ mods={"BingShuangReturn":"随从模组-冰霜-BingShuang","CompanionStories":"�
 def verify(deployed=False):
     seen=set()
     for plugin,folder in mods.items():
-        with zipfile.ZipFile(OUT/(plugin+"-0.2.0.zip")) as archive:
+        with zipfile.ZipFile(OUT/(plugin+"-0.2.1.zip")) as archive:
             assert archive.testzip() is None
             files={f:archive.read(f) for f in archive.namelist()}
         if deployed:
@@ -38,7 +38,7 @@ def verify(deployed=False):
                 key=f"CS{n+pos-1:03}"
                 assert key not in seen and rows[key][0]==text[:-1].decode()
                 seen.add(key)
-                role="FemaleYoungEager" if rows[key][2]=="E2" else "DLC1SeranaVoice"
+                role="BSIceVoice" if rows[key][2]=="E2" else "DLC1SeranaVoice"
                 stem=f"Sound/Voice/{plugin}.esp/{role}/{tag}_{topic['EDID'][:-1].decode().lower()}_{j&0xffffff:08x}_{pos}"
                 with wave.open(io.BytesIO(files[stem+".wav"])) as w:
                     assert (w.getframerate(),w.getnchannels(),w.getsampwidth())==(44100,1,2)

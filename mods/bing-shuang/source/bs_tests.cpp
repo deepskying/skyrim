@@ -5,6 +5,29 @@
 using namespace bs00;
 int main() {
     static_assert(sizeof(Progress) == 144);
+    Daily daily;
+    Progress friendState{};
+    if (daily.select(156, friendState) || daily.select(159, friendState) || daily.select(167, friendState))
+        return 30;
+    friendState.joined = friendState.owned = true;
+    for (unsigned i = 0; i < 6; i++) {
+        if (daily.select(156, friendState) != 156 + i % 3 || daily.select(159, friendState) != 159 + i % 3 ||
+            daily.select(121, friendState) != (i % 3 ? 161 + i % 3 : 121) ||
+            daily.select(122, friendState) != (i % 3 ? 164 + i % 3 : 122))
+            return 31;
+        daily.trade++;
+        daily.favor++;
+        daily.wait++;
+        daily.resume++;
+    }
+    friendState.waiting = true;
+    if (daily.select(156, friendState) || daily.select(159, friendState))
+        return 32;
+    if (daily.react(1, true, false, true) != 170 || daily.react(2, true, true, false) ||
+        daily.react(6, true, true, true) != 179 || daily.react(9, true, true, true) ||
+        daily.react(22, false, false, true) || daily.react(24, false, false, true) != 173 ||
+        daily.react(26, true, false, true))
+        return 33;
     Progress earlier{};
     earlier.placed = true;
     earlier.objective = 20;

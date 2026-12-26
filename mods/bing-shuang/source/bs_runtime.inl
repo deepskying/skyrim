@@ -25,11 +25,15 @@ constexpr bool seranaLine(unsigned i) {
 }
 RE::TESQuest *story{}, *vq1{}, *vq2{};
 RE::TESObjectREFR *marker{};
-std::array<RE::TESGlobal *, 128> gates{};
-std::array<RE::TESTopic *, 153> topics{};
+std::array<RE::TESGlobal *, 182> gates{};
+std::array<RE::TESTopic *, 182> topics{};
 RE::TESObjectREFR *door{};
 float exchangeRetry{};
+Daily daily;
+bool friendlyHit{};
 void clearExchange() {
+    daily = {};
+    friendlyHit = false;
     gift = {};
     exchangeRetry = 0;
 }
@@ -65,7 +69,9 @@ void saveHooks() {
             if (id == tag && v == 1 && n == sizeof(m) && io->ReadRecordData(m) != sizeof(m))
                 m = {};
             if (id == exchangeTag && v == 1 && n == sizeof(gift) && io->ReadRecordData(gift) != sizeof(gift))
-                gift = {};
+                daily = {};
+            friendlyHit = false;
+            gift = {};
         }
     });
 }
@@ -84,9 +90,20 @@ Context context() {
 void refresh() {
     auto g = choices(m, context(), gift);
     g[0] = m.owned && !m.waiting;
-    for (int i = 0; i < 128; i++)
-        if (gates[i])
-            gates[i]->value = float(g[i]);
+    for (unsigned i = 0; i < gates.size(); ++i) {
+        if (!gates[i])
+            continue;
+        bool show = i < g.size() && g[i];
+        if (i == 121 || i == 162 || i == 163)
+            show = g[121] && daily.select(121, m) == i;
+        else if (i == 122 || i == 165 || i == 166)
+            show = g[122] && daily.select(122, m) == i;
+        else if (i >= 153 && i <= 161)
+            show = daily.select(153 + (i - 153) / 3 * 3, m) == i;
+        else if (i >= 167 && i <= 169)
+            show = daily.select(167, m) == i;
+        gates[i]->value = float(show);
+    }
 }
 void journal(int stage) {
     if (stage > m.objective && story->IsRunning() && dispatch("Journal", story, m.objective, stage)) {
@@ -139,6 +156,28 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (a->IsInCombat())
             return done;
         auto &h = m.heard;
+        if (i >= 153) {
+            if (i <= 155)
+                ++daily.hello;
+            else if (i <= 158) {
+                ++daily.trade;
+                if (m.joined && !m.waiting)
+                    dispatch("Trade", a);
+            } else if (i <= 161) {
+                ++daily.favor;
+                if (m.owned && !m.waiting)
+                    dispatch("Favor", a);
+            } else if (i <= 163)
+                i = 121;
+            else if (i <= 166)
+                i = 122;
+            else if (i <= 169)
+                ++daily.goodbye;
+            if (i >= 153) {
+                refresh();
+                return done;
+            }
+        }
         if (i >= 130) {
             if (i != gift.next)
                 return done;
@@ -173,6 +212,10 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             m.joined = true;
             m.owned = !a->IsPlayerTeammate();
         }
+        if (i == 121)
+            ++daily.wait;
+        if (i == 122)
+            ++daily.resume;
         if (i == 121 || i == 122)
             m.waiting = i == 121;
         refresh();
@@ -193,6 +236,15 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         return done;
     }
 } listener;
+struct Hits : RE::BSTEventSink<RE::TESHitEvent> {
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent *e,
+                                          RE::BSTEventSource<RE::TESHitEvent> *) override {
+        if (enabled && loaded && e && e->target && e->cause && e->target->GetFormID() == refID &&
+            e->cause->IsPlayerRef() && m.joined && !m.waiting)
+            friendlyHit = true;
+        return RE::BSEventNotifyControl::kContinue;
+    }
+} hits;
 void init(RE::TESDataHandler *d) {
     story = d->LookupForm<RE::TESQuest>(0xa00, file);
     vq1 = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
@@ -210,8 +262,12 @@ void init(RE::TESDataHandler *d) {
         topics[i] = d->LookupForm<RE::TESTopic>(0xb00 + i, file);
     }
     for (unsigned i = 130; i < topics.size(); i++)
-        if (i != 134 && i != 135)
+        if (i != 134 && i != 135 && i != 164)
             topics[i] = d->LookupForm<RE::TESTopic>(0xb00 + i, file);
+    for (unsigned i = 153; i <= 169; i++)
+        if (i != 164)
+            gates[i] = d->LookupForm<RE::TESGlobal>(0xd00 + i, file);
+    RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&hits);
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&listener);
     enabled = true;
     spdlog::info("BS00 ready, castle door={}", door != nullptr);
@@ -281,6 +337,8 @@ void tick(A *p, float delta) {
                      a->IsPlayerTeammate());
     }
     refresh();
+    const bool struck = friendlyHit;
+    friendlyHit = false;
     if (!a->Is3DLoaded() || !a->GetParentCell() ||
         (a->GetParentCell() != p->GetParentCell() && (!w || a->GetWorldspace() != w)))
         return;
@@ -288,6 +346,19 @@ void tick(A *p, float delta) {
     if (dist > 1600)
         return;
     bool fight = p->IsInCombat() || a->IsInCombat();
+    if (m.joined && !m.waiting) {
+        bool safe = dist < 950 && !p->IsSneaking() && now >= quiet && !gift.next && !p->IsDead() &&
+                    !RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME);
+        float hp = av(p, AV::kHealth);
+        bool hurt = hp > 0 && hp < p->AsActorValueOwner()->GetPermanentActorValue(AV::kHealth) * .3f;
+        unsigned reaction = daily.react(now, fight, hurt, safe && !struck);
+        if (struck && safe && now >= daily.ready) {
+            reaction = Daily::cycle(176, daily.hit);
+            daily.ready = now + 15;
+        }
+        if (reaction && topics[reaction] && dispatch("React", a, topics[reaction]))
+            quiet = now + 4;
+    }
     auto &h = m.heard;
     if (m.joined && !m.waiting && c.crypt && !c.awake) {
         m.visited = true;
