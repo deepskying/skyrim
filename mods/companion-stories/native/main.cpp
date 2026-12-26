@@ -34,7 +34,7 @@ ID dg{}, bs{}, sn{}, cs{}, ret{}, bing{};
 RE::TESQuest *escort{};
 RE::TESObjectREFR *entrance{};
 RE::TESGlobal *gates[108]{};
-RE::TESTopic *topics[102]{};
+RE::TESTopic *topics[273]{};
 bool loaded{};
 float nextTick{};
 bool nearPlayer(A *a, float maxDist = 850)
@@ -54,6 +54,7 @@ A *actor(ID id)
 {
     return RE::TESForm::LookupByID<A>(id);
 }
+#include "travel.inl"
 void options(bool show)
 {
     for (auto span : {归途, 共情, 辩解, 担心, 手伤, 重逢, 左边, 自省, 赠礼, 暂停, 回家})
@@ -79,6 +80,8 @@ void options(bool show)
 void reset()
 {
     m = {};
+    travel = {};
+    trail = {};
     play = {};
     nextTick = 0;
 }
@@ -109,7 +112,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
             m.accepted = true;
         if (who != bing && who != dg + 0x2b74)
             return ok;
-        if (cs && id > cs && id <= cs + 101 && play.pending && id == cs + play.pending)
+        if (cs && id > cs && id <= cs + 272 && play.pending && id == cs + play.pending)
         {
             if (!end)
             {
@@ -118,10 +121,14 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
             }
             if (who != (seranaLine[play.pending] ? dg + 0x2b74 : bing))
                 return ok;
-            m.done[play.pending] = true;
+            if (play.pending <= 101)
+                m.done[play.pending] = true;
+            else
+                travel.heard[play.pending] = true;
             spdlog::info("CS heard {}", play.pending);
             if (play.pending == play.last)
             {
+                travel.preferNew = play.pending <= 101;
                 play = {};
                 m.cooldown = 34;
             }
@@ -231,7 +238,7 @@ Span selectScene(bool crypt, bool inside, bool gate)
     }
     if (m.ask && crypt && fresh(饥饿))
         return 饥饿;
-    if (!m.agreed || m.door)
+    if (m.door || (!m.agreed && !m.declined))
         return {};
     if (m.coast)
     {
@@ -241,6 +248,8 @@ Span selectScene(bool crypt, bool inside, bool gate)
             return 岸;
         return {};
     }
+    if (m.declined)
+        return crypt ? Span{} : extraScene(false, inside, true);
     if (fresh(研究))
         return 研究;
     if (crypt && fresh(同行))
@@ -253,6 +262,9 @@ Span selectScene(bool crypt, bool inside, bool gate)
         return 战斗;
     if (crypt)
         return {};
+    auto extra = extraScene(false, inside, travel.preferNew);
+    if (extra.first)
+        return extra;
     auto sky = RE::Sky::GetSingleton();
     float hour = RE::Calendar::GetSingleton()->GetHour();
     bool night = hour >= 20 || hour < 6;
@@ -273,7 +285,7 @@ Span selectScene(bool crypt, bool inside, bool gate)
     for (auto a : {冰, 母亲, 永生, 卷轴, 死灵, 龙裔, 时间, 守卫, 路标})
         if (fresh(a) && (a.first != 路标.first || !inside))
             return a;
-    return {};
+    return extraScene(false, inside, true);
 }
 void tick(RE::PlayerCharacter *p)
 {
@@ -286,20 +298,33 @@ void tick(RE::PlayerCharacter *p)
     bool alone = !nearPlayer(s, 1400);
     bool finished = m.choice || escort->IsCompleted();
     options(finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
-    if (!cs || finished || m.witnessed || !escort->IsRunning() || escort->GetCurrentStageID() < 5 ||
-        escort->GetCurrentStageID() >= 20)
+    // Reunion requires both followers to be back on the team outside the castle.
+    auto location = p->GetCurrentLocation();
+    ID place = location ? location->GetFormID() : 0;
+    bool castle = place == dg + 0x4c20 || place == dg + 0x357d || place == dg + 0x357e;
+    bool later = finished && !castle && nearPlayer(s) && s->IsPlayerTeammate();
+    bool escorting = !finished && !m.witnessed && escort->IsRunning() && escort->GetCurrentStageID() >= 5 &&
+                     escort->GetCurrentStageID() < 20;
+    if (!cs || (!later && !escorting))
     {
         play = {};
         return;
     }
     if (party && nearPlayer(s) && (p->IsInCombat() || s->IsInCombat() || b->IsInCombat()))
+    {
         m.fight = true;
+        if (m.done[冰.last])
+            travel.afterIce = true;
+        if (later)
+            travel.foughtAgain = true;
+    }
     if (!party || !available(s) || !available(b) || p->IsInCombat())
     {
         if (play.next)
             cancel();
         return;
     }
+    observeTrail(p);
     auto ui = RE::UI::GetSingleton();
     if (play.pending)
     {
@@ -322,8 +347,7 @@ void tick(RE::PlayerCharacter *p)
                 (entrance->GetPosition() - p->GetPosition()).Length() < 1850;
     // Never finish a mainland conversation over the handoff or replay an obsolete prompt.
     if (play.next && ((gate && play.last != 门.last) || (!gate && play.last == 门.last) ||
-                      (play.last == 饥饿.last && (!m.ask || !crypt)) ||
-                      (play.last == 照顾.last && m.cared)))
+                      (play.last == 饥饿.last && (!m.ask || !crypt)) || (play.last == 照顾.last && m.cared)))
     {
         cancel();
         return;
@@ -332,9 +356,20 @@ void tick(RE::PlayerCharacter *p)
     {
         if (m.cooldown > 0 && !gate)
             return;
-        auto scene = selectScene(crypt, inside, gate);
+        if (later && gate)
+            return;
+        if (later && !travel.soup && RE::Calendar::GetSingleton()->GetHour() >= 18 && !inside)
+        {
+            RE::DebugNotification("晚饭时，瑟拉娜顺手拿匕首搅了搅汤。");
+            travel.soup = true;
+            travel.soupDay = RE::Calendar::GetSingleton()->GetDaysPassed();
+            m.cooldown = 10;
+            return;
+        }
+        auto scene = later ? extraScene(true, inside, true) : selectScene(crypt, inside, gate);
         if (!scene.first)
             return;
+        setup(scene);
         play.next = scene.first;
         play.last = scene.last;
     }
@@ -384,14 +419,21 @@ void message(SKSE::MessagingInterface::Message *event)
     if (d->LookupModByName(shared))
     {
         cs = d->LookupFormID(0xa10, shared) - 16;
-        for (int i = 16; i <= 101; i++)
-            topics[i] = d->LookupForm<RE::TESTopic>(0x900 + i, shared);
+        for (int i = 16; i <= 272; i++)
+        {
+            if (i >= 102 && i <= 107)
+                continue;
+            topics[i] = d->LookupForm<RE::TESTopic>((i >= 256 ? 0xb00 : 0x900) + i, shared);
+        }
+        auto events = RE::ScriptEventSourceHolder::GetSingleton();
+        events->AddEventSink<RE::TESSleepStopEvent>(&travelListener);
+        events->AddEventSink<RE::TESSpellCastEvent>(&travelListener);
     }
     RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&listener);
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}", cs != 0);
+    spdlog::info("BSReturn ready, shared {}, version 0.2.0", cs != 0);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
@@ -409,13 +451,20 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
     auto io = SKSE::GetSerializationInterface();
     io->SetUniqueID(0x42535231);
     io->SetRevertCallback([](IO *) { reset(); });
-    io->SetSaveCallback([](IO *s) { s->WriteRecord(0x42535231, 1, m); });
+    io->SetSaveCallback([](IO *s) {
+        s->WriteRecord(0x42535231, 1, m);
+        s->WriteRecord(0x42535232, 1, travel);
+    });
     io->SetLoadCallback([](IO *s) {
         reset();
         uint32_t type, v, len;
         while (s->GetNextRecordInfo(type, v, len))
+        {
+            if (type == 0x42535232 && v == 1 && len == sizeof(travel) && s->ReadRecordData(travel) != sizeof(travel))
+                travel = {};
             if (type == 0x42535231 && v == 1 && len == sizeof(m) && s->ReadRecordData(m) != sizeof(m))
                 reset();
+        }
     });
     return SKSE::GetMessagingInterface()->RegisterListener("SKSE", message);
 }

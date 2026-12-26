@@ -1,6 +1,16 @@
-# 《下山的人》同行与归途 0.1.0 · 试玩说明
+# 《下山的人》同行与归途 0.2.0 · 试玩说明
 
 MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰霜已同行的存档，开启一般字幕和对话字幕。旧存档不会凭任务阶段补写此前没听过的对白。
+
+## 0.2.0 新增场景
+
+第二批 12 段和第三批 14 段新增 165 句。保留 0.1.0 的表单编号和进度记录，新话题独立保存。旧档不会虚构之前没记下的事件。建议备份同名 ESS 与 SKSE 后继续体验。
+
+- 离开地穴，冰霜与瑟拉娜靠近时，普通旅途闲谈穿插新旧话题。拒绝研究也能听到通用新话题。已有《最后一页》才能在商店续谈《两本》。听过《敲三下》后在两人附近睡觉，正常醒来后上午可听《下次叫我》。
+- 《借我看看》仅在听过饥饿问答后可选。没听过《两行》就省略最后两句。听过《冰》再参战解锁《一只手》。《那你呢》和《失踪的桌子》分别回接永生和母亲话题。
+- 城镇、旅店、商店、地下城用原版地点关键词匹配。折返按同一世界空间离开起点后又回到附近判断。龙吼只检查在场使用，不验证敌人种类。房间、书、餐具、左右站位等采用普通对白或 HUD 旁白，没有专用动画、物品或开锁效果。
+- 原版赠礼选择或护送任务完成后，城堡以外两人都实际在队时再播重逢闲谈。例子包括《借个脉》《左边》《海边的小屋》。左侧回忆用门前约定与在场见证代替回头动作。木勺用晚间煮汤旁白和之后探索地下城的间隔代替真实战利品。部分话题可以在护送中和重逢后择一出现。
+- 话题有条件与冷却时间，不保证短途一次听完。玩家在战斗或分队中打断的段落不会从头反复播放。
 
 ## 试玩路线
 
@@ -17,8 +27,8 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 
 | 文件 | 对白 | 安装位置 |
 | --- | --- | --- |
-| BingShuangReturn.esp、BSReturn.dll | 归途 11 个选项，21 句，CS001–015 和 CS102–107 | 冰霜 2.1.1 本体目录内的独立组件，不覆盖原 ESP 和 DLL |
-| CompanionStories.esp | 25 个同行场景，86 句，CS016–101 | 随从剧情-同行故事-CompanionStories |
+| BingShuangReturn.esp、BSReturn.dll | 归途 11 个选项，21 句，CS001–015 和 CS102–107 | 冰霜 2.1.x 本体目录内的独立组件，不覆盖原 ESP 和 DLL |
+| CompanionStories.esp | 51 个同行场景，251 句，CS016–101、CS108–272 | 随从剧情-同行故事-CompanionStories |
 
 两份 ESP 均标记 ESL，加载在 BingShuang.esp 后。只保留归途时可在新档停用公共扩展。公共扩展使用归途组件的调度器和冰霜的 BS00Bridge。重装冰霜若清空原目录，需重新补装归途包。SeranaNocturne 为选装联动，按 0.4.0 的供血与照顾话题识别。
 
@@ -27,6 +37,10 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 ## 验收与构建
 
 - 确认 SKSE 日志 BSReturn.log 出现 BSReturn ready，shared 为 true。CS heard 表示实际收到同行台词结束事件，BSReturn response 表示私谈选项推进。测试中途读档、战斗后归队、拒绝交易、交血瓶、先离开码头和两条阵营路线。
-- 使用本机 VoiceStudio 的虚拟环境运行 python source/takes.py。原始音频、处理后的试听和质量统计在 build。随后运行 python source/pack.py --lips，为最终英文 WAV 生成 FaceFX 口型和编号头文件。
+- 本机需保留 build/Batch02/CompanionStories-02.zip 和 build/Batch03/CompanionStories-03.zip，内容含录音表、WAV 与 LIP。第一批使用本机 VoiceStudio 的虚拟环境运行 python source/takes.py。原始音频、处理后的试听和质量统计在 build。随后运行 python source/pack.py --lips，为最终英文 WAV 生成 FaceFX 口型和编号头文件。
 - 到 native 目录运行 xmake f -y -m release --skyrim_vr=n 和 xmake build -y BSReturn。回本目录运行 python source/pack.py、python source/verify.py。两个压缩包在 build 中。语音和二进制仅保存在本机。
 - source/install.py 仅供关闭 MO2 和游戏后的首次安装。先备份 dev 的三个列表，只添加新文件。重启后运行 python source/verify.py --installed 逐文件核对。回退时使用对应 mod-backups/CompanionStories 备份中的 added.txt 和当时的列表，注意保留之后的其他改动，读安装前的存档。
+
+### 从 0.1.0 更新
+
+保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-020-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.2.0。

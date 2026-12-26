@@ -4,7 +4,33 @@ import sys, struct as st, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
 from build import sub, z, p, record, records, group
-import lips
+import lips, csv
+
+# Retain all original record IDs. Match the new subtitles to the recorded takes.
+extra={}
+for batch,first,last in [(2,108,185),(3,186,272)]:
+    name=f"{batch:02}"
+    folder=OUT/f"Batch{name}"
+    with zipfile.ZipFile(folder/f"CompanionStories-{name}.zip") as audio:
+        manifest=list(csv.reader(audio.read("lines.csv").decode("utf-8-sig").splitlines()))[1:]
+        assert len(manifest)==last-first+1 and len(rows)==first-1
+        for line in (ROOT/f"source/lines-{name}.txt").read_text("utf-8-sig").splitlines():
+            if line.startswith("# "):
+                scene="续"+line.split(" · ",1)[1]
+                assert scene not in groups
+                groups[scene]=[]
+            elif line:
+                style,cn,en=line.split("|")
+                n=len(rows)+1
+                key=f"CS{n:03}"
+                entry=manifest[n-first]
+                assert entry[0]==key and entry[1].endswith(" · "+scene[1:])
+                assert entry[2:5]==["冰霜" if style=="E2" else "瑟拉娜",cn,en]
+                rows[key]=(cn,en,style)
+                groups[scene].append(key)
+                extra[key]={ext:audio.read(f"Voice/{key}.{ext}") for ext in ("wav","lip")}
+        assert len(rows)==last
+
 lips.BUILD=OUT
 lips.CACHE=OUT/"lips"
 lips.TAKES=OUT/"takes"
@@ -38,6 +64,7 @@ def make(main,files):
             n=int(run[0][2:])
             ser=rows[run[0]][2]!="E2"
             d,i,g,b=(BASE+x+n for x in (0x900,0xa00,0xb00,0xc00))
+            if n>=256: d+=0x200  # avoid legacy INFO slots
             ed=f"{tag}N{n:03}"
             dial=sub("EDID",z(ed))
             if scene in titles:
@@ -51,15 +78,16 @@ def make(main,files):
             for pos,key in enumerate(run,1):
                 info+=sub("TRDT",st.pack("<IIIB3xIB3x",0,0,0,pos,0,0))+sub("NAM1",z(rows[key][0]))+sub("NAM2",b"\0")+sub("NAM3",b"\0")
                 voice="DLC1SeranaVoice" if ser else "FemaleYoungEager"
-                for f in files[key][:2]:
-                    path=f"Sound/Voice/{name}.esp/{voice}/{tag.lower()}_{ed.lower()}_{i&0xffffff:08x}_{pos}{f.suffix}"
-                    assets[path]=f.read_bytes()
+                inputs=extra[key] if key in extra else {f.suffix[1:]:f.read_bytes() for f in files[key][:2]}
+                for ext,blob in inputs.items():
+                    path=f"Sound/Voice/{name}.esp/{voice}/{tag.lower()}_{ed.lower()}_{i&0xffffff:08x}_{pos}.{ext}"
+                    assets[path]=blob
             info+=cond(72,0x01002b6c if ser else 0x02000805)
             if main: info+=cond(74,g)
             chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
     body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
     count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
-    head=sub("HEDR",st.pack("<fII",1.7,count,0xd00))+sub("CNAM",z("Companion Stories 0.1.0"))
+    head=sub("HEDR",st.pack("<fII",1.7,count,0xe00))+sub("CNAM",z("Companion Stories 0.2.0"))
     for m in ["Skyrim.esm","Dawnguard.esm","BingShuang.esp"]:
         head+=sub("MAST",z(m))+sub("DATA",bytes(8))
     assets[name+".esp"]=record("TES4",0,0x200,head)+body
@@ -67,14 +95,15 @@ def make(main,files):
     ids=[j for t,j,_,_ in records(body)]
     assert len(ids)==len(set(ids)) and all(QUEST<=j<BASE+0x1000 for j in ids)
     if main: assets["SKSE/Plugins/BSReturn.dll"]=(ROOT/"native/build/windows/x64/release/BSReturn.dll").read_bytes()
-    with zipfile.ZipFile(OUT/(name+"-0.1.0.zip"),"w",zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(OUT/(name+"-0.2.0.zip"),"w",zipfile.ZIP_DEFLATED) as archive:
         for path,data in assets.items(): archive.writestr(path,data)
     print(name,len(ids),len(assets))
 
 if __name__=="__main__":
     with ThreadPoolExecutor(4) as pool:
-        files=dict(zip(rows,pool.map(lambda k:lips.generate(k,rows[k][1]),rows)))
-    print("Pairs",len(files),"seconds",sum(x[2] for x in files.values()))
+        old=[k for k in rows if k not in extra]
+        files=dict(zip(old,pool.map(lambda k:lips.generate(k,rows[k][1]),old)))
+    print("Pairs",len(files)+len(extra))
     header="constexpr bool seranaLine[]={false,"+",".join(str(int(v[2]!="E2")) for v in rows.values())+"};\n"
     for title,keys in groups.items():
         header+=f"constexpr Span {title}{{{int(keys[0][2:])},{int(keys[-1][2:])}}};\n"

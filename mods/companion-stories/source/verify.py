@@ -11,7 +11,7 @@ mods={"BingShuangReturn":"随从模组-冰霜-BingShuang","CompanionStories":"�
 def verify(deployed=False):
     seen=set()
     for plugin,folder in mods.items():
-        with zipfile.ZipFile(OUT/(plugin+"-0.1.0.zip")) as archive:
+        with zipfile.ZipFile(OUT/(plugin+"-0.2.0.zip")) as archive:
             assert archive.testzip() is None
             files={f:archive.read(f) for f in archive.namelist()}
         if deployed:
@@ -27,9 +27,9 @@ def verify(deployed=False):
         for t,j,_,data in entries:
             if t!="INFO":continue
             n=j-BASE-0xa00
-            topic=index[j-0x100][1]
+            topic=index[j+0x100 if n>=256 else j-0x100][1]
             assert topic["QNAM"]==p(QUEST)
-            assert dict(fields(data))["TPIC"]==p(j-0x100)
+            assert dict(fields(data))["TPIC"]==p(j+0x100 if n>=256 else j-0x100)
             if plugin=="BingShuangReturn":
                 assert index[j+0x100][0]=="GLOB" and index[j+0x200][0]=="DLBR"
             else:
