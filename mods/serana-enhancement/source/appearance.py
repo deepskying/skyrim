@@ -40,7 +40,6 @@ GEAR = [
     (QT, "hujia378shou", 33, "芳姿天华 · 手套"),
 ]
 SKIN = {0x4000800 + i: LOCAL + 0x810 + i for i in range(9)}
-del SKIN[WIG]
 SKIN[0x4029014] = HAIR
 SHOES = {0x100093E: LOCAL + 0x840, 0x100093F: LOCAL + 0x841}
 
@@ -267,44 +266,20 @@ class Appearance:
         beauty = self.table(SOURCE)
         self.copy("meshes", FACE)
         self.copy("textures", TINT)
-        model = self.copy("meshes", bellaw.MODEL)
-        keys = ["meshes\\" + path for path in (model, FACE, PRIVATE + bellaw.XML)]
-        imported = bellaw.import_hair(*(self.files[k] for k in keys))
-        self.files.update(zip(keys, imported))
-        # Each shape is an extra head part sharing one SMP mesh. Keep the
-        # non-playable parent hair ID already referenced by Serana.
-        hair = [
-            ("EDID", z("SNBellaw")),
-            ("FULL", z("Bellaw")),
-            ("DATA", b"\x04"),
-            ("PNAM", p(3)),
-        ]
-        races = dict(beauty[0x4029014][2])["RNAM"]
-        for index, name in enumerate(bellaw.PARTS.values(), 1):
-            hair.append(("HNAM", p(HAIR + index)))
-            put(
-                "HDPT",
-                HAIR + index,
-                [
-                    ("EDID", z(name)),
-                    ("MODL", z(bellaw.MODEL)),
-                    ("DATA", b"\x0c"),
-                    ("PNAM", p(0)),
-                    ("RNAM", races),
-                ],
-            )
-        put("HDPT", HAIR, hair + [("RNAM", races)])
+        # The skin supplies its own hair addon. Keep the source's empty hair
+        # head part and FaceGen, so no second copy is drawn or simulated.
         for old, new in {**SKIN, HOOD: HOOD}.items():
-            if new == HAIR:
-                continue
             t, flags, items = beauty[old]
             result = []
             for k, v in items:
                 if old == HOOD and k == "MODL":
                     continue
-                if old == 0x04000804 and k == "MODL" and v == p(WIG):
-                    continue
-                if k == "BOD2" and old in (HOOD, 0x04000804):
+                if old == WIG:
+                    if k in ("MOD2", "MO2T", "MO3T"):
+                        continue
+                    if k == "MOD3":
+                        v = z(bellaw.MODEL)
+                if k == "BOD2" and old == HOOD:
                     # Keep Dawnguard's scripted hood form, without covering the hair.
                     v = p(u(v) & ~2) + v[4:]
                 if k == "EDID" and t != "HDPT" and old in SKIN:
@@ -460,18 +435,28 @@ def check(src):
     )
     assert ("PNAM", p(HAIR)) in actor and rows[HAIR][0] == "HDPT"
     assert dict(rows[HAIR][1])["PNAM"] == p(3)
-    assert LOCAL + 0x813 not in rows and 0x0200E69F not in rows
-    assert "MODL" not in dict(rows[HOOD][1])
-    for j in (HOOD, LOCAL + 0x814):
-        assert not u(dict(rows[j][1])["BOD2"]) & 2
-    assert ("MODL", p(LOCAL + 0x813)) not in rows[LOCAL + 0x814][1]
-    parts = [u(v) for k, v in rows[HAIR][1] if k == "HNAM"]
-    assert len(parts) == len(bellaw.PARTS)
-    for j, name in zip(parts, bellaw.PARTS.values()):
-        kind, fields_list = rows[j]
-        part = dict(fields_list)
-        assert kind == "HDPT" and part["EDID"] == z(name) and part["DATA"] == b"\x0c"
-        assert part["MODL"] == z(PRIVATE + bellaw.MODEL)
+    assert not {"MODL", "HNAM"} & dict(rows[HAIR][1]).keys()
+    assert 0x0200E69F not in rows and "MODL" not in dict(rows[HOOD][1])
+    assert not u(dict(rows[HOOD][1])["BOD2"]) & 2
+    skin = rows[LOCAL + 0x814][1]
+    addon = SKIN[WIG]
+    assert u(dict(skin)["BOD2"]) & 2
+    assert skin.count(("MODL", p(addon))) == 1
+    assert [
+        j
+        for j, (kind, items) in rows.items()
+        if kind == "ARMO" and ("MODL", p(addon)) in items
+    ] == [LOCAL + 0x814]
+    kind, items = rows[addon]
+    assert kind == "ARMA" and u(dict(items)["BOD2"]) == 2
+    assert dict(items)["MOD3"] == z(PRIVATE + bellaw.MODEL)
+    assert {NORD, CURED} <= {u(v) for k, v in items if k == "MODL"}
+    assert not any(
+        kind == "ARMO"
+        and j != LOCAL + 0x814
+        and u(dict(fields_list).get("BOD2", p(0))) & 2
+        for j, (kind, fields_list) in rows.items()
+    )
     for outfit, expected in [(DEFAULT, [0, 1, 2, 3]), (SECOND, [4, 5, 2, 3])]:
         pieces = st.unpack("<4I", dict(rows[outfit][1])["INAM"])
         assert pieces == tuple(LOCAL + 0x820 + i for i in expected)
@@ -508,9 +493,15 @@ def check(src):
     def asset(path):
         return src.read(content[("meshes/" + path).replace("\\", "/")])
 
+    inputs = Appearance()
     bellaw.check(
-        asset(PRIVATE + bellaw.MODEL), asset(FACE), asset(PRIVATE + bellaw.XML), PRIVATE
+        asset(PRIVATE + bellaw.MODEL),
+        asset(PRIVATE + bellaw.XML),
+        PRIVATE,
+        inputs.read,
+        nif,
     )
+    assert asset(FACE) == nif(inputs.read("meshes\\" + FACE), inputs.rewrite)
     meshes = 0
     for path, actual in content.items():
         if prefix not in path and path not in (face, tint):

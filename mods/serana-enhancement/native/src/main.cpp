@@ -1,5 +1,4 @@
 #include "chapter.h"
-#include "hair_motion.h"
 #include "pch.h"
 namespace {
 using A = RE::Actor;
@@ -93,7 +92,6 @@ struct Battle {
 } b;
 std::array<float, SpellCount> cooldown{};
 float nextShadow = 0, nextBlood = 0;
-#include "hair_motion.inl"
 struct HairCheck {
     float next{};
     RE::FormID hair{}, longHair{};
@@ -114,20 +112,28 @@ void checkBellaw(A *actor) {
         hairCheck.next = now + 3.f;
         return;
     }
-    auto state = [&](const char *name) {
-        auto node = root->GetObjectByName(RE::BSFixedString(name));
-        return node ? (node->GetAppCulled() ? 0 : 1) : -1;
-    };
+    // FSMP can prefix armor shape names while merging the skeleton.
+    RE::BSGeometry* geom = nullptr;
+    RE::BSGeometry* back = nullptr;
+    RE::BSVisit::TraverseScenegraphGeometries(root, [&](RE::BSGeometry* obj) {
+        if (obj && obj->name.c_str()) {
+            std::string_view name(obj->name.c_str());
+            if (name.ends_with("newsea sims2 hair yu1"))
+                geom = obj;
+            if (name.ends_with("newsea sims2 hair yu2"))
+                back = obj;
+        }
+        return RE::BSVisit::BSVisitControl::kContinue;
+    });
+    auto state = [](RE::BSGeometry* node) { return node ? (node->GetAppCulled() ? 0 : 1) : -1; };
     auto worn = [&](RE::BGSBipedObjectForm::BipedObjectSlot slot) {
         auto item = actor->GetWornArmor(slot, true);
         return item ? item->GetFormID() : 0u;
     };
     using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
-    HairCheck result{hairCheck.next, worn(Slot::kHair), worn(Slot::kLongHair),
-                     state("SNBellawFront"), state("SNBellawBack"), state("NPC Head [Head]") >= 0, state("NPC Spine2 [Spn2]") >= 0};
-    // FSMP renames merged bones. Inspect the live palette, not a bare node name.
-    auto shape = root->GetObjectByName(RE::BSFixedString("SNBellawFront"));
-    auto geom = shape ? shape->AsGeometry() : nullptr;
+    HairCheck result{hairCheck.next, worn(Slot::kHair), worn(Slot::kLongHair), state(geom), state(back),
+                     root->GetObjectByName(RE::BSFixedString("NPC Head [Head]")) != nullptr,
+                     root->GetObjectByName(RE::BSFixedString("NPC Spine2 [Spn2]")) != nullptr};
     auto skin = geom ? geom->GetGeometryRuntimeData().skinInstance.get() : nullptr;
     auto head = root->GetObjectByName(RE::BSFixedString("NPC Head [Head]"));
     if (skin && skin->skinData && skin->bones && skin->skinData->bones == 68 && head &&
@@ -166,7 +172,6 @@ void checkBellaw(A *actor) {
 }
 
 void reset() {
-    bellawMotion.clear();
     hairCheck = {};
     scene.clear();
     b = {};
@@ -670,11 +675,6 @@ void update(RE::PlayerCharacter *player, float dt) {
         return;
     now += std::min(dt, .2f);
     auto c = RE::TESForm::LookupByID<A>(refID);
-    // Only the previous two-bone model needs the built-in spring.
-    if (hairCheck.total == 0)
-        bellawMotion.update(c, player, dt);
-    else if (bellawMotion.layers[0].skin)
-        bellawMotion.clear();
     if (now < search)
         return;
     story::tick(player, c);
@@ -766,7 +766,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.5.0, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.5.1, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:
