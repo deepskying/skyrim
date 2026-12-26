@@ -5,6 +5,19 @@
 using namespace bs00;
 int main() {
     static_assert(sizeof(Progress) == 144);
+    Progress earlier{};
+    earlier.placed = true;
+    earlier.objective = 20;
+    earlier.heard[66] = 1;
+    if (!earlier.clearingPending())
+        return 20;
+    auto recruited = earlier;
+    recruited.joined = true;
+    if (recruited.clearingPending())
+        return 21;
+    earlier.markClearing();
+    if (earlier.clearingPending() || earlier.objective != 20 || !earlier.heard[66])
+        return 22;
     Progress oldSave{};
     oldSave.heard[61] = oldSave.heard[64] = 1;
     Exchange migrated{};

@@ -8,7 +8,10 @@ EndFunction
 
 Function Arrive(Actor speaker, ObjectReference marker) Global
     If speaker && marker && !speaker.IsPlayerTeammate() && !speaker.IsInCombat()
-        speaker.MoveTo(marker, 96.0, 0.0, 10.0)
+        ; Offset from Durak's fixed patrol marker, not the actor. Face the incoming road.
+        ; DLC1HunterHQWorld, navmesh 013185, triangle 212, ground Z about -3405.
+        speaker.MoveTo(marker, -797.0, -351.0, 17.0, false)
+        speaker.SetAngle(0.0, 0.0, 225.0)
         speaker.EvaluatePackage()
     EndIf
 EndFunction

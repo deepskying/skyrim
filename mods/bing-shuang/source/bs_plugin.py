@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.1.2"
+VERSION = "2.1.3"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 Q = LOCAL + 0xA00
@@ -19,8 +19,8 @@ F = LOCAL + 0xF00
 VOICE = "Sound/Voice/BingShuang.esp/FemaleYoungEager"
 SERANA_TOPICS = {key + 17 for key in SERANA}
 OBJECTIVES = {
-    10: "与黎明峡谷入口附近的冰霜交谈",
-    20: "接下调查幽窟地穴的任务，回峡谷口找冰霜",
+    10: "在黎明守卫堡垒下方的空地与冰霜交谈",
+    20: "接下调查幽窟地穴的任务，回堡垒下方的空地找冰霜",
     30: "与冰霜离开黎明峡谷，听听她的请求",
     40: "和冰霜商量如何处置吸血鬼",
     50: "与冰霜探索幽窟地穴，留意她的发现",

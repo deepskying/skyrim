@@ -197,7 +197,7 @@ void init(RE::TESDataHandler *d) {
     story = d->LookupForm<RE::TESQuest>(0xa00, file);
     vq1 = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
     vq2 = d->LookupForm<RE::TESQuest>(0x2f65, "Dawnguard.esm");
-    marker = d->LookupForm<RE::TESObjectREFR>(0xd91d, "Dawnguard.esm");
+    marker = d->LookupForm<RE::TESObjectREFR>(0xe8ca, "Dawnguard.esm");
     door = d->LookupForm<RE::TESObjectREFR>(0x2888, "Dawnguard.esm");
     if (!story || !vq1 || !vq2 || !marker) {
         spdlog::error("BS00 missing forms");
@@ -261,16 +261,24 @@ void tick(A *p, float delta) {
     auto c = context();
     auto w = p->GetWorldspace();
     bool canyon = w && w->GetFormID() == dg + 0x1db8;
-    if (!m.placed) {
+    if (!m.placed || (canyon && m.clearingPending())) {
         if (!canyon && !a->IsPlayerTeammate())
             return;
-        if (a->IsInCombat() || p->IsInCombat() || !story->IsRunning())
+        if (a->IsInCombat() || p->IsInCombat() || !story->IsRunning() ||
+            RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
             return;
-        if (!a->IsPlayerTeammate() && !dispatch("Arrive", a, marker))
-            return;
+        bool migrating = m.placed;
+        if (!a->IsPlayerTeammate()) {
+            if (!dispatch("Arrive", a, marker))
+                return;
+            if (migrating && m.objective == 20)
+                RE::DebugNotification("冰霜在黎明守卫堡垒下方的空地等你。");
+        }
         m.placed = true;
+        m.markClearing();
         journal(10);
-        spdlog::info("BS00 arrived, preexisting teammate={}", a->IsPlayerTeammate());
+        spdlog::info("BS00 fort clearing, migration={}, preexisting teammate={}", migrating,
+                     a->IsPlayerTeammate());
     }
     refresh();
     if (!a->Is3DLoaded() || !a->GetParentCell() ||

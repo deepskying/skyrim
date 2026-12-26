@@ -8,6 +8,9 @@ struct Progress {
     int objective{};
     bool placed{}, joined{}, owned{}, waiting{}, witness{}, visited{}, fought{}, deep{};
     float travel{};
+    // Topic zero is reserved. Keep the 2.1.0 co-save layout for existing players.
+    bool clearingPending() const { return placed && !joined && !waiting && !heard[0]; }
+    void markClearing() { heard[0] = 1; }
 };
 struct Context {
     bool assigned{}, outside{}, crypt{}, awake{}, escorted{};

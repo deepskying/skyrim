@@ -39,7 +39,7 @@ def install():
     ):
         raise ValueError("Unexpected MO2 path")
     original = digest(current)
-    with zipfile.ZipFile(BASE.with_name("BingShuang-2.1.1.zip")) as baseline:
+    with zipfile.ZipFile(BASE.with_name("BingShuang-2.1.2.zip")) as baseline:
         for name in baseline.namelist():
             if not name.endswith("/") and hashlib.sha256(
                 baseline.read(name)
@@ -57,7 +57,7 @@ def install():
         assert set(baseline.namelist()) == set(archive.namelist())
         meta = stage / "meta.ini"
         data, n = re.subn(
-            rb"(?m)^version=2\.1\.1(?=\r?$)",
+            rb"(?m)^version=2\.1\.2(?=\r?$)",
             b"version=" + VERSION.encode(),
             meta.read_bytes(),
         )
