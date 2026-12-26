@@ -11,6 +11,7 @@ import json
 import re
 import struct
 import subprocess
+import shutil
 import zipfile
 from plugin_records import records, subrecords, edid, sub, encode, group
 
@@ -208,7 +209,7 @@ def compile_scripts(game_root):
     source, out = ROOT / 'source/papyrus', ROOT / 'data/Scripts'
     out.mkdir(parents=True, exist_ok=True)
     includes = ';'.join(str(p) for p in (source, ROOT / 'build/generated', game_root / 'SkyrimSE/Data/Scripts/Source', ck / 'Data/Source/Scripts'))
-    for name in ('WEBook', 'WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
+    for name in ('WESense', 'WEBook', 'WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
         result = subprocess.run([str(ck / 'Papyrus Compiler/PapyrusCompiler.exe'), name,
                                  '-i=' + includes, '-o=' + str(out), '-f=' + str(ck / 'Data/Source/Scripts/TESV_Papyrus_Flags.flg')],
                                 capture_output=True)
@@ -216,6 +217,17 @@ def compile_scripts(game_root):
         result.check_returncode()
         if (out / (name + '.pex')).read_bytes()[:4] != bytes.fromhex('fa57c0de'):
             raise ValueError('Invalid compiled script: ' + name)
+
+def native(version):
+    directory = ROOT / 'native'
+    if f'set_version("{version}")' not in (directory/'xmake.lua').read_text(encoding='utf-8-sig'):
+        raise ValueError('Native plugin version mismatch')
+    for args in (['f','-m','release','-y'], ['build','-y','WildernessSense'],
+                 ['build','-y','we-rules-test'], ['run','we-rules-test']):
+        subprocess.run(['xmake', *args], cwd=directory, check=True)
+    dest = ROOT / 'data/SKSE/Plugins'
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(directory/'build/windows/x64/release/WildernessSense.dll', dest/'WildernessSense.dll')
 
 def package(version):
     target = ROOT / f'packaging/WildernessEncounters-{version}.zip'
@@ -238,6 +250,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     version = build(args.game_root)
     if not args.records_only:
+        native(version)
         compile_scripts(args.game_root)
         subprocess.run(['python', str(ROOT / 'source/test_plugin.py')], check=True)
         package(version)

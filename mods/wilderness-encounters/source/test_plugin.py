@@ -115,7 +115,7 @@ class PluginTests(unittest.TestCase):
         effect = Reader(dict(subrecords(self.by_id[effect_id]['data']))[b'VMAD'])
         self.assertEqual(effect.unpack('<HHH'), (5, 2, 1))
         self.assertEqual(effect.script(), ('WESettingsEffect', 0, {}))
-        for name in ('WEBook', 'WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
+        for name in ('WESense', 'WEBook', 'WEPools', 'WEController', 'WELoadAlias', 'WESettingsEffect'):
             self.assertEqual((ROOT / f'data/Scripts/{name}.pex').read_bytes()[:4], bytes.fromhex('fa57c0de'))
         self.assertIn('强盗头目'.encode('utf8'), (ROOT / 'data/Scripts/WEController.pex').read_bytes())
 
@@ -235,6 +235,17 @@ class PluginTests(unittest.TestCase):
                 self.assertEqual('!mounted' in rule, i in (1,2,3,4) or mode in ('talk','duel','rescue'))
                 if cond != '-':
                     self.assertIn(f'ok[{book.CONDITIONS.index(cond)}]', rule)
+
+    def test_native_bridge(self):
+        dll = (ROOT/'data/SKSE/Plugins/WildernessSense.dll').read_bytes()
+        pe = struct.unpack_from('<I', dll, 60)[0]
+        self.assertEqual(dll[pe:pe+6], b'PE\0\0\x64\x86')
+        for symbol in (b'SKSEPlugin_Load', b'SKSEPlugin_Query', b'SKSEPlugin_Version'):
+            self.assertIn(symbol + b'\0', dll)
+        script = (ROOT/'data/Scripts/WESense.pex').read_bytes()
+        for name in (b'Request', b'Poll'):
+            self.assertTrue(name in dll and name in script)
+        self.assertIn(b'WildernessSense', (ROOT/'data/Scripts/WEController.pex').read_bytes())
 
     def test_configuration_rejects_invalid_names_and_ids(self):
         for entry in ({'key': 'a', 'plugin': 'x".esp', 'forms': ['0x800']},

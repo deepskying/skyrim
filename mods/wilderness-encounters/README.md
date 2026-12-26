@@ -1,10 +1,17 @@
-# 野外遭遇 · Wilderness Encounters 1.0.0
+# 野外遭遇 · Wilderness Encounters 1.1.0
 
-独立模组，当前测试版本 1.0.0。目标为当前整合的 Skyrim SE 1.5.97 + SKSE；使用 Papyrus 和 ESL 标记的 ESP，不需要 PrismaUI、Meridian UI、Fuz Ro D-oh 或独立 DLL。
+独立模组，当前测试版本 1.1.0。目标为当前整合的 Skyrim SE 1.5.97 + SKSE；使用 Papyrus 和 ESL 标记的 ESP，不需要 PrismaUI、Meridian UI 或 Fuz Ro D-oh。
+
+## 1.1.0 地形和战斗行为
+
+- 安装包包含 WildernessSense.dll，目标为 1.5.97，需 SKSE64 和对应的 Address Library。缺少原生插件时使用脚本位置偏移。请勿在其他运行时加载此 DLL。读档会重新判断插件可用性。
+- 以最近一次移动方向选择道路标记。静止或传送后使用朝向。原生插件在主线程对每个成员检查导航三角面、坡度、高差、水位和身体净空，优先选择视线被遮挡的候选位置。对指定伏击拒绝 2350 单位内正面可见点。检测使用玩家朝向和近似视高，远处仍可能看到刷新，导航面也不能保证整条路径可达。队形过密时会重新选点，首批失败时取消整场。
+- 象群、亡灵和驮马商队尝试短程往返。伏击中已识别的远程单位向后站。丢失目标后最多派一个搜索中的近战成员前往最后目击点。部分强盗队伍头目死亡或减员过半后，每个幸存部下有 45% 机会降低勇气。引擎决定是否实际逃跑。
+- 保护救援一方，发现其误攻玩家或随从时停止攻击。不能阻止范围伤害。实测时尤其关注山路、桥边、读档后行走、主动攻击护送对象、分波期间远离现场等情形。
 
 ## 1.0.0 动态野外事件（实机测试版）
 
-从 0.3.0 升级时先单独存档，尽量选没有遭遇进行中的时机。保留旧任务和现有 FormID，读档时补建分类开关、近期记录和物件清理队列。仍用 Papyrus 和 SKSE，不新增 DLL。需要本机整合已有的 Dawnguard.esm 提供黎明守卫模板。尚未实机验证旧档迁移。
+从 0.3.0 升级时先单独存档，尽量选没有遭遇进行中的时机。保留旧任务和现有 FormID，读档时补建分类开关、近期记录和物件清理队列。需要本机整合已有的 Dawnguard.esm 提供黎明守卫模板。尚未实机验证旧档迁移。
 
 [65 个场景的完整目录与控制台编号](docs/events.md)涵盖原有 0～5 和新增 6～64。多种场景共用战斗、对话、搜查和护送逻辑。用「野外遭遇设置 → 事件类别」翻页开关。1 为开启，0 为关闭，全部关闭会停止自然事件。设置只影响后续抽选。
 
@@ -43,7 +50,7 @@
 
 ## 触发和清理
 
-使用 401 个原版标记，仅限已加载的泰姆瑞尔野外，排除城镇、城市、住宅、室内、飞行和战斗状态。身后追兵单独选择后方 1600～3300 单位的标记。常规战斗选点距玩家 1800～4200 单位、朝向夹角不超过 85°，剧情为 1500～3600 单位、70°。高差须小于 700，标记附近 500 单位内不能已有角色。选点失败约 10 秒后重试。队员按标记高度偏移，斜坡、桥梁和崖边仍需实机检查，开阔地可能看见生成过程。
+使用 401 个原版标记，仅限已加载的泰姆瑞尔野外，排除城镇、城市、住宅、室内、飞行和战斗状态。身后追兵单独选择后方 1600～3300 单位的标记。常规战斗选点距玩家 1800～4200 单位、朝向夹角不超过 85°，剧情为 1500～3600 单位、70°。高差须小于 700，标记附近 500 单位内不能已有角色。选点失败约 10 秒后重试。未加载原生插件时队员按标记高度偏移，斜坡、桥梁和崖边仍需实机检查，开阔地可能看见生成过程。
 
 剧情靠近领队至 650 单位、对方有视线且玩家已下马时弹出中文选择框，等待手动确认。等待接敌或对话时约每秒检查一次，平时约每 5 秒检查一次。没有配音或专门的巡逻 AI。
 
@@ -81,7 +88,7 @@
 
 ## 安装与测试
 
-在 MO2 中安装 `packaging/WildernessEncounters-1.0.0.zip`，勾选模组及 `WildernessEncounters.esp`。本次构建不会修改 MO2 的现有配置或游戏目录。
+在 MO2 中安装 `packaging/WildernessEncounters-1.1.0.zip`，勾选模组及 `WildernessEncounters.esp`。本次构建不会修改 MO2 的现有配置或游戏目录。
 
 进游戏后自动获得可收藏的小能力 **「野外遭遇设置」**，使用它打开设置：开关、频率、测试随机事件和测试伏击。建议用单独测试存档沿野外道路行走；测试没有位置时会给出说明。
 
@@ -111,6 +118,6 @@ cqf WEControllerQuest Begin 0
 python mods/wilderness-encounters/source/build.py
 ```
 
-使用本机现有 Creation Kit 编译器、Skyrim.esm 和 Dawnguard.esm，无需安装额外 Python 包。可用 `--game-root` 指定包含 `SkyrimSE` 与 `TOOLS/+creation kit` 的目录。先生成 ESP 与可选群落脚本，再编译五个 PEX、运行结构及模板检查、输出 ZIP。`python mods/wilderness-encounters/source/scan_creatures.py` 可只读扫描当前 MO2 生物插件，将完整候选报告写入忽略的 `build/creature-inventory.json`；它不会修改群落配置或 MO2。中文 Papyrus 源码使用 UTF-8 BOM，供现有编译器识别。
+使用本机现有 Creation Kit 编译器、Skyrim.esm 和 Dawnguard.esm，无需安装额外 Python 包。可用 `--game-root` 指定包含 `SkyrimSE` 与 `TOOLS/+creation kit` 的目录。先生成 ESP 与可选群落脚本，再用 xmake、Visual Studio 2022 和仓库内 CommonLibSSE-NG 编译动态库并运行规则测试，再编译六个 PEX、运行结构及模板检查、输出 ZIP。`python mods/wilderness-encounters/source/scan_creatures.py` 可只读扫描当前 MO2 生物插件，将完整候选报告写入忽略的 `build/creature-inventory.json`；它不会修改群落配置或 MO2。中文 Papyrus 源码使用 UTF-8 BOM，供现有编译器识别。
 
 ESP / VMAD / MESG / 小能力二进制结构依据仓库中的 `reference/wbDefinitionsTES5.pas`；Papyrus API 依据本地游戏和 Creation Kit 源脚本。[Creation Kit 的脚本示例](https://ck.uesp.net/wiki/Complete_Example_Scripts/ru)介绍文本提示与脚本使用方式。

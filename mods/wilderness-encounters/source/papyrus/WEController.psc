@@ -64,6 +64,19 @@ ObjectReference prop
 ObjectReference route
 ObjectReference[] oldProps
 
+Bool terrain
+Bool engaged
+Bool moraleChecked
+Float trailX
+Float trailY
+Float travelX
+Float travelY
+Float[] usedX
+Float[] usedY
+Float lastSight
+Float nextSearch
+ObjectReference searchPoint
+
 Event OnInit()
     members = new Actor[20]
     InitRetired()
@@ -143,6 +156,12 @@ ObjectReference Function FindAnchor(Bool storyEvent = False)
         If point != None && !point.IsDisabled() && point.GetWorldSpace() == player.GetWorldSpace()
             Float distance = point.GetDistance(player)
             Float heading = player.GetHeadingAngle(point)
+            If travelX != 0.0 || travelY != 0.0
+                Float dot = (point.GetPositionX() - player.GetPositionX()) * travelX + (point.GetPositionY() - player.GetPositionY()) * travelY
+                If distance > 0.0
+                    heading = Math.Acos(dot / distance)
+                EndIf
+            EndIf
             ; Prefer markers along the route, ahead or beside
             ; the player so continuing along the road can reach their dialogue.
             Bool suitable = distance >= 1800.0 && distance <= 4200.0 && Math.Abs(heading) <= 85.0
@@ -155,7 +174,13 @@ ObjectReference Function FindAnchor(Bool storyEvent = False)
                 If point.GetParentCell() != None && point.GetParentCell().IsAttached() && !Forbidden(point.GetCurrentLocation())
                     ; Leave existing vanilla encounters and residents alone.
                     If Game.FindClosestActorFromRef(point, 500.0) == None
-                        Return point
+                        If !terrain
+                            Return point
+                        EndIf
+                        Float[] ground = WESense.Ground(point, 0.0, 0.0, IsAmbush())
+                        If ground && ground.Length == 3
+                            Return point
+                        EndIf
                     EndIf
                 EndIf
             EndIf
@@ -215,7 +240,7 @@ Int Function PartySize(FormList pool)
 EndFunction
 
 ; Rotate a staggered line, left/right ambush or column along the approach.
-Function PositionMember(Actor who, Int slot, Int team)
+Bool Function PositionMember(Actor who, Int slot, Int team)
     Int index = slot
     If team == 1
         index -= split
@@ -253,13 +278,42 @@ Function PositionMember(Actor who, Int slot, Int team)
             depth = (index - 3) * 135.0
         EndIf
     EndIf
+    If IsAmbush() && Ranged(who)
+        depth -= 220.0
+    EndIf
     Float sn = Math.Sin(bearing)
     Float cs = Math.Cos(bearing)
-    who.MoveTo(anchor, lateral * cs + depth * sn, depth * cs - lateral * sn, 0.0, False)
+    Float dx = lateral * cs + depth * sn
+    Float dy = depth * cs - lateral * sn
+    Float dz = 0.0
+    If terrain
+        Bool placed = False
+        Int retry = 0
+        While retry < 3 && !placed
+            Float[] point = WESense.Ground(anchor, dx, dy, IsAmbush())
+            If point && point.Length == 3 && Separated(point[0], point[1], slot)
+                dx = point[0]
+                dy = point[1]
+                dz = point[2]
+                placed = True
+            Else
+                dx = dx * 0.65 + sign * 95.0 * cs
+                dy = dy * 0.65 - sign * 95.0 * sn
+            EndIf
+            retry += 1
+        EndWhile
+        If !placed
+            Return False
+        EndIf
+    EndIf
+    usedX[slot] = dx
+    usedY[slot] = dy
+    who.MoveTo(anchor, dx, dy, dz, False)
     If facing >= 360.0
         facing -= 360.0
     EndIf
     who.SetAngle(0.0, 0.0, facing)
+    Return True
 EndFunction
 
 Actor Function Spawn(FormList pool, Int slot, Int team, Bool peaceful = False)
@@ -301,7 +355,12 @@ Actor Function MakeMember(Form base, Int slot, Int team, Bool peaceful)
     ; Track ownership before any latent operation, including MoveTo/Enable.
     members[slot] = who
     count = slot + 1
-    PositionMember(who, slot, team)
+    If !PositionMember(who, slot, team)
+        who.Delete()
+        members[slot] = None
+        count = slot
+        Return None
+    EndIf
     who.RemoveFromAllFactions()
     who.SetCrimeFaction(None)
     who.SetActorValue("Aggression", 0.0)
@@ -331,7 +390,9 @@ Function GuardAllies()
         Actor who = members[i]
         If who != None && who.IsInCombat()
             Actor target = who.GetCombatTarget()
-            If target != None && members.Find(target) >= 0
+            If target && (target == Game.GetPlayer() || target.IsPlayerTeammate()) && FriendlyEscort(i)
+                who.StopCombat()
+            ElseIf target != None && members.Find(target) >= 0
                 If (who.IsInFaction(SideA) && target.IsInFaction(SideA)) || (who.IsInFaction(SideB) && target.IsInFaction(SideB))
                     who.StopCombat()
                 EndIf
@@ -361,6 +422,8 @@ EndFunction
 
 Function AttackPlayer()
     watching = False
+    engaged = True
+    lastSight = age
     Int i = 0
     While i < count
         If members[i] != None && !members[i].IsDead()
@@ -374,6 +437,7 @@ Function AttackPlayer()
 EndFunction
 
 Function StandDown()
+    engaged = False
     Int i = 0
     While i < count
         If members[i] != None && !members[i].IsDead()
@@ -418,6 +482,10 @@ Function Begin(Int forcedType = -1)
     ElseIf bearing >= 360.0
         bearing -= 360.0
     EndIf
+    engaged = False
+    moraleChecked = False
+    lastSight = 0.0
+    nextSearch = 0.0
     formation = Utility.RandomInt(0, 2)
     Int i = 0
     Bool failed = False
@@ -450,7 +518,7 @@ Function Begin(Int forcedType = -1)
     lastX = Game.GetPlayer().GetPositionX()
     lastY = Game.GetPlayer().GetPositionY()
     watching = False
-    If failed
+    If failed || !Outdoors() || playerTooFar()
         ; Roll back the entire event; never leave an accidental undersized group.
         Cleanup(True)
         cooldown = 10.0
@@ -741,6 +809,9 @@ Event OnUpdate()
             age += interval
             busy = True
             GuardAllies()
+            If engaged && maintenanceAge == 0.0
+                BattleAI()
+            EndIf
             busy = False
             If eventType >= 6
                 busy = True
@@ -768,6 +839,7 @@ Event OnUpdate()
                 RetireEvent()
             EndIf
         ElseIf enabled
+            TrackMovement()
             Float dx = Game.GetPlayer().GetPositionX() - lastX
             Float dy = Game.GetPlayer().GetPositionY() - lastY
             If cooldown <= 0.0 && dx * dx + dy * dy >= 1500000.0
@@ -841,6 +913,15 @@ Function InitJourney()
         EndWhile
         oldProps = new ObjectReference[60]
     EndIf
+    terrain = SKSE.GetPluginVersion("WildernessSense") >= 0
+    trailX = Game.GetPlayer().GetPositionX()
+    trailY = Game.GetPlayer().GetPositionY()
+    travelX = 0.0
+    travelY = 0.0
+    If usedX == None
+        usedX = new Float[20]
+        usedY = new Float[20]
+    EndIf
     RegisterForModEvent("WEJourneyWalk", "WalkRoute")
 EndFunction
 
@@ -849,11 +930,16 @@ Event WalkRoute(String key, String destination, Float speed, Form sender)
     Actor walker = sender as Actor
     If walker && members.Find(walker) >= 0 && !walker.IsDead()
         ObjectReference goal = route
-        If destination == "player"
+        If destination == "search"
+            goal = searchPoint
+        ElseIf destination == "player"
             goal = Game.GetPlayer()
         EndIf
-        If goal
+        If goal && walker.GetWorldSpace() == goal.GetWorldSpace()
             walker.PathToReference(goal, speed)
+            If destination == "patrol" && members.Find(walker) >= 0 && route == goal && !walker.IsInCombat() && !walker.IsDead() && anchor
+                walker.PathToReference(anchor, speed)
+            EndIf
         EndIf
     EndIf
 EndEvent
@@ -862,11 +948,27 @@ Function March(Int first, Int last, Float speed = 0.5)
     If route == None
         route = anchor.PlaceAtMe(Vanilla(0x3B), 1, True)
         If route
-            route.MoveTo(anchor, -950.0 * Math.Sin(bearing), -950.0 * Math.Cos(bearing))
+            Float dx = -950.0 * Math.Sin(bearing)
+            Float dy = -950.0 * Math.Cos(bearing)
+            If terrain
+                Float[] point = WESense.Ground(anchor, dx, dy, False)
+                If !point || point.Length != 3
+                    ClearProp(route)
+                    route = None
+                    Return
+                EndIf
+                route.MoveTo(anchor, point[0], point[1], point[2])
+            Else
+                route.MoveTo(anchor, dx, dy)
+            EndIf
         EndIf
     EndIf
     While first < last
-        members[first].SendModEvent("WEJourneyWalk", "route", speed)
+        If eventType == 25 || eventType == 30 || eventType == 36
+            members[first].SendModEvent("WEJourneyWalk", "patrol", speed)
+        Else
+            members[first].SendModEvent("WEJourneyWalk", "route", speed)
+        EndIf
         first += 1
     EndWhile
 EndFunction
@@ -1050,7 +1152,12 @@ Function LaunchScene()
         phase = 1
     ElseIf eventType == 24
         members[1].SetScale(0.48)
-    ElseIf eventType == 25 || eventType == 30
+    ElseIf eventType == 25 || eventType == 30 || eventType == 36
+        Int walker = 0
+        While walker < count
+            members[walker].SetRestrained(False)
+            walker += 1
+        EndWhile
         March(0, count)
     ElseIf eventType == 26
         members[1].KillSilent()
@@ -1406,6 +1513,10 @@ Function SceneTick()
     ElseIf eventType == 34
         If phase == 0 && distance < 850.0
             March(0, 1)
+            If !route
+                FinishScene()
+                Return
+            EndIf
             phase = 4
         ElseIf phase == 4 && route && player.GetDistance(route) < 380.0
             If Utility.RandomInt(0,1) == 0
@@ -1464,6 +1575,9 @@ Function LeaveScene()
     If (eventType == 1 || eventType == 6 || eventType == 10) && count > 1 && Living(0,count) == 1 && revengeDay == 0
         revengeDay = Utility.GetCurrentGameTime() + 2.0
     EndIf
+    ClearProp(searchPoint)
+    searchPoint = None
+    engaged = False
     ClearProp(route)
     route = None
     plan = None
@@ -1504,4 +1618,97 @@ Float Function GroupFlag(Int index)
         Return 0.0
     EndIf
     Return 1.0
+EndFunction
+
+Bool Function IsAmbush()
+    Return eventType == 0 || eventType == 6 || eventType == 10 || eventType == 13 || eventType == 61
+EndFunction
+
+Bool Function Ranged(Actor who)
+    Int weaponType = who.GetEquippedItemType(1)
+    Return weaponType == 7 || weaponType == 9 || weaponType == 8 || who.GetEquippedSpell(0) != None || who.GetEquippedSpell(1) != None
+EndFunction
+
+Bool Function Separated(Float x, Float y, Int slot)
+    Int i = 0
+    While i < slot
+        Float dx = usedX[i] - x
+        Float dy = usedY[i] - y
+        If dx*dx + dy*dy < 8100.0
+            Return False
+        EndIf
+        i += 1
+    EndWhile
+    Return True
+EndFunction
+
+Bool Function PlayerTooFar()
+    Return anchor.GetWorldSpace() != Game.GetPlayer().GetWorldSpace() || !anchor.GetParentCell().IsAttached() || anchor.GetDistance(Game.GetPlayer()) > 4900.0
+EndFunction
+
+Function TrackMovement()
+    Actor player = Game.GetPlayer()
+    Float dx = player.GetPositionX() - trailX
+    Float dy = player.GetPositionY() - trailY
+    Float stride = Math.Sqrt(dx*dx + dy*dy)
+    travelX = 0.0
+    travelY = 0.0
+    If stride > 120.0 && stride < 5200.0
+        travelX = dx / stride
+        travelY = dy / stride
+    EndIf
+    trailX = player.GetPositionX()
+    trailY = player.GetPositionY()
+EndFunction
+
+Bool Function FriendlyEscort(Int slot)
+    If slot >= split
+        Return False
+    EndIf
+    Return eventType == 4 || eventType == 18 || eventType == 31 || (eventType >= 41 && eventType <= 45)
+EndFunction
+
+Function BattleAI()
+    Actor player = Game.GetPlayer()
+    If player.IsDead() || PlayerTooFar() || !player.GetParentCell() || player.GetParentCell().IsInterior()
+        Return
+    EndIf
+    Int i = 0
+    Int lost = -1
+    While i < count
+        Actor who = members[i]
+        If who && !who.IsDead() && who.Is3DLoaded()
+            If who.GetCombatTarget() == player && player.IsDetectedBy(who) && who.HasLOS(player)
+                lastSight = age
+                If searchPoint == None
+                    searchPoint = player.PlaceAtMe(Vanilla(0x3B), 1, True)
+                Else
+                    searchPoint.MoveTo(player)
+                EndIf
+                i = count
+            ElseIf who.GetCombatState() == 2 && !Ranged(who)
+                lost = i
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    ; Send one scout only to a witnessed position. Never track the hidden player.
+    If lost >= 0 && searchPoint && age - lastSight >= 5.0 && age - lastSight <= 25.0 && age >= nextSearch
+        members[lost].SendModEvent("WEJourneyWalk", "search", 0.75)
+        nextSearch = age + 12.0
+    EndIf
+    If moraleChecked || count < 3 || !(eventType == 1 || eventType == 6 || eventType == 8 || eventType == 9 || eventType == 10 || eventType == 12 || eventType == 15 || eventType == 57 || eventType == 62)
+        Return
+    EndIf
+    If members[0].IsDead() || Living(0,count)*2 <= count
+        moraleChecked = True
+        i = 1
+        While i < count
+            If !members[i].IsDead() && Utility.RandomInt(0,99) < 45
+                members[i].SetActorValue("Confidence", 0.0)
+                members[i].EvaluatePackage()
+            EndIf
+            i += 1
+        EndWhile
+    EndIf
 EndFunction
