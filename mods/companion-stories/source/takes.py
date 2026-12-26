@@ -6,13 +6,16 @@ OUT=ROOT/"build"
 ST=Path("D:/-dev-/VoiceStudio")
 groups={}
 rows={}
-for line in (ROOT/"source/lines.txt").read_text("utf-8-sig").splitlines():
+magic = __name__=="__main__" and "--magic" in sys.argv
+if magic:
+    OUT=OUT/"Batch04"
+for line in (ROOT/("source/magic.txt" if magic else "source/lines.txt")).read_text("utf-8-sig").splitlines():
     if line.startswith("# "):
         group=line[2:]
         groups[group]=[]
     elif line:
         style,cn,en=line.split("|")
-        key=f"CS{len(rows)+1:03}"
+        key=f"CS{len(rows)+(273 if magic else 1):03}"
         rows[key]=(cn,en,style)
         groups[group].append(key)
 

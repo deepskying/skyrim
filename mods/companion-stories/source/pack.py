@@ -4,9 +4,9 @@ import sys, struct as st, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
 from build import sub, z, p, record, records, group
-import lips, csv, io, wave
+import lips, csv
 
-VERSION="0.3.0"
+VERSION="0.3.1"
 
 # Retain all original record IDs. Match the new subtitles to the recorded takes.
 extra={}
@@ -52,13 +52,6 @@ titles={
     "回家":"先回去看你母亲吧。",
 }
 choices={}
-def silence(text):
-    out=io.BytesIO()
-    with wave.open(out,"wb") as w:
-        w.setparams((1,2,44100,0,"NONE",""))
-        w.writeframes(bytes(2*int(44100*max(2.4,1+len(text)/5.4))))
-    return out.getvalue()
-
 for line in (ROOT/"source/magic.txt").read_text("utf-8-sig").splitlines():
     if line.startswith("# "):
         scene,_,prompt=line[2:].partition("|")
@@ -67,13 +60,21 @@ for line in (ROOT/"source/magic.txt").read_text("utf-8-sig").splitlines():
         if prompt:
             choices[scene]=prompt
     elif line:
-        actor,cn=line.split("|")
-        assert actor in ("冰","瑟") and cn
+        style,cn,en=line.split("|")
+        assert style in ("E2","plain","dry","soft") and cn and en
         key=f"CS{len(rows)+1:03}"
         groups[scene].append(key)
-        rows[key]=(cn,"","E2" if actor=="冰" else "plain")
-        extra[key]={"wav":silence(cn)}
-assert all(len(groups[k])==1 for k in choices) and len(rows)<512
+        rows[key]=(cn,en,style)
+assert all(len(groups[k])==1 for k in choices) and len(rows)==346
+
+def magic_audio():
+    folder=OUT/"Batch04"
+    lips.BUILD=folder
+    lips.CACHE=folder/"lips"
+    lips.TAKES=folder/"takes"
+    keys=[k for k in rows if int(k[2:])>=273]
+    with ThreadPoolExecutor(4) as pool:
+        return dict(zip(keys,pool.map(lambda k:lips.generate(k,rows[k][1]),keys),strict=True))
 
 def cond(fn,arg):
     return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
@@ -136,8 +137,9 @@ if __name__=="__main__":
     if "--header" in sys.argv:
         sys.exit()
     with ThreadPoolExecutor(4) as pool:
-        old=[k for k in rows if k not in extra]
+        old=[k for k in rows if k not in extra and int(k[2:])<273]
         files=dict(zip(old,pool.map(lambda k:lips.generate(k,rows[k][1]),old)))
+    files.update(magic_audio())
     if "--lips" not in sys.argv:
         make(True,files)
         make(False,files)

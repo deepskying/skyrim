@@ -3,7 +3,7 @@ import io
 import wave
 import zipfile
 from pathlib import Path
-from pack import OUT, rows, records, BASE, QUEST, p, choices, groups, lips, VERSION, silence
+from pack import OUT, rows, records, BASE, QUEST, p, choices, groups, lips, VERSION
 from build import fields
 
 MO=Path.home()/"Desktop/games/+skyrim/MO2"
@@ -49,10 +49,8 @@ def verify(deployed=False):
                 stem=f"Sound/Voice/{plugin}.esp/{role}/{tag}_{topic['EDID'][:-1].decode().lower()}_{j&0xffffff:08x}_{pos}"
                 with wave.open(io.BytesIO(files[stem+".wav"])) as w:
                     assert (w.getframerate(),w.getnchannels(),w.getsampwidth())==(44100,1,2)
-                    if n>272:
-                        assert files[stem+".wav"]==silence(rows[key][0]) and stem+".lip" not in files
-                    else:
-                        lips.validate(files[stem+".lip"],w.getnframes()/44100)
+                    assert any(w.readframes(w.getnframes())), key
+                    lips.validate(files[stem+".lip"],w.getnframes()/44100)
         if deployed:
             profile=MO/"profiles/dev"
             for file,line in [("modlist","+"+folder),("plugins","*"+plugin+".esp"),("loadorder",plugin+".esp")]:
@@ -60,7 +58,7 @@ def verify(deployed=False):
     assert seen==set(rows)
     if deployed:
         assert (MO/"mods"/mods["BingShuangReturn"]/"Scripts/BS00Bridge.pex").is_file()
-    print("Verified",len(seen),"responses, 272 voiced,",len(seen)-272,"silent. Installed:",deployed)
+    print("Verified",len(seen),"voiced responses and lip files. Installed:",deployed)
 
 if __name__=="__main__":
     import sys

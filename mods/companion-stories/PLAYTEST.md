@@ -1,10 +1,10 @@
-# 《下山的人》同行与归途 0.3.0 · 试玩说明
+# 《下山的人》同行与归途 0.3.1 · 试玩说明
 
 MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰霜已同行的存档，开启一般字幕和对话字幕。旧存档不会凭任务阶段补写此前没听过的对白。
 
-## 0.3.0 战后谈魔法
+## 0.3.1 战后谈魔法
 
-新增 [CS273–346](source/magic.txt)，每句用静音 WAV 保持阅读时间，打开一般字幕与对话字幕。保留原 272 句英文配音和口型。归途 DLL 与同行 ESP 配套升级，不需要修改冰霜或瑟拉娜的战斗文件。
+[CS273–346](source/magic.txt) 的 74 句静音占位已换成英文配音和对应的 FaceFX 口型。开启一般字幕和对话字幕即可显示中文。保留原 272 句英文配音和口型。归途 DLL 与同行 ESP 配套升级，不需要修改冰霜或瑟拉娜的战斗文件。
 
 | 场景 | 开场条件与回访 |
 | --- | --- |
@@ -59,8 +59,8 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 - 到 native 目录运行 xmake f -y -m release --skyrim_vr=n 和 xmake build -y BSReturn。回本目录运行 python source/pack.py、python source/verify.py。两个压缩包在 build 中。语音和二进制仅保存在本机。
 - source/install.py 仅供关闭 MO2 和游戏后的首次安装。先备份 dev 的三个列表，只添加新文件。重启后运行 python source/verify.py --installed 逐文件核对。回退时使用对应 mod-backups/CompanionStories 备份中的 added.txt 和当时的列表，注意保留之后的其他改动，读安装前的存档。
 
-### 从 0.2.1 更新
+### 从 0.3.0 更新
 
-保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-030-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.3.0。
+保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-031-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.3.1。
 
-修改魔法字幕后先执行 python source/pack.py --header，再编译 DLL、打包和校验。观察逻辑可在 native 目录用 MSVC 开发者命令行运行 cl /std:c++20 /EHsc tests\magic.cpp /Fo..\build\test-magic.obj /Fe..\build\test-magic.exe 并执行生成的测试程序。
+第四批制作沿用本机 VoiceStudio，使用其虚拟环境执行 python source/takes.py --magic，再运行 python source/preview_magic.py 生成 build/Batch04 里的分场 MP3、合听版、双语 SRT 和编号表。五个带竖线的场景标题是无配音的玩家选项。CS339 单独重录，其他录音沿用首轮结果。已有 takes 会跳过，改英文时应先移出对应旧录音。修改台词后先执行 python source/pack.py --header，再编译 DLL、打包和校验。观察逻辑可在 native 目录用 MSVC 开发者命令行运行 cl /std:c++20 /EHsc tests\magic.cpp /Fo..\build\test-magic.obj /Fe..\build\test-magic.exe 并执行生成的测试程序。

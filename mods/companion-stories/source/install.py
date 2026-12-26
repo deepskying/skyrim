@@ -21,13 +21,13 @@ def install():
                for line in (bing/"meta.ini").read_text("utf-8-sig").splitlines())
     files={}
     for name,folder in mods.items():
-        with zipfile.ZipFile(OUT/(name+"-0.3.0.zip")) as archive:
+        with zipfile.ZipFile(OUT/(name+"-0.3.1.zip")) as archive:
             for item in archive.namelist():
                 dest=MO/"mods"/folder/item
                 assert dest.resolve()==dest and dest.is_relative_to(MO/"mods"/folder)
                 assert not dest.exists()
                 files[dest]=archive.read(item)
-    files[shared/"meta.ini"]=b"[General]\r\ngameName=SkyrimSE\r\nmodid=0\r\nversion=0.3.0\r\n"
+    files[shared/"meta.ini"]=b"[General]\r\ngameName=SkyrimSE\r\nmodid=0\r\nversion=0.3.1\r\n"
     changes={}
     for name in ("modlist","plugins","loadorder"):
         target=dev/(name+".txt")
@@ -42,7 +42,7 @@ def install():
             prefix=b"*" if name=="plugins" else b""
             assert prefix+b"BingShuang.esp" in data.splitlines()
             changes[target]=data.rstrip(b"\r\n")+nl+b"".join(prefix+s.encode()+b".esp"+nl for s in mods)
-    backup=MO.parent/"mod-backups"/datetime.now().strftime("CompanionStories-0.3.0-%Y%m%d-%H%M%S")
+    backup=MO.parent/"mod-backups"/datetime.now().strftime("CompanionStories-0.3.1-%Y%m%d-%H%M%S")
     backup.mkdir()
     for path in changes:shutil.copy2(path,backup/path.name)
     (backup/"added.txt").write_text("\n".join(str(p.relative_to(MO)) for p in files),"utf8")

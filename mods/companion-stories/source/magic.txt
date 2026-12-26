@@ -1,89 +1,89 @@
 # 虹吸
-冰|瑟拉娜，第三下是你自己停的？
-瑟|什么第三下？
-冰|你往回引血的时候。头两次我以为断了。到第三次，我才觉得是你有意收住的。
-瑟|刚才打成那样，你还看得清？
-冰|前两次没看清。
-瑟|我听见了。
-冰|一直引着，不是省力些吗？
-瑟|你拉过一头拴在船上的绳子吗？
-冰|嗯。
-瑟|船往岸边来，你拉它。浪把船往回带呢？
-冰|松一点。要不然……是船在拉我。
-瑟|对。头一回见人光看就问到这一步。
+E2|瑟拉娜，第三下是你自己停的？|Serana, did you stop the third one yourself?
+plain|什么第三下？|The third what?
+E2|你往回引血的时候。头两次我以为断了。到第三次，我才觉得是你有意收住的。|When you drew blood. Twice I thought the spell broke. The third time, I thought you might be letting go.
+plain|刚才打成那样，你还看得清？|You could see that in the middle of a fight?
+E2|前两次没看清。|Not the first two times.
+dry|我听见了。|I heard you.
+E2|一直引着，不是省力些吗？|Wouldn't it be easier to keep drawing?
+plain|你拉过一头拴在船上的绳子吗？|Have you ever hauled a boat in on a rope?
+E2|嗯。|I have.
+plain|船往岸边来，你拉它。浪把船往回带呢？|You pull as the boat comes in. What do you do when a wave pulls it back out?
+E2|松一点。要不然……是船在拉我。|Give it some slack. Otherwise... the boat's pulling me.
+soft|对。头一回见人光看就问到这一步。|Exactly. No one's ever asked me that just from watching.
 # 补位
-瑟|你刚才少了一枚冰锥。
-冰|已经补上了。
-瑟|我知道。刚才我一直盯着那个空地方。
-冰|怎么了？
-瑟|我要是让六枚冰锥一块儿悬着，放掉一枚，剩下五枚就得重新稳一遍。
-冰|你把六枚连在一起了？
-瑟|当然。难道你同时维持六道咒？
-冰|一道。冰锥飞出去，原来的位置空着就行。
-瑟|……我一直在托着冰。你托的是它该待的地方。
-冰|嗯。
-瑟|寒霜这一门，你比我强。
-冰|你只看了一次，就知道我怎么做的了。
-瑟|你刚才告诉我的。
-冰|我可没说那道咒托着什么。
+plain|你刚才少了一枚冰锥。|You were missing an ice spike.
+E2|已经补上了。|I've replaced it.
+plain|我知道。刚才我一直盯着那个空地方。|I know. I was watching the empty space.
+E2|怎么了？|Why?
+plain|我要是让六枚冰锥一块儿悬着，放掉一枚，剩下五枚就得重新稳一遍。|If I hold six spikes in the air and let one go, I have to steady the other five all over again.
+E2|你把六枚连在一起了？|You bind all six together?
+plain|当然。难道你同时维持六道咒？|Of course. Are you holding six spells at once?
+E2|一道。冰锥飞出去，原来的位置空着就行。|One. When a spike flies off, I just leave its place empty.
+soft|……我一直在托着冰。你托的是它该待的地方。|I've been holding the ice in place. You're holding the place itself.
+E2|嗯。|That's right.
+soft|寒霜这一门，你比我强。|You're better at frost magic than I am.
+E2|你只看了一次，就知道我怎么做的了。|You saw it once, and you knew how I did it.
+dry|你刚才告诉我的。|You just told me.
+E2|我可没说那道咒托着什么。|I never told you what the spell held.
 # 补位短
-瑟|我还在等你把剩下的都放出去，第一枚就又长回来了。
-冰|等用完再补，中间会空一阵。
-瑟|我知道会空一阵。我一直得想办法熬过那一阵。
-瑟|得了。以后有人问我寒霜魔法的事，我知道该叫他去问谁了。
+plain|我还在等你把剩下的都放出去，第一枚就又长回来了。|I was waiting for you to fire the rest, and the first one had already grown back.
+E2|等用完再补，中间会空一阵。|If I wait until they're gone, I'm left with nothing for a moment.
+dry|我知道会空一阵。我一直得想办法熬过那一阵。|Oh, I know that moment. I spend it trying to stay alive.
+dry|得了。以后有人问我寒霜魔法的事，我知道该叫他去问谁了。|Well, the next time someone asks me about frost magic, I know where to send them.
 # 改咒
-冰|刚才我试了你说的办法。
-瑟|……拿什么试的？
-冰|冰锥。
-瑟|好。吓了我一跳。说吧。
-冰|补上去的那一枚，刚凝出来的时候会往下沉一点。我以前总要往上提。
-瑟|今天你让它沉了？
-冰|嗯。等它自己停住，再把空位往下挪一点。
-瑟|你还记得那条绳子？
-冰|每回往上提的时候都想起来。
-瑟|看来我那条绳子没白拉。
+E2|刚才我试了你说的办法。|I tried what you told me.
+plain|……拿什么试的？|On what, exactly?
+E2|冰锥。|An ice spike.
+plain|好。吓了我一跳。说吧。|Good. You had me worried for a moment. Go on.
+E2|补上去的那一枚，刚凝出来的时候会往下沉一点。我以前总要往上提。|When a new spike forms, it sinks a little. I used to lift it back up.
+plain|今天你让它沉了？|And this time you let it sink?
+E2|嗯。等它自己停住，再把空位往下挪一点。|Yes. I waited for it to settle, then moved the empty space down a little.
+soft|你还记得那条绳子？|You remembered the rope?
+E2|每回往上提的时候都想起来。|Every time I had to lift one.
+dry|看来我那条绳子没白拉。|Well, at least I didn't haul that boat in for nothing.
 # 轮问
-瑟|我想请你教我一件事。
-冰|哪一件？
-瑟|就是这个。你听见一句「教我」，怎么就能答得这么快？
-冰|我以为你要问冰锥。
-瑟|我本来是想问。……我得先把「能不能教我」这几个字在嘴里过好几遍。
-冰|我也一样。
-瑟|你？
-冰|我光是想问你平常怎么练习，就想了一路。
-瑟|那就轮着来。一人一个。
-冰|好。
-瑟|你先。
-冰|你刚才想问冰锥的什么？
-瑟|这就用掉一个了。
-冰|嗯。轮到你了。
+soft|我想请你教我一件事。|I'd like you to teach me something.
+E2|哪一件？|What would you like to learn?
+plain|就是这个。你听见一句「教我」，怎么就能答得这么快？|That. How do you answer so quickly when someone asks you to teach them?
+E2|我以为你要问冰锥。|I thought you wanted to ask about the ice spikes.
+soft|我本来是想问。……我得先把「能不能教我」这几个字在嘴里过好几遍。|I did. I had to try saying it to myself a few times first. Would you teach me?
+E2|我也一样。|So did I.
+plain|你？|You did?
+E2|我光是想问你平常怎么练习，就想了一路。|I've spent the whole walk trying to ask you how you practice.
+plain|那就轮着来。一人一个。|Let's take turns, then. One question each.
+E2|好。|All right.
+soft|你先。|You first.
+E2|你刚才想问冰锥的什么？|What did you want to ask me about the spikes?
+dry|这就用掉一个了。|That's your question gone.
+E2|嗯。轮到你了。|Yes. Your turn.
 # 水边
-瑟|要我把这儿的水冻起来，你猜我会从哪儿下手？
-冰|岸边。你得先有个借力的地方。
-瑟|那你呢？
-冰|刚才你已经问过一个了。
-瑟|……学得真快。问吧。
-冰|要是我说从中间开始，你想试吗？
-瑟|想。
-冰|那你选一块地方。我告诉你，第一道咒放在哪儿。
-瑟|等一下。你又把自己的问题用在我身上了。
-冰|嗯。我想看你学。
+plain|要我把这儿的水冻起来，你猜我会从哪儿下手？|If I were going to freeze this stretch of water, where do you think I'd start?
+E2|岸边。你得先有个借力的地方。|At the bank. You'd need something to brace against.
+plain|那你呢？|And you?
+E2|刚才你已经问过一个了。|You've had your question.
+dry|……学得真快。问吧。|You learn fast. Go on, then.
+E2|要是我说从中间开始，你想试吗？|If I said I'd start in the middle, would you like to try?
+soft|想。|I would.
+E2|那你选一块地方。我告诉你，第一道咒放在哪儿。|Pick a spot. I'll show you where to lay the first rune.
+plain|等一下。你又把自己的问题用在我身上了。|Wait a moment. You spent your question on me again.
+E2|嗯。我想看你学。|Yes. I want to see how you learn.
 # 旁观|你刚才一直在看她？
-冰|我没耽误。
+E2|我没耽误。|I kept up.
 # 旁观答
-瑟|我作证。她还有空看我，看了三回。
+dry|我作证。她还有空看我，看了三回。|She did. And she still had time to watch me. Three times.
 # 回看|这回是谁一直在看谁？
-瑟|这回我有六个要看。
+dry|这回我有六个要看。|I had six to watch this time.
 # 回看答
-冰|五个。你盯着的那个是空的。
+E2|五个。你盯着的那个是空的。|Five. The one you were watching was empty.
 # 两门|你们说的是血魔法，还是寒霜魔法？
-瑟|我讲的是前一个。
+plain|我讲的是前一个。|I was talking about blood magic.
 # 两门答
-冰|我会的是后一个。
-瑟|她倒把我的船开到冰上去了。
+E2|我会的是后一个。|Frost is the one I know.
+dry|她倒把我的船开到冰上去了。|And somehow she's sailed my boat right out onto the ice.
 # 旁听|我能旁听吗？
-瑟|能。你替我们数着，谁多问了一个。
+plain|能。你替我们数着，谁多问了一个。|Of course. You can keep track of who sneaks in an extra question.
 # 旁听答
-冰|那从刚才算起。
+E2|那从刚才算起。|Then start counting now.
 # 赶路|边走边讲吧。
-冰|好。你看，沿岸有些地方水走得慢……
+E2|好。你看，沿岸有些地方水走得慢……|All right. See how the water slows down along the bank?

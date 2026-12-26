@@ -18,4 +18,4 @@ if __name__ == "__main__":
             break
     print(datetime.now(), "Applying verified update", flush=True)
     apply(changes)
-    print(datetime.now(), "Completed 0.3.0", flush=True)
+    print(datetime.now(), "Completed 0.3.1", flush=True)
