@@ -34,6 +34,27 @@ def verify():
             item(0x1400 + key, "MESG")
         for key in re.findall(r"(?:ref\(|place\(\w+,)(0x[0-9A-Fa-f]+)", source):
             assert byid[H + int(key, 16)][1] & 1024
+        # Old save choices must not disclose the secret or play the packing scene.
+        retired = {*range(438, 454), *range(464, 468), 478, 487}
+        assert retired.isdisjoint(map(int, lines))
+        assert not ({54, 55} & answers)
+        assert set(range(65, 70)) <= answers
+        assert all(H + 0x1400 + n not in byid for n in (54, 55))
+        morning = source.split("Function breakfast()")[1].split("EndFunction")[0]
+        assert "promise==" not in morning and "heal()" not in morning
+        assert "If closeToIce && closeToSerana" in morning
+        assert "sharedHome=ask(69)==0" in morning
+        private = source.split("Function privateTalk()")[1].split("EndFunction")[0]
+        assert "bedChoice" not in private
+        assert (
+            "closeToIce = ask(67)==0" in private
+            and "closeToSerana = ask(66)==0" in private
+        )
+        for marker, base in ((0x829, 0x82E), (0x82A, 0x82F)):
+            assert byid[H + marker][1] & 2048
+            assert u(item(marker, "REFR")["NAME"]) == H + base
+            mesh = item(base, "STAT")["MODL"][:-1].decode().replace(chr(92), "/")
+            assert "meshes/" + mesh in names
         for k in [0x80E, 0x80D]:
             assert u(item(k, "REFR")["XTEL"]) == H + (0x80D + 0x80E - k)
         for k in [0x800, 0x801, 0x80F]:
@@ -88,6 +109,9 @@ def verify():
             dict(durations),
         )
         for name, keys in [
+            ("TwoMages", "11 12 13 14 15 16 17 18"),
+            ("Morning", "27 28 29 30 31 32 33 34 35"),
+            ("WindowSeat", "37 38 39 40 41 42 43 44 45"),
             ("Reunion", "223 224 225 226 227"),
             ("Mother", "320 322 324 325"),
             ("Supper", "248 249 250 251 252 253 254 255"),

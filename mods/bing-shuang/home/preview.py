@@ -33,7 +33,12 @@ def material(key, col):
     return m
 
 
-for path in (root / "data/meshes/BSHome").glob("*.nif"):
+assets = (
+    Path(sys.argv[sys.argv.index("--") + 1]).resolve()
+    if "--" in sys.argv
+    else root / "data-2.4.1"
+)
+for path in (assets / "meshes/BSHome").glob("*.nif"):
     f = NifFile(str(path))
     assert f.game == "SKYRIMSE"
     for s in f.shapes:
@@ -43,7 +48,7 @@ for path in (root / "data/meshes/BSHome").glob("*.nif"):
         assert len(s.verts) == 3 * len(s.tris) and all(
             max(t) < len(s.verts) for t in s.tris
         )
-        assert all((root / "data" / p).exists() for p in s.textures.values() if p)
+        assert all((assets / p).exists() for p in s.textures.values() if p)
         if path.stem != "Cottage":
             continue
         me = bpy.data.meshes.new(s.name)

@@ -6,7 +6,8 @@ from forms import GAME
 from speech import lips, pair, trim
 from voice import HERE, WORK, read
 
-OUT = WORK / "data"
+VERSION = "2.4.1"
+OUT = WORK / f"data-{VERSION}"
 
 
 def compile_story():

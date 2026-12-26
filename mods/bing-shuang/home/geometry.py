@@ -314,6 +314,43 @@ def interior():
     return m
 
 
+def notes():
+    """An open folio. Each mage draws one half of the same frost pattern."""
+    m = Mesh()
+    m.box("wine", 0, 0, 0, 58, 39, 1.2)
+    for side, ink in [(-1, "pine"), (1, "beam")]:
+        m.box("paper", side * 13.9, 0, 1, 27.4, 37, 0.8)
+        for i in range(5):
+            m.box(ink, side * 14, 15 - 1.3 * i, 1.45, 18 + (i * 3) % 5, 0.29, 0.08)
+        for i in range(6):
+            a = math.tau * i / 6
+            u, v = math.cos(a), math.sin(a)
+
+            def pen(x, y, c=u, d=v, side=side):
+                return side * (14 + x * c - y * d), 1 + x * d + y * c, 1.52
+
+            for path in [
+                [(0, 0), (5, 1), (7, 0), (5, -1)],
+                [(2, 0), (3, 2), (4, 2), (3, 0)],
+            ]:
+                m.quad(ink, *(pen(x, y) for x, y in path[:: int(-side)]))
+    return m
+
+
+def sketch():
+    """A table for three below a north window, inked after the shared choice."""
+    m = Mesh()
+    for x in (-22, -14, -6):
+        m.box("pine", x, -11.5, 0, 5, 5, 0.08)
+        m.box("wine", x, -14.5, 0, 5.5, 0.6, 0.08)
+    m.box("beam", -14, -7.4, 0, 23, 1.6, 0.08)
+    for x in (5, 14, 23):
+        m.box("pine", x, -11, 0, 0.6, 9, 0.08)
+    for y in (-15, -11, -7):
+        m.box("pine", 14, y, 0, 19, 0.5, 0.08)
+    return m
+
+
 def blanket():
     m = Mesh()
     for index in range(11):
@@ -374,5 +411,7 @@ def make(out):
         ("Timber", interior()),
         ("Resonance", jewel()),
         ("Quilt", blanket()),
+        ("Notes", notes()),
+        ("Seats", sketch()),
     ]:
         (dest / (name + ".nif")).write_bytes(model.nif())

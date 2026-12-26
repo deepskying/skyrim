@@ -49,7 +49,7 @@ if __name__ == "__main__":
     def load(kind):
         return Qwen3TTSModel.from_pretrained(
             str(ST / ("models/Qwen3-TTS-12Hz-1.7B-" + kind)),
-            device_map="cuda:0",
+            device_map=os.getenv("BSH_DEVICE", "cuda:0"),
             dtype=torch.bfloat16,
             attn_implementation="sdpa",
         )
@@ -69,6 +69,10 @@ if __name__ == "__main__":
         del model
         gc.collect()
         torch.cuda.empty_cache()
+    # A clean, previously approved take gives the CPU model a shorter reference.
+    reference = read()['479']
+    if os.getenv('BSH_DEVICE') == 'cpu' and take(reference).exists():
+        mom, phrase = take(reference), reference[2]
     ice = ST / "references/BingShuang-E2/E2.wav"
     ref, words = (
         (ST / "references/Serana-R3-Rain-v4/R3-reference.txt")

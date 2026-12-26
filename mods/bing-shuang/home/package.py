@@ -6,11 +6,10 @@ import zipfile
 import geometry
 from cabin import H, create, ed, full
 from forms import group, p, record, st, sub, u, z
-from papyrus import OUT, compile_story
+from papyrus import OUT, VERSION, compile_story
 from speech import pair
 from voice import HERE, WORK, read
 
-VERSION = "2.4.0"
 archive = WORK.parent / f"BingShuang-Home-{VERSION}.zip"
 
 
@@ -81,7 +80,7 @@ def build():
                 120: "私下与冰霜的母亲谈谈",
                 130: "商量今晚的床铺",
                 140: "留宿一晚，睡到次日清晨（4 至 12 点）",
-                150: "走出小屋，沿山路离开门前一段距离，与同行者道别",
+                150: "走出小屋，沿山路离开门前一段距离，与同伴下山",
             },
         ),
         quest(0x80F, "BSH", "", {}),

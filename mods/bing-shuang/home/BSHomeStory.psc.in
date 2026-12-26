@@ -17,13 +17,14 @@ Int secondObj
 Int bedChoice
 Int promise
 Int affection
-Int confession
+Bool closeToIce
 Int affectionIce
 Int affectionSerana
 Int dinner
 Int helper
 Int gift
-Int told
+Bool closeToSerana
+Bool sharedHome
 Int memory
 Bool together
 Bool knows
@@ -345,7 +346,13 @@ Function supper()
         Else
             @504
         EndIf
-        @290-297
+        @290-296
+        ; The two mages repeat a trial together, even if the player skipped the solo demonstration.
+        ask(65)
+        @11-17
+        ref(0x829).EnableNoWait()
+        @18
+        @297
         If hasSample
             dinner=ask(21)
         Else
@@ -411,7 +418,7 @@ Function lastLight()
     If promise==0
         @477
     ElseIf promise==1
-        @478
+        @47
     ElseIf promise==2
         @479
     ElseIf promise==3
@@ -460,8 +467,25 @@ Function privateTalk()
             @370 371
         EndIf
     EndIf
-    place(mother,0x811)
+    ; Both invitations happen before beds are assigned. Neither excludes the other.
+    @23 24
+    closeToSerana = ask(66)==0
+    If closeToSerana
+        @25
+    Else
+        @26
+    EndIf
+    place(serana,0x818)
     place(ice,0x810)
+    @19 20
+    closeToIce = ask(67)==0
+    If closeToIce
+        @21
+    Else
+        @22
+    EndIf
+    place(serana,0x817)
+    place(mother,0x811)
 EndFunction
 
 Function beds()
@@ -511,6 +535,7 @@ Function beds()
             @415
             affectionIce=ask(46)+1
             If affectionIce==1
+                closeToIce=true
                 @416
                 ask(47)
                 @417
@@ -526,6 +551,7 @@ Function beds()
             @421 422
             affectionSerana=ask(49)+1
             If affectionSerana==1
+                closeToSerana=true
                 @423
                 ask(50)
                 @424
@@ -552,8 +578,8 @@ Function beds()
 EndFunction
 
 Function breakfast()
+    ; The player saw the spell privately. No visible morning cast in front of Ice.
     place(mother,0x811)
-    heal()
     place(ice,0x810)
     If together
         place(serana,0x817)
@@ -576,35 +602,37 @@ Function breakfast()
             @437
         EndIf
     EndIf
-    If promise==1
-        @438
-        confession=ask(54)
-        If confession==2
-            @449
-        Else
-            If confession==0
-                @439
-                ask(55)
-            Else
-                @448 487
-            EndIf
-            @440-447
-            told=1
-        EndIf
-    EndIf
+    ; She notices the hand, makes a small adjustment and gets drawn back into the work.
+    @27-30
+    ref(0x821).TranslateToRef(ref(0x828),35.0)
     If together
-        @450-457
-    EndIf
-    @458
-    If told==1
-        @464-467
-    Else
-        @459
-        If hasSample
-            @460
+        @31-35
+        If closeToIce && closeToSerana
+            @37-40
+            If ask(68)==0
+                @41 42
+                sharedHome=ask(69)==0
+                If sharedHome
+                    @43
+                    ref(0x82A).EnableNoWait()
+                    @44 45
+                Else
+                    @46
+                EndIf
+            Else
+                @46
+            EndIf
         EndIf
-        @461-463
+        @48-50
+        @454-457
+    Else
+        @36
     EndIf
+    @458 459
+    If hasSample
+        @460
+    EndIf
+    @461-463
     @468
     Int farewell=ask(56)
     If farewell==0

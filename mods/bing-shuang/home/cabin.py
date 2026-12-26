@@ -111,6 +111,8 @@ def create(groups):
     static(0x80A, "Cottage", (-610, -550, -120, 610, 470, 648))
     static(0x80B, "Timber", (-780, -515, 0, 780, 515, 276))
     static(0x82D, "Quilt", (-50, -70, 0, 50, 60, 30))
+    static(0x82E, "Notes", (-29, -20, -1, 29, 20, 2))
+    static(0x82F, "Seats", (-27, -17, -1, 25, -5, 1))
     static(0x80C, "Resonance", (-9, -9, -16, 9, 9, 16))
     groups["MISC"].append(
         record(
@@ -255,12 +257,15 @@ def create(groups):
     obj(0x2EC1C, -666, -312, 0, 270, 0x820)
     obj(0x2BCD5, -439, -180, 0, 0, 0x823, disabled=True)
     obj(0x2D847, -290, -180, 192, 0, 0x821)
+    obj(0x3B, -332, -180, 110, 0, 0x828)
     for x, y in [(-286, -212), (-286, -148), (-205, -180), (-367, -180)]:
         obj(0xE2617, x, y, 65)
         obj(0x319E3, x + 17, y + 13, 66)
     obj(0x10DE3D, 165, 311, 65)
     obj(0x10DE3D, 150, 325, 65, scale=0.8)
     obj(0x24CB9, 419, -424)
+    obj(H + 0x82E, 425, -415, 64, 180, 0x829, disabled=True)
+    obj(H + 0x82F, 425, -415, 65.6, 180, 0x82A, disabled=True)
     obj(0x4C3C6, 381, -416, 64)
     obj(0x4C3C8, 381, -416, 83)
     obj(0x86017, 481, -433, 64)
