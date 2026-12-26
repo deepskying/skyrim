@@ -23,6 +23,7 @@ RE::BGSSoundCategory* masterCategory = nullptr;
 std::uint16_t originalAttenuation = 0;
 std::unordered_map<RE::BSIMusicType*, std::string> musicIDs;
 std::unordered_set<RE::BSIMusicType*> storyTypes;
+std::unordered_map<RE::FormID, std::string> dialogueCues;
 std::vector<RE::ActorHandle> dragonEnemies;
 std::vector<std::string> storyPrefixes{"MUSSpecial", "MUSMQ", "MUSChargen", "MUSIntro"};
 music::Hotkey hotkey;
@@ -166,8 +167,19 @@ void action(const char* data) {
         });
     } catch (const std::exception& e) { logger::warn("Invalid music UI request: {}", e.what()); }
 }
-class Events final : public RE::BSTEventSink<RE::InputEvent*>, public RE::BSTEventSink<RE::TESCombatEvent> {
+class Events final : public RE::BSTEventSink<RE::InputEvent*>, public RE::BSTEventSink<RE::TESCombatEvent>,
+                     public RE::BSTEventSink<RE::TESTopicInfoEvent> {
 public:
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* event, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override {
+        if (event && loaded && service && event->speakerRef &&
+            event->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicBegin) {
+            if (auto it = dialogueCues.find(event->topicInfoFormID); it != dialogueCues.end()) {
+                service->command({{"type", "dialogueCue"}, {"id", it->second}, {"epoch", epoch}});
+                logger::info("Dialogue cue {:08X}: {}", it->first, it->second);
+            }
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
     RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* events, RE::BSTEventSource<RE::InputEvent*>*) override {
         if (!events) return RE::BSEventNotifyControl::kContinue;
         for (auto* event = *events; event; event = event->next) {
@@ -206,7 +218,7 @@ void onMessage(SKSE::MessagingInterface::Message* message) {
     case SKSE::MessagingInterface::kDataLoaded: {
         const auto data = dataPath();
         const auto ini = data / "SKSE/Plugins/MusicManager.ini";
-        const auto legacyCode = GetPrivateProfileIntW(L"Hotkey", L"ScanCode", 0x32, ini.c_str());
+        const auto legacyCode = GetPrivateProfileIntW(L"Hotkey", L"ScanCode", 0x1F, ini.c_str());
         if (!music::Hotkey::keyName(legacyCode).empty()) hotkey.scanCode = legacyCode;
         try {
             std::ifstream file(data / "SKSE/Plugins/MusicManager.hotkey.json");
@@ -229,6 +241,18 @@ void onMessage(SKSE::MessagingInterface::Message* message) {
                 const auto rules = json::parse(file);
                 storyPrefixes = rules.value("storyPrefixes", storyPrefixes);
                 for (const auto& id : rules.value("storyEditorIDs", std::vector<std::string>{})) for (const auto& [type, name] : musicIDs) if (name == id) storyTypes.insert(type);
+                if (auto* dataHandler = RE::TESDataHandler::GetSingleton()) {
+                    for (const auto& cue : rules.value("dialogueCues", json::array())) {
+                        const auto plugin = cue.at("plugin").get<std::string>();
+                        const auto track = cue.at("track").get<std::string>();
+                        for (const auto& id : cue.at("infos")) {
+                            auto local = std::stoul(id.get<std::string>(), nullptr, 16);
+                            if (auto* info = dataHandler->LookupForm<RE::TESTopicInfo>(local, plugin))
+                                dialogueCues[info->GetFormID()] = track;
+                        }
+                    }
+                    logger::info("Loaded {} dialogue music triggers", dialogueCues.size());
+                }
             }
         } catch (const std::exception& e) { logger::warn("Music rules: {}", e.what()); }
         service = std::make_unique<music::Service>(libraryRoot, data / "SKSE/Plugins/MusicManager.settings.json");
@@ -237,9 +261,12 @@ void onMessage(SKSE::MessagingInterface::Message* message) {
             view = prisma->CreateView("MusicManager/index.html", [](PrismaView) { logger::info("Music Manager view ready"); });
             if (view) { prisma->RegisterJSListener(view, "musicManagerAction", action); prisma->Hide(view); }
         }
-        if (!view) logger::error("Prisma UI unavailable: music playback runs, Shift+M panel unavailable");
+        if (!view) logger::error("Prisma UI unavailable: music playback runs, Shift+S panel unavailable");
         if (auto* input = RE::BSInputDeviceManager::GetSingleton()) input->AddEventSink(&events);
-        if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) source->AddEventSink<RE::TESCombatEvent>(&events);
+        if (auto* source = RE::ScriptEventSourceHolder::GetSingleton()) {
+            source->AddEventSink<RE::TESCombatEvent>(&events);
+            source->AddEventSink<RE::TESTopicInfoEvent>(&events);
+        }
         ticker = std::jthread([](std::stop_token stop) {
             while (!stop.stop_requested()) {
                 if (!queued.exchange(true)) {
@@ -248,7 +275,7 @@ void onMessage(SKSE::MessagingInterface::Message* message) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(250));
             }
         });
-        logger::info("Music Manager 0.5.0 initialized; music category found: {}", musicCategory != nullptr);
+        logger::info("Music Manager 0.6.0 initialized; music category found: {}", musicCategory != nullptr);
         break;
     }
     default: break;

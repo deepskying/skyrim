@@ -31,6 +31,7 @@ struct Service::Impl {
     struct Sound {
         ma_sound value{};
         bool initialized = false;
+        bool dialogue = false;
         std::string id;
         double disposeAt = 0;
         ~Sound() { if (initialized) ma_sound_uninit(&value); }
@@ -127,7 +128,7 @@ struct Service::Impl {
             outgoing->disposeAt = seconds() + static_cast<double>(fade) / 1000.;
         } else current.reset();
     }
-    bool play(Track& track, unsigned fade) {
+    bool play(Track& track, unsigned fade, bool dialogue = false) {
         auto sound = std::make_unique<Sound>();
         // Wide file API preserves Chinese names; streaming keeps large libraries out of RAM.
         const auto result = ma_sound_init_from_file_w(&engine, track.path.c_str(), MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, nullptr, &sound->value);
@@ -137,6 +138,8 @@ struct Service::Impl {
             return false;
         }
         sound->initialized = true;
+        sound->dialogue = dialogue;
+        if (dialogue) ma_sound_set_volume(&sound->value, .62f);
         sound->id = track.id;
         stopSound(fade);
         current = std::move(sound);
@@ -222,6 +225,17 @@ struct Service::Impl {
             if (disabled.contains(id)) disabled.erase(id); else disabled.insert(id);
             bags.clear(); save();
             if (current && disabled.contains(current->id)) next();
+        } else if (type == "dialogueCue") {
+            if (!enabled || !env.active || env.story || env.combat || manualPause ||
+                j.at("epoch").get<unsigned>() != epoch) return;
+            const auto id = j.at("id").get<std::string>();
+            auto* track = find(id);
+            if (!track || disabled.contains(id) || !track->error.empty()) return;
+            if (current && current->id == id && current->dialogue && !ma_sound_at_end(&current->value)) return;
+            if (play(*track, 900, true)) {
+                preview = false;
+                playlist = track->category;
+            }
         } else if (type == "preview") {
             if (!env.active || (env.paused && playback.pauseWithGame) || env.story || !enabled) { message = "请在游戏恢复运行后试听"; return; }
             if (auto* t = find(j.value("id", ""))) {
@@ -236,8 +250,8 @@ struct Service::Impl {
         for (const auto& c : categories) cats.push_back({{"id", c.id}, {"label", c.folder}, {"count", available(c.id).size()}});
         float cursor = 0, length = 0;
         if (current) { ma_sound_get_cursor_in_seconds(&current->value, &cursor); ma_sound_get_length_in_seconds(&current->value, &length); }
-        std::string status = !ready ? "音频设备不可用" : !enabled ? "已关闭接管" : !env.active ? "等待进入游戏" : env.story ? "剧情音乐优先" : paused ? "已暂停" : !current ? "当前分类与通用均无可用音乐" : preview ? "正在试听" : "正在播放";
-        json state{{"version", "0.5.0"}, {"categories", cats}, {"tracks", list}, {"scene", scene}, {"playlist", playlist}, {"current", current ? current->id : ""}, {"position", cursor}, {"duration", length}, {"volume", volume}, {"enabled", enabled.load()}, {"fallback", fallback}, {"paused", manualPause}, {"preview", preview}, {"status", status}, {"location", env.location}, {"nativeMusic", env.nativeMusic}, {"root", utf8(root)}, {"message", message}};
+        std::string status = !ready ? "音频设备不可用" : !enabled ? "已关闭接管" : !env.active ? "等待进入游戏" : env.story ? "剧情音乐优先" : paused ? "已暂停" : !current ? "当前分类与通用均无可用音乐" : current->dialogue ? "剧情配乐" : preview ? "正在试听" : "正在播放";
+        json state{{"version", "0.6.0"}, {"categories", cats}, {"tracks", list}, {"scene", scene}, {"playlist", playlist}, {"current", current ? current->id : ""}, {"position", cursor}, {"duration", length}, {"volume", volume}, {"enabled", enabled.load()}, {"fallback", fallback}, {"paused", manualPause}, {"preview", preview}, {"status", status}, {"location", env.location}, {"nativeMusic", env.nativeMusic}, {"root", utf8(root)}, {"message", message}};
         state["playback"] = playback.json();
         state["volumeRequestId"] = volumeRequestId;
         state["volumeError"] = volumeError;
@@ -280,7 +294,9 @@ struct Service::Impl {
                     const bool change = scene != newScene;
                     scene = newScene;
                     if (change) preview = false;
-                    if (change || (!preview && playlist != resolve()) || (!current && !resolve().empty()) || (current && ma_sound_at_end(&current->value)))
+                    const bool cue = current && current->dialogue;
+                    if ((!cue && (change || (!preview && playlist != resolve()) || (!current && !resolve().empty()))) ||
+                        (cue && env.combat) || (current && ma_sound_at_end(&current->value)))
                         next(static_cast<unsigned>((scene == "combat" || scene == "dragon" ? playback.combatFadeSeconds : playback.fadeSeconds) * 1000));
                 }
                 if (outgoing && seconds() >= outgoing->disposeAt) outgoing.reset();

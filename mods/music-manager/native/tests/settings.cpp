@@ -22,7 +22,9 @@ int main(){
     check(gate.update("dungeon",1,0,0)=="dungeon","zero scene wait");
     gate.update("combat",2);check(gate.update("town",3,0,5)=="combat","custom exit wait");
     check(gate.update("town",8,0,5)=="town","custom exit finish");
-    Hotkey h;check(h.label()=="Shift + M","default shortcut");
+    Hotkey h;check(h.label()=="Shift + S","default shortcut");
+    check(h.matches(0x1f,true,false,false) && !h.matches(0x1f,false,false,false)
+          && !h.matches(0x32,true,false,false), "Shift+S only, no plain S or old Shift+M");
     auto k=h.json();k["scanCode"]=0x40;k["shift"]=false;k["ctrl"]=true;k["alt"]=true;
     auto custom=Hotkey::parse(k);check(custom.label()=="Ctrl + Alt + F6","shortcut label");
     check(custom.matches(0x40,false,true,true),"shortcut match");

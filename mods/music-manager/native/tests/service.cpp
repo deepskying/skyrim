@@ -44,6 +44,14 @@ int wmain(int argc, wchar_t** argv) {
         await(service, [](auto& s) { return s["tracks"].size() == 3; }, "initial scan");
         music::Environment env; env.active = true; env.epoch = 1; service.environment(env);
         auto s = await(service, [&](auto& j) { return j["current"] == general; }, "fallback to general");
+        const json cue={{"type","dialogueCue"},{"id",general},{"epoch",1}};
+        service.command(cue);
+        await(service, [](auto& j){return j["status"]=="剧情配乐";}, "dialogue cue starts");
+        await(service, [](auto& j){return j["status"]=="正在播放";}, "cue ends and playlist resumes");
+        service.command(cue);
+        await(service, [](auto& j){return j["status"]=="剧情配乐";}, "later cue starts");
+        service.command({{"type","next"}});
+        await(service, [](auto& j){return j["status"]=="正在播放";}, "skip dialogue cue");
         service.command({{"type", "pause"}});
         s = await(service, [](auto& j) { return j["paused"] == true; }, "manual pause");
         const float cursor = s["position"];
@@ -56,6 +64,9 @@ int wmain(int argc, wchar_t** argv) {
         await(service, [](auto& j) { return j["current"] == "" && j["status"] == "剧情音乐优先"; }, "story releases playback");
         env.story = false; env.combat = false; ++env.epoch; service.environment(env);
         await(service, [&](auto& j) { return j["current"] == general; }, "reload resets combat and pause");
+        service.command(cue);
+        std::this_thread::sleep_for(std::chrono::milliseconds(450));
+        check(service.snapshot()["status"] != "剧情配乐", "old save cue ignored");
         service.command({{"type", "fallback"}, {"value", false}});
         await(service, [](auto& j) { return j["current"] == ""; }, "empty category stays silent with fallback off");
         service.command({{"type", "fallback"}, {"value", true}});

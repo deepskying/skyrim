@@ -4,7 +4,7 @@ const labels = [['explore','野外','☀'],['town','城镇','⌂'],['tavern','�
 const descriptions = {explore:'从晨光到星空，让音乐陪伴每一段旅途。',town:'穿行街巷，在熟悉的城镇停留。',tavern:'卸下行囊，听一段温暖的旋律。',home:'回到属于自己的安静角落。',castle:'领主大厅与城堡中的庄严配乐。',cemetery:'墓园与亡者之厅，留一段安静的回响。',temple:'神殿中的祈祷与宁静。',dungeon:'深入洞穴与古老遗迹。',combat:'拔出武器，让节奏跟随战斗。',dragon:'巨龙盘旋，迎接天空中的挑战。',general:'其他环境的备用歌单。'};
 let state = {categories:labels.map(([id,label])=>({id,label,count:0})),tracks:[],scene:'explore',playlist:'',current:'',position:0,duration:0,volume:.5,enabled:true,fallback:true,paused:false,preview:false,status:'等待播放器',location:'',root:'',message:'正在读取音乐库…'};
 const playbackDefaults={pauseWithGame:true,followMaster:true,fadeSeconds:1.2,combatFadeSeconds:.35,sceneDelay:2,combatExitDelay:3};
-const defaultHotkey={scanCode:50,shift:true,ctrl:false,alt:false,label:'Shift + M'};
+const defaultHotkey={scanCode:31,shift:true,ctrl:false,alt:false,label:'Shift + S'};
 const playbackFields={pauseWithGame:'pause-with-game',followMaster:'follow-master',fadeSeconds:'fade-seconds',combatFadeSeconds:'combat-fade-seconds',sceneDelay:'scene-delay',combatExitDelay:'combat-exit-delay'};
 const keyScans=[30,48,46,32,18,33,34,35,23,36,37,38,50,49,24,25,16,19,31,20,22,47,17,45,21,44];
 const keyOptions=keyScans.map((scanCode,i)=>({scanCode,key:String.fromCharCode(65+i),code:'Key'+String.fromCharCode(65+i)}));
@@ -32,7 +32,7 @@ $('hotkey-form').oninput=()=>{hotkeyDirty=true;pendingHotkey=null;text('draft-ho
 $('playback-form').onsubmit=e=>{e.preventDefault();const value={};for(const [key,id]of Object.entries(playbackFields))value[key]=typeof playbackDefaults[key]==='boolean'?$(id).checked:Number($(id).value);playbackDirty=true;pendingPlayback=value;$('playback-message').classList.remove('invalid');text('playback-message','正在保存…');send('configure',{value});};
 $('hotkey-form').onsubmit=e=>{e.preventDefault();hotkeyDirty=true;pendingHotkey=readHotkey();$('hotkey-message').classList.remove('invalid');text('hotkey-message','正在保存…');send('hotkey',{value:pendingHotkey});};
 $('playback-reset').onclick=()=>{playbackDirty=true;pendingPlayback=null;fillPlayback(playbackDefaults);text('playback-message','已填入默认值，点击保存后生效');};
-$('hotkey-reset').onclick=()=>{hotkeyDirty=true;pendingHotkey=null;fillHotkey(defaultHotkey);text('hotkey-message','已填入 Shift + M，点击保存后生效');};
+$('hotkey-reset').onclick=()=>{hotkeyDirty=true;pendingHotkey=null;fillHotkey(defaultHotkey);text('hotkey-message','已填入 Shift + S，点击保存后生效');};
 let selected = 'explore', query = '', listKey = '', nativeReceived = false, previousFocus;
 let deleteTarget = null, deletePreviousFocus = null;
 function closeDelete() {

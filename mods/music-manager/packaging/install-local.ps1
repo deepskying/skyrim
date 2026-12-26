@@ -47,7 +47,7 @@ $taskIni = Get-Content -LiteralPath (Join-Path $taskDestination 'SKSE\Plugins\Mu
 $taskIni = $taskIni -replace '(?m)^Path=.*$', ('Path=' + $taskMusicDestination)
 # Win32 INI APIs need UTF-16 for Chinese physical paths.
 [IO.File]::WriteAllText((Join-Path $taskDestination 'SKSE\Plugins\MusicManager.ini'),$taskIni,[Text.Encoding]::Unicode)
-$taskMeta = "[General]`r`ngameName=SkyrimSE`r`nversion=$taskVersion`r`nmodid=0`r`nrepository=Local`r`nnotes=Shift+M music manager; tested in separate profile.`r`n"
+$taskMeta = "[General]`r`ngameName=SkyrimSE`r`nversion=$taskVersion`r`nmodid=0`r`nrepository=Local`r`nnotes=Shift+S music manager with dialogue music cues.`r`n"
 [IO.File]::WriteAllText((Join-Path $taskDestination 'meta.ini'),$taskMeta,[Text.UTF8Encoding]::new($false))
 foreach ($taskFile in @('archives.txt','initweaks.ini','loadorder.txt','lockedorder.txt','settings.ini','skyrim.ini','skyrimcustom.ini','skyrimprefs.ini','plugins.txt','modlist.txt')) {
     $taskSourceFile = Join-Path $taskSource $taskFile

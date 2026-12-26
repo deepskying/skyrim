@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$OutputDirectory = (Join-Path $PSScriptRoot 'release'), [string]$Version = '0.5.0')
+param([string]$OutputDirectory = (Join-Path $PSScriptRoot 'release'), [string]$Version = '0.6.0')
 $ErrorActionPreference = 'Stop'
 $taskModule = Split-Path $PSScriptRoot -Parent
 $taskDll = Join-Path $taskModule 'native\build\windows\x64\release\MusicManager.dll'
@@ -20,7 +20,7 @@ Get-ChildItem -LiteralPath $taskWeb -File | Copy-Item -Destination $taskView -Fo
 foreach ($taskFolder in @('野外','城镇','酒馆','住宅','城堡','墓地','神殿','地牢','普通战斗','龙战','通用')) {
     $taskFolderPath = Join-Path $OutputDirectory "Data\Music\MusicManager\$taskFolder"
     New-Item -ItemType Directory -Force -Path $taskFolderPath | Out-Null
-    Set-Content -LiteralPath (Join-Path $taskFolderPath '放入音乐.txt') -Value '将 MP3、FLAC 或 WAV 放入此文件夹，无须重命名。在游戏内 Shift+M → 重新扫描。' -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $taskFolderPath '放入音乐.txt') -Value '将 MP3、FLAC 或 WAV 放入此文件夹，无须重命名。在游戏内 Shift+S → 重新扫描。' -Encoding utf8
 }
 Copy-Item -LiteralPath (Join-Path $taskModule 'README.md') -Destination $OutputDirectory -Force
 Copy-Item -LiteralPath (Join-Path $taskModule 'native\vendor\LICENSE.miniaudio') -Destination $OutputDirectory -Force
