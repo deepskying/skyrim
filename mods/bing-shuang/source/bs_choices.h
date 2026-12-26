@@ -217,7 +217,7 @@ inline RoadBeat road(const Progress &m, Context c) {
             return {48, 0, 0};
         return {};
     }
-    if (!h[33] && !h[119] && !h[32] && !h[72])
+    if (!h[40] && !h[33] && !h[119] && !h[32] && !h[72])
         return {38, 56, 90};
     if (!h[40] && (h[32] || h[72] || h[119]))
         return {40, 0, 115};

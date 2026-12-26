@@ -39,7 +39,7 @@ def install():
     ):
         raise ValueError("Unexpected MO2 path")
     original = digest(current)
-    with zipfile.ZipFile(BASE.with_name("BingShuang-2.2.1.zip")) as baseline:
+    with zipfile.ZipFile(BASE.with_name("BingShuang-2.2.2.zip")) as baseline:
         for name in baseline.namelist():
             if not name.endswith("/") and hashlib.sha256(
                 baseline.read(name)
@@ -58,7 +58,7 @@ def install():
         assert not removed
         meta = stage / "meta.ini"
         data, n = re.subn(
-            rb"(?m)^version=2\.2\.1(?=\r?$)",
+            rb"(?m)^version=2\.2\.2(?=\r?$)",
             b"version=" + VERSION.encode(),
             meta.read_bytes(),
         )
@@ -94,4 +94,28 @@ def install():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions required")
+    import argparse
+    import time
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--after-exit",
+        action="store_true",
+        help="Wait for the current game session before installing once",
+    )
+    if parser.parse_args().after_exit:
+        with OUTPUT.open("rb") as archive:
+            package = hashlib.file_digest(archive, "sha256").digest()
+        print(datetime.now(), "Waiting for Skyrim and CK to exit", VERSION, flush=True)
+        while True:
+            try:
+                offline()
+            except RuntimeError:
+                time.sleep(3)
+                continue
+            break
+        with OUTPUT.open("rb") as archive:
+            if hashlib.file_digest(archive, "sha256").digest() != package:
+                raise RuntimeError("Package changed while waiting")
+        print(datetime.now(), "Starting installation", VERSION, flush=True)
     install()

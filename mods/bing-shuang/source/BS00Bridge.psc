@@ -19,6 +19,20 @@ Function React(Actor speaker, Topic line) Global
     EndIf
 EndFunction
 
+; Called once after the invitation. Normal activation keeps dialogue packages and the player's exit intact.
+Function FamilyTalk(Actor speaker) Global
+    Actor player = Game.GetPlayer()
+    If !speaker || speaker.IsDead() || speaker.IsInCombat() || speaker.IsBleedingOut() || speaker.IsInDialogueWithPlayer()
+        Return
+    EndIf
+    If player.IsSneaking() || player.IsWeaponDrawn() || player.IsInCombat() || player.IsOnMount() || Utility.IsInMenuMode()
+        Return
+    EndIf
+    If speaker.GetDistance(player) <= 300.0 && speaker.HasLOS(player) && !speaker.GetCurrentScene() && !player.GetCurrentScene()
+        speaker.Activate(player)
+    EndIf
+EndFunction
+
 Function Invite(Actor speaker, Topic line) Global
     If speaker && line && !speaker.IsInCombat() && !Game.GetPlayer().IsInCombat() && !Utility.IsInMenuMode()
         speaker.Say(line)

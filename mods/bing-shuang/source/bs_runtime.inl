@@ -1,10 +1,14 @@
 #include "bs_choices.h"
+#include "bs_family.h"
 #include "bs_gaze.h"
 namespace bs00 {
 using Serial = SKSE::SerializationInterface;
 constexpr uint32_t tag = 0x42533030;
 Progress m;
 Exchange gift;
+Family family;
+constexpr uint32_t familyTag = 0x42534631;
+float talkUntil{};
 constexpr uint32_t exchangeTag = 0x42534731;
 constexpr bool seranaLine(unsigned i) {
     switch (i) {
@@ -26,13 +30,15 @@ constexpr bool seranaLine(unsigned i) {
 }
 RE::TESQuest *story{}, *vq1{}, *vq2{};
 RE::TESObjectREFR *marker{};
-std::array<RE::TESGlobal *, 182> gates{};
-std::array<RE::TESTopic *, 182> topics{};
+std::array<RE::TESGlobal *, Family::last + 1> gates{};
+std::array<RE::TESTopic *, Family::last + 1> topics{};
 RE::TESObjectREFR *door{};
 float exchangeRetry{};
 Daily daily;
 bool friendlyHit{};
 void clearExchange() {
+    family = {};
+    talkUntil = 0;
     daily = {};
     friendlyHit = false;
     gift = {};
@@ -56,6 +62,7 @@ void saveHooks() {
     s->SetSaveCallback([](Serial *io) {
         io->WriteRecord(tag, 1, m);
         io->WriteRecord(exchangeTag, 1, gift);
+        io->WriteRecord(familyTag, 1, family);
     });
     s->SetRevertCallback([](Serial *) {
         clearExchange();
@@ -74,6 +81,9 @@ void saveHooks() {
         while (io->GetNextRecordInfo(id, v, n)) {
             if (id == tag && v == 1 && n == sizeof(m) && io->ReadRecordData(m) != sizeof(m))
                 m = {};
+            if (id == familyTag && v == 1 && n == sizeof(family) &&
+                io->ReadRecordData(family) != sizeof(family))
+                family = {};
             if (id == exchangeTag && v == 1 && n == sizeof(gift) && io->ReadRecordData(gift) != sizeof(gift))
                 gift = {};
         }
@@ -92,7 +102,8 @@ Context context() {
             vq2->GetCurrentStageID() >= 5 || vq1->IsCompleted(), vq2->GetCurrentStageID() >= 20};
 }
 void refresh() {
-    auto g = choices(m, context(), gift);
+    auto c = context();
+    auto g = family.filter(choices(m, c, gift), m, c);
     g[0] = m.owned && !m.waiting;
     for (unsigned i = 0; i < gates.size(); ++i) {
         if (!gates[i])
@@ -106,6 +117,8 @@ void refresh() {
             show = daily.select(153 + (i - 153) / 3 * 3, m) == i;
         else if (i >= 167 && i <= 169)
             show = daily.select(167, m) == i;
+        else if (i >= Family::first)
+            show = family.offer(i, m, c);
         gates[i]->value = float(show);
     }
 }
@@ -161,6 +174,28 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (a->IsInCombat())
             return done;
         auto &h = m.heard;
+        if (i >= Family::first) {
+            if (family.accept(i, m, context())) {
+                retry = 0;
+                if (m.objective == 50 && !family.finished())
+                    journal(51);
+                if (m.objective == 51 && family.finished())
+                    journal(52);
+                if (i <= 183) {
+                    talkUntil = now + 16;
+                    quiet = now + .65f;
+                    RE::DebugNotification("和冰霜谈谈她的母亲。");
+                } else
+                    talkUntil = 0;
+                if (i == 187)
+                    RE::DebugNotification("冰霜的嘴角微微动了一下。");
+                if (i == 191 || i == 198)
+                    RE::DebugNotification("冰霜低头看着手里的冰晶。");
+                refresh();
+                spdlog::info("BS00 family {} stage {} answer {}", i, int(family.stage), int(family.answer));
+            }
+            return done;
+        }
         if (i >= 153) {
             if (i <= 155)
                 ++daily.hello;
@@ -277,6 +312,8 @@ void init(RE::TESDataHandler *d) {
     for (unsigned i = 130; i < topics.size(); i++)
         if (i != 134 && i != 135 && i != 164)
             topics[i] = d->LookupForm<RE::TESTopic>(0xb00 + i, file);
+    for (unsigned i = 184; i <= Family::last; ++i)
+        gates[i] = d->LookupForm<RE::TESGlobal>(0xd00 + i, file);
     for (unsigned i = 153; i <= 169; i++)
         if (i != 164)
             gates[i] = d->LookupForm<RE::TESGlobal>(0xd00 + i, file);
@@ -399,12 +436,20 @@ void tick(A *p, float delta) {
         m.witness = true;
     if (c.awake && m.joined)
         journal(60);
+    if (fight || m.waiting || RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
+        talkUntil = 0;
     if (fight || p->IsSneaking() || p->AsActorState()->IsWeaponDrawn() || dist > 570 ||
         RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
         idle = 0;
         return;
     }
     idle += .45f;
+    if (talkUntil > now && now >= quiet && dist <= 300 && !a->GetCurrentScene() && !p->GetCurrentScene() &&
+        !p->IsOnMount() && !p->AsActorState()->IsSwimming() && !p->AsActorState()->IsSprinting()) {
+        talkUntil = 0;
+        dispatch("FamilyTalk", a);
+        return;
+    }
     if (h[61] && !m.waiting && now >= quiet && idle >= 1.2f && !gift.finished && !h[125] && !h[127]) {
         exchangeTick(p, a, c);
         return;
@@ -413,7 +458,21 @@ void tick(A *p, float delta) {
         return;
     int i = 0;
     auto beat = road(m, c);
-    if (beat.scene) {
+    if (family.required(m, c)) {
+        if (family.started())
+            return;
+        if (a->GetCurrentScene() || p->GetCurrentScene() || p->IsOnMount() ||
+            p->AsActorState()->IsSwimming() || p->AsActorState()->IsSprinting())
+            return;
+        i = family.invite(m, c);
+        if (i) {
+            if (dist > 300)
+                return;
+        } else if (beat.scene && m.travel >= beat.delay)
+            i = beat.scene;
+        else
+            return;
+    } else if (beat.scene) {
         if (!c.crypt && !c.awake && m.travel < beat.delay)
             return;
         i = beat.scene;
