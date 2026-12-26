@@ -1,21 +1,15 @@
 """Compile the approved chapter graph. Slots are persistent IDs, never renumber."""
 
 import os
-import hashlib
+import lips
 import re
 import struct as st
 import subprocess
-import wave
 from pathlib import Path
 from voice_chapter1 import script, STORY
 
 SOURCE = Path(__file__).parent
 GAME = Path(os.getenv("SN_GAME", "C:/Users/linos/Desktop/games/+skyrim"))
-TAKES = Path(
-    os.getenv(
-        "SN_TAKES", "D:/-dev-/VoiceStudio/output/local/SeranaNocturne/SN01-R3-v4/takes"
-    )
-)
 QUEST = 0x03000800
 TOPIC, INFO, GATE, BRANCH = (0x03000000 + i for i in (0xA00, 0xB80, 0xD00, 0xE80))
 # Only extend choices. Original responses, scripts, identity checks and links survive.
@@ -220,7 +214,7 @@ def add(groups):
             + sub("TIFC", p(1))
         )
         info = (
-            sub("ENAM", p(0xA40 if links == ["@1194B"] else 0xA00))
+            sub("ENAM", p(0x240 if links == ["@1194B"] else 0x200))
             + sub("TPIC", p(TOPIC + i))
             + sub("PNAM", p(0))
             + sub("CNAM", b"\0")
@@ -286,44 +280,13 @@ def assets(out, dest):
     )
     out.write(dest / "SN01Voice.pex", "Scripts/SN01Voice.pex")
     out.writestr("SEQ/SeranaNocturne.seq", st.pack("<I", QUEST))
-    routes, _ = graph()
-    cache = dest / "voice44100"
-    cache.mkdir(exist_ok=True)
-    sox = Path(
-        os.getenv("SN_SOX", "D:/-dev-/VoiceStudio/environment/sox/sox-14.4.2/sox.exe")
-    )
+    routes, voices = graph()
+    files = {}
     for i, (_, _, replies, _) in routes.items():
         for n, key in enumerate(replies, 1):
-            name = f"sn01_sn1n{i:03}_{(INFO+i)&0xffffff:08x}_{n}.wav"
-            path = TAKES / f"SN01-{key}.wav"
-            with wave.open(str(path)) as f:
-                assert (f.getnchannels(), f.getsampwidth(), f.getframerate()) == (
-                    1,
-                    2,
-                    24000,
-                ) and f.getnframes() > 0
-            converted = cache / (hashlib.sha256(path.read_bytes()).hexdigest() + ".wav")
-            if not converted.exists():
-                subprocess.run(
-                    [
-                        str(sox),
-                        "-R",
-                        str(path),
-                        "-b",
-                        "16",
-                        str(converted),
-                        "rate",
-                        "-v",
-                        "44100",
-                    ],
-                    check=True,
-                )
-            with wave.open(str(converted)) as w:
-                assert (
-                    w.getframerate() == 44100
-                    and w.getnframes() > 0
-                    and w.getnchannels() == 1
-                )
-            out.write(
-                converted, "Sound/Voice/SeranaNocturne.esp/DLC1SeranaVoice/" + name
-            )
+            if key not in files:
+                files[key] = lips.generate(key, voices[key][1])[:2]
+            wav, lip = files[key]
+            stem = f"Sound/Voice/SeranaNocturne.esp/DLC1SeranaVoice/sn01_sn1n{i:03}_{(INFO+i)&0xffffff:08x}_{n}"
+            out.write(wav, stem + ".wav")
+            out.write(lip, stem + ".lip")

@@ -1,6 +1,7 @@
 """Check serialized paths, gates and English take coverage in the packaged ESP."""
 
 import io
+from lips import validate
 import wave
 from zipfile import ZipFile
 from build import NAME, ROOT, VERSION, fields, records, u, z
@@ -29,6 +30,7 @@ def check(archive):
         topic = dict(rows[TOPIC + i][1])
         info = rows[INFO + i][1]
         assert u(topic["QNAM"]) == QUEST
+        assert u(dict(info)["ENAM"]) == (0x240 if links == ["@1194B"] else 0x200)
         if title:
             assert topic["FULL"] == z(title)
         assert [v for k, v in info if k == "NAM1"] == [z(voices[a][0]) for a in replies]
@@ -49,6 +51,10 @@ def check(archive):
             name = f"Sound/Voice/{NAME}.esp/DLC1SeranaVoice/sn01_{edid}_{(INFO+i)&0xffffff:08x}_{n}.wav"
             expected.add(name)
             with wave.open(io.BytesIO(archive.read(name))) as audio:
+                validate(
+                    archive.read(name[:-4] + ".lip"),
+                    audio.getnframes() / audio.getframerate(),
+                )
                 assert audio.getnchannels() == 1 and audio.getframerate() == 44100
                 assert (
                     len(audio.readframes(audio.getnframes()))
@@ -56,6 +62,10 @@ def check(archive):
                     > 0
                 )
     assert expected == {a for a in archive.namelist() if a.endswith(".wav")}
+
+    assert {n[:-4] + ".lip" for n in expected} == {
+        n for n in archive.namelist() if n.endswith(".lip")
+    }
 
     # Every optional opening must still lead to a stock question.
     def returns_to_stock(i):
@@ -72,7 +82,7 @@ def check(archive):
     for i in (83, 99, 100, 104, 106, 110, 111, 112, 348, 372, 377, 378):
         assert not routes[i][3]
     print(
-        f"Checked {len(routes)} topics, {len(expected)} audio files, original exits and consent paths"
+        f"Checked {len(routes)} topics, {len(expected)} WAV/LIP pairs, original exits and consent paths"
     )
 
 

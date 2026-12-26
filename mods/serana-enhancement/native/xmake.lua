@@ -1,7 +1,7 @@
 set_xmakever("2.8.2")
 includes("../../../reference/example-skse-plugin/lib/commonlibsse-ng")
 set_project("SeranaNocturne")
-set_version("0.3.0")
+set_version("0.3.1")
 set_languages("c++23")
 add_rules("mode.release", "mode.debug")
 target("SeranaNocturne")

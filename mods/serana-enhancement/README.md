@@ -1,6 +1,6 @@
-# 瑟拉娜：永夜之歌 0.3.0
+# 瑟拉娜：永夜之歌 0.3.1
 
-独立外观、服装、第一章对白与战斗测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.3.0.zip` 并启用 `SeranaNocturne.esp`。包内有两个带 ESL 标记的 ESP、独立 DLL、18 个外观模型和 11 个魔法模型。头发、披肩与裙摆使用 Faster HDT-SMP。无需安装冰霜、武器或双随从剧情模组。
+独立外观、服装、第一章对白与战斗测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.3.1.zip` 并启用 `SeranaNocturne.esp`。包内有两个带 ESL 标记的 ESP、独立 DLL、18 个外观模型和 11 个魔法模型。头发、披肩与裙摆使用 Faster HDT-SMP。无需安装冰霜、武器或双随从剧情模组。
 
 战斗组件只调度 Dawnguard 的瑟拉娜本人（基础 002B6C、引用 002B74），只在作为玩家队友进入战斗时启用。战斗组件新增法术和魔法效果，不覆盖 NPC、任务、装备、原有法术列表或关系记录。原版 AI 仍可能自行施法。查看 SKSE 日志目录的 `SeranaNocturne.log`，检查启动和施法记录。施法记录只能确认调度，实际扣血受游戏引擎影响。
 
@@ -21,7 +21,7 @@
 
 ## 第一章 · 沉睡千年
 
-[章节稿](story/01-沉睡千年.md)记录创作方案，当前接入范围以 [话题表](source/chapter1.txt) 为准。第一批 555 条英文试音中使用了 420 条，复用后打包为 529 个单声道 44.1 kHz WAV，中文玩家选项和字幕。保留其余备选台词供后续调整。尚无 LIP，新增 INFO 带 No LIP File 与强制字幕标记。尚未实测游戏中的音频查找、口型、语音节奏和触发顺序。
+[章节稿](story/01-沉睡千年.md)记录创作方案，当前接入范围以 [话题表](source/chapter1.txt) 为准。第一批 555 条英文试音中使用了 420 条，复用后打包为 529 个单声道 44.1 kHz WAV，中文玩家选项和字幕。保留其余备选台词供后续调整。每个 WAV 同目录下均有同名 LIP。新增 INFO 已移除 No LIP File 标记，保留强制字幕和原有分支。尚未实测游戏中的音频查找、口型、语音节奏和触发顺序。
 
 - 沿用原版开场问句，暂不在它之前插入 E01–11。构建时读取本机 Dawnguard.esm 与简中字符串，在 11 条原版 INFO 上增加可选话题链接，保留原脚本、条件和原有出口。未改动推进任务的 011973。其他扩展若覆盖同一条对白，加载顺序会影响可见选项。暂未合并第三方对白补丁。
 - 从幽窟地穴到海岸，空闲时使用 Say 主动说话。玩家可点她接话，不强开对话框。对话记忆由 SKSE 随档保存，包含已听话题、承诺、拒绝、交代情况与同行时间。保留原战斗 FormID。话题表的数字是永久编号，星号指玩家可从对话菜单进入，短横线指她主动说，@ 指向原版话题。日志中的 N 编号可反查本表。
@@ -64,7 +64,7 @@
 
 ## 构建与验收
 
-从仓库根目录使用 MSVC、xmake、仓库本地 CommonLibSSE NG、Python 3.12+、NumPy 和 Pillow。另需游戏本体的 Dawnguard 数据和中文字符串、本机 Creation Kit Papyrus 编译器与源码、[配音批次](story/voice-SN01.md)及 SoX。环境变量 SN_GAME 指向包含 SkyrimSE 和 TOOLS 的目录，SN_TAKES 指向试听 WAV 目录，SN_SOX 指向 sox.exe。默认路径见 source/dialogue.py。
+从仓库根目录使用 MSVC、xmake、仓库本地 CommonLibSSE NG、Python 3.12+、NumPy 和 Pillow。另需游戏本体的 Dawnguard 数据和中文字符串、本机 Creation Kit Papyrus 编译器与源码、[配音批次](story/voice-SN01.md)及 SoX。环境变量 SN_GAME 指向包含 SkyrimSE 和 TOOLS 的目录，SN_TAKES 指向试听 WAV 目录，SN_SOX 指向 sox.exe。默认路径见 source/dialogue.py、source/lips.py。首次生成口型还需按[口型构建说明](story/voice-SN01.md)配置 FaceFXWrapper 和本机 FonixData.cdf。
 
 首次构建需从本机 MO2 的 `-std-` 配置提取。保留无精灵耳版目录，启用千图、Luxury Collection、Witchy Fashion Cloudy Bling 和所用女体资源后运行 `python mods/serana-enhancement/source/appearance.py`。该命令会更新 `build/SeranaNocturne-appearance-inputs.zip`，使用仓库中的 BSA 读取器提取耳环。已有本地素材包时跳过提取，后续构建直接读取素材包。素材与安装包仅本地保留，不进入 Git。
 
