@@ -14,7 +14,10 @@ def check(archive):
     assert u(archive.read("SEQ/" + NAME + ".seq")) == QUEST
     assert archive.read("Scripts/SN01Voice.pex").startswith(bytes.fromhex("fa57c0de"))
     assert all(
-        t in ("INFO", "DIAL") for j, (t, _) in rows.items() if 0 < j < 0x03000000
+        t in ("INFO", "DIAL")
+        or (t, j) in {("NPC_", 0x02002B6C), ("ARMA", 0x0200E69F), ("ARMO", 0x0200E6A0)}
+        for j, (t, _) in rows.items()
+        if 0 < j < 0x03000000
     )
     assert all(0x800 <= j & 0xFFFFFF <= 0xFFF for j in rows if j >= 0x03000000)
     assert 0x02011973 not in rows

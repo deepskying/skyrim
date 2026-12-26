@@ -10,7 +10,7 @@ from verify import verify
 MODS = Path(__file__).resolve().parents[2] / "mods"
 ICE = MODS / "bing-shuang/build"
 SERANA = MODS / "serana-enhancement/build"
-SERANA_ZIP = SERANA / "SeranaNocturne-0.2.0.zip"
+SERANA_ZIP = SERANA / "SeranaNocturne-0.3.0.zip"
 ICE_ZIP = ICE / "BingShuang-2.0.4.zip"
 
 
@@ -51,7 +51,7 @@ def verify_package_assets():
         for p in changed:
             inspect_mesh(ice.read(p))
         for p in serana.namelist():
-            if p.endswith(".nif"):
+            if "/magic/" in p.lower() and p.endswith(".nif"):
                 inspect_mesh(serana.read(p))
         assert serana.read("SKSE/Plugins/SeranaNocturne.dll").startswith(b"MZ")
         sheet = Image.new("RGB", (1200, 600), (13, 9, 22))

@@ -1,4 +1,4 @@
-"""Build magic and chapter one without overriding the actor or quest records."""
+"""Build combat, chapter one, the actor appearance and two private outfits."""
 
 import struct as st
 import sys
@@ -13,9 +13,22 @@ from art import assets
 from verify import verify
 
 NAME = "SeranaNocturne"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 LOCAL = 0x03000000
-ORDER = ["GLOB", "MGEF", "SPEL", "DIAL", "QUST", "DLBR"]
+ORDER = [
+    "GLOB",
+    "TXST",
+    "HDPT",
+    "MGEF",
+    "SPEL",
+    "ARMO",
+    "NPC_",
+    "DIAL",
+    "QUST",
+    "ARMA",
+    "DLBR",
+    "OTFT",
+]
 MASTERS = ["Skyrim.esm", "Update.esm", "Dawnguard.esm"]
 
 
@@ -129,7 +142,10 @@ SPECIAL = {
 }
 
 
-def spells():
+def spells(beauty=None):
+    from appearance import Appearance
+
+    beauty = beauty or Appearance()
     groups = {k: [] for k in ORDER}
     for i, (key, title, duration) in enumerate(SKILLS):
         av, arch, flags, assoc = SPECIAL.get(key, (-1, 1, 0xC00, 0))
@@ -158,6 +174,7 @@ def spells():
             + sub("EFIT", st.pack("<fII", 1 if delivery else 0, 0, duration))
         )
         groups["SPEL"].append(record("SPEL", LOCAL + 0x950 + i, 0, body))
+    beauty.add(groups)
     dialogue.add(groups)
     return plugin(groups, MASTERS)
 
@@ -194,9 +211,15 @@ if __name__ == "__main__":
     dest.parent.mkdir(exist_ok=True)
     dll = ROOT / "native/build/windows/x64/release" / (NAME + ".dll")
     staging = dest.with_suffix(".partial")
-    with ZipFile(staging, "w", ZIP_DEFLATED) as out:
+    import appearance
+
+    beauty = appearance.Appearance()
+    with ZipFile(staging, "w", ZIP_DEFLATED, compresslevel=2) as out:
         out.write(dll, "SKSE/Plugins/" + dll.name)
-        out.writestr(NAME + ".esp", spells())
+        main = spells(beauty)
+        out.writestr(NAME + ".esp", main)
+        out.writestr(appearance.FORWARD, appearance.forward(main))
+        beauty.write(out)
         dialogue.assets(out, dest.parent)
         for path, blob in assets():
             out.writestr(path, blob)
@@ -205,6 +228,7 @@ if __name__ == "__main__":
         from check_chapter import check as check_chapter
 
         check_chapter(src)
+        appearance.check(src)
         assert src.testzip() is None
     verify(staging, 11)
     staging.replace(dest)

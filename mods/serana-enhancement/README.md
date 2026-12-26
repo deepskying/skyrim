@@ -1,8 +1,23 @@
-# 瑟拉娜：永夜之歌 0.2.0
+# 瑟拉娜：永夜之歌 0.3.0
 
-第一章对白与战斗离线测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.2.0.zip` 并启用 `SeranaNocturne.esp`。包内包含带 ESL 标记的 ESP、独立 DLL、11 个模型和 15 张 DDS。无需安装冰霜、武器或双随从剧情模组。
+独立外观、服装、第一章对白与战斗测试版。适用于 Skyrim SE 1.5.97、Dawnguard、对应的 SKSE64 和 Address Library SE。用 MO2 安装 `build/SeranaNocturne-0.3.0.zip` 并启用 `SeranaNocturne.esp`。包内有两个带 ESL 标记的 ESP、独立 DLL、18 个外观模型和 11 个魔法模型。头发、披肩与裙摆使用 Faster HDT-SMP。无需安装冰霜、武器或双随从剧情模组。
 
 战斗组件只调度 Dawnguard 的瑟拉娜本人（基础 002B6C、引用 002B74），只在作为玩家队友进入战斗时启用。战斗组件新增法术和魔法效果，不覆盖 NPC、任务、装备、原有法术列表或关系记录。原版 AI 仍可能自行施法。查看 SKSE 日志目录的 `SeranaNocturne.log`，检查启动和施法记录。施法记录只能确认调度，实际扣血受游戏引擎影响。
+
+## 外观和套装
+
+保留原版瑟拉娜及其引用。主插件以 Dawnguard.esm 的 NPC_ 002B6C 为基础，保留任务脚本、语音、装备清单、职业、阵营、法术和专长，合入无精灵耳版的头部、妆容、肤色、体重、专属皮肤与默认套装。沿用原美化的兜帽表现，户外自动装备兜帽时仍显示同款发型。保留原版 FaceGen 路径，头模内部的旧染色贴图引用已指回 Dawnguard.esm 的 00002B6C.dds。衣服、鞋、耳环、头发和体型资源存入私有目录。体型使用提取时的女体网格，衣服沿用源模型剪裁，不随之后的 BodySlide 重建而改变。
+
+| 套装 | 局部 FormID | 部件 |
+|---|---|---|
+| 辉火鳞萤（默认） | 0850 | 主衣 0820、披肩 0821、迷狂白色高跟鞋 0822、天使羽毛耳环 0823 |
+| 芳姿天华（备用） | 0851 | 主衣 0824、手套 0825、同款鞋和耳环 |
+
+两套分别建立 OTFT。备用衣服不自动加入背包，可通过物品清单按名称取出后换装。没有每帧强制装备逻辑。两套均为诺德、吸血鬼诺德和瑟拉娜治愈种族保留女性模型。旧存档可能保留之前分发的物品或已保存的穿搭，安装时不清理存档。
+
+- 在有其他 NPC 美化的配置里，启用同包的 `SeranaNocturne - Appearance.esp` 并放到其他瑟拉娜外观覆盖之后。它仅转发瑟拉娜、兜帽和兜帽模型三条记录，依赖主插件。主插件保持原位置，FaceGen 的松散文件也要优先于其他美化。停用旧 Fester.esp。千图、Luxury Collection 和 Witchy 可以继续供其他角色使用。
+- 本机 MO2 的 `-std-` 配置保留现有对白模组，Serana Dialogue Add-On 仍覆盖开场 INFO 00B668，这条问候的新增选项可能暂时不出现。SPID 仅注释指向 DLC1Serana 的六种衣饰共七行。其他分发保留。
+- 实机待测项目包括开棺时的面部颜色与发型、衣服穿模、披肩和裙摆物理、换装后恢复、室内外切换、治愈及读档。建议先用开棺前的测试档验证。
 
 ## 第一章 · 沉睡千年
 
@@ -50,6 +65,8 @@
 ## 构建与验收
 
 从仓库根目录使用 MSVC、xmake、仓库本地 CommonLibSSE NG、Python 3.12+、NumPy 和 Pillow。另需游戏本体的 Dawnguard 数据和中文字符串、本机 Creation Kit Papyrus 编译器与源码、[配音批次](story/voice-SN01.md)及 SoX。环境变量 SN_GAME 指向包含 SkyrimSE 和 TOOLS 的目录，SN_TAKES 指向试听 WAV 目录，SN_SOX 指向 sox.exe。默认路径见 source/dialogue.py。
+
+首次构建需从本机 MO2 的 `-std-` 配置提取。保留无精灵耳版目录，启用千图、Luxury Collection、Witchy Fashion Cloudy Bling 和所用女体资源后运行 `python mods/serana-enhancement/source/appearance.py`。该命令会更新 `build/SeranaNocturne-appearance-inputs.zip`，使用仓库中的 BSA 读取器提取耳环。已有本地素材包时跳过提取，后续构建直接读取素材包。素材与安装包仅本地保留，不进入 Git。
 
 ```powershell
 Push-Location mods/serana-enhancement/native
