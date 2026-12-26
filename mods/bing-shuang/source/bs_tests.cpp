@@ -70,6 +70,53 @@ int main() {
     }
     if (!interrupted.finished || !interrupted.delivered)
         return 19;
+    Progress quick{};
+    quick.joined = quick.placed = quick.owned = true;
+    for (int i : {1, 2, 3, 4, 10, 66, 11, 12, 15, 16, 17, 27, 73})
+        quick.heard[i] = 1;
+    Context way{true, true, false, false, false};
+    auto sprint = quick;
+    sprint.witness = true;
+    auto late = way;
+    late.crypt = late.awake = true;
+    if (road(sprint, late).scene != 57 || !choices(sprint, late)[62] || choices(sprint, late)[46])
+        return 42;
+    auto partial = sprint;
+    remember(partial.heard, 18);
+    if (road(partial, late).scene != 19 || choices(partial, late)[62])
+        return 50;
+    for (int i : {19, 23, 30, 34})
+        remember(partial.heard, i);
+    if (!choices(partial, late)[46] || road(partial, late).scene)
+        return 51;
+    remember(sprint.heard, 57);
+    if (!choices(sprint, late)[46] || !informed(sprint.heard))
+        return 43;
+    auto oldFile = quick;
+    oldFile.witness = true;
+    oldFile.objective = 80;
+    for (int i : {46, 47, 81, 50, 53, 54, 55, 82, 88, 58, 117, 61, 127, 126, 63})
+        oldFile.heard[i] = 1;
+    if (!choices(oldFile, late)[52] || road(oldFile, late).scene)
+        return 44;
+    remember(oldFile.heard, 52);
+    if (choices(oldFile, late)[52] || !oldFile.heard[63] || oldFile.objective != 80)
+        return 45;
+    for (int scene : {18, 19, 23, 30, 34, 38, 40}) {
+        quick.waiting = true;
+        if (road(quick, way).scene)
+            return 46;
+        quick.waiting = false;
+        if (road(quick, way).scene != scene)
+            return 47;
+        remember(quick.heard, scene);
+    }
+    way.crypt = true;
+    if (road(quick, way).scene != 48)
+        return 48;
+    remember(quick.heard, 48);
+    if (road(quick, way).scene)
+        return 49;
     int paths = 0;
     for (int choice = 73; choice <= 77; ++choice)
         for (bool mother : {true, false})
@@ -84,7 +131,7 @@ int main() {
                                 std::printf("unexpected gate %d\n", id);
                                 std::exit(1);
                             }
-                            m.heard[id] = 1;
+                            remember(m.heard, id);
                         };
                         for (int i : {1, 2, 3, 4, 5, 6, 8, 9, 10, 67, 66})
                             take(i);
@@ -119,6 +166,19 @@ int main() {
                         take(choice);
                         c.crypt = true;
                         m.fought = true;
+                        if (!mother) {
+                            for (int scene : {18, 19, 23, 30, 34}) {
+                                auto beat = road(m, c);
+                                if (beat.scene != scene || !choices(m, c)[beat.question] || choices(m, c)[36])
+                                    return 40;
+                                if (wait)
+                                    take(beat.question);
+                                else
+                                    remember(m.heard, scene);
+                            }
+                        }
+                        if (!informed(m.heard) || road(m, c).scene)
+                            return 41;
                         if (!rushed) {
                             take(choice == 73 ? 118 : 36);
                             take(37);
@@ -136,7 +196,7 @@ int main() {
                         m.witness = true;
                         take(46);
                         take(47);
-                        take(mother ? 49 : 81);
+                        take(49);
                         for (int i : {50, 53, 54, 55})
                             take(i);
                         for (int i = 82; i <= 86; i++)

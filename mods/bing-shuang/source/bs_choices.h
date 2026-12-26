@@ -144,6 +144,85 @@ struct Exchange {
             next = recovered ? (introduced ? 136 : 137) : 152;
     }
 };
+// Previously unused topic slots share the existing v1 save bitmap. A scene and
+// its player-initiated equivalent advance the same knowledge, only on topic end.
+constexpr unsigned vampireSeen = 7; // No INFO uses this slot.
+inline bool decided(const Flags &h, Context c) {
+    return h[73] || h[74] || h[75] || h[76] || (h[77] && (c.crypt || c.awake));
+}
+inline bool informed(const Flags &h) { return h[21] && h[22] && h[25] && h[26] && h[94]; }
+inline void remember(Flags &h, unsigned i) {
+    h[i] = 1;
+    switch (i) {
+    case 18:
+        h[21] = 1;
+        break;
+    case 19:
+        h[22] = 1;
+        break;
+    case 23:
+        h[24] = 1;
+        break;
+    case 30:
+    case 91:
+    case 25:
+        h[25] = h[94] = 1;
+        break;
+    case 34:
+        h[26] = 1;
+        break;
+    case 38:
+    case 56:
+        h[119] = 1;
+        break;
+    case 51:
+        h[36] = 1;
+        break;
+    case 52:
+    case 57:
+    case 62:
+        h[21] = h[22] = h[24] = h[25] = h[26] = h[94] = 1;
+        break;
+    }
+}
+struct RoadBeat {
+    int scene{}, question{};
+    float delay{};
+};
+inline RoadBeat road(const Progress &m, Context c) {
+    auto &h = m.heard;
+    if (!m.joined || m.waiting || !c.outside || !decided(h, c) || h[123] || h[46] || h[116] || h[61] ||
+        m.objective >= 65)
+        return {};
+    if (c.awake && !m.witness)
+        return {};
+    if (c.awake && !h[21])
+        return {57, 62, 0};
+    if (!h[21])
+        return {18, 21, 0};
+    if (!h[22])
+        return {19, 22, 0};
+    if (!h[24])
+        return {23, 24, 35};
+    if (!h[25])
+        return {30, 91, 0};
+    if (!h[94])
+        return {94, 91, 0};
+    if (!h[26])
+        return {34, 26, 0};
+    if (c.awake)
+        return {};
+    if (c.crypt) {
+        if (h[73] && !m.fought && !h[48])
+            return {48, 0, 0};
+        return {};
+    }
+    if (!h[33] && !h[119] && !h[32] && !h[72])
+        return {38, 56, 90};
+    if (!h[40] && (h[32] || h[72] || h[119]))
+        return {40, 0, 115};
+    return {};
+}
 inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
     Flags g{};
     auto &h = m.heard;
@@ -186,19 +265,26 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
     } else {
         if (m.owned)
             g[m.waiting ? 122 : 121] = 1;
+        if (!m.waiting && m.witness && (h[46] || h[116]) && !informed(h) && !h[26])
+            offer(52);
         if (m.waiting || !c.outside || h[123])
             return g;
         if (c.awake && !m.witness) {
             offer(123);
             return g;
         }
+        auto beat = road(m, c);
+        if (beat.question)
+            offer(beat.question);
+        if (beat.question && !informed(h))
+            return g;
         if (!h[15] && !h[113])
             offer(15);
         else if (!h[16])
             offer(16);
         else if (!h[17] && !h[70] && !h[71])
             offer(h[5] ? 17 : h[8] ? 70 : 71);
-        else if (!h[73] && !h[74] && !h[75] && !h[76] && !(h[77] && (c.crypt || c.awake))) {
+        else if (!decided(h, c)) {
             if (!h[20])
                 offer(20);
             else if (!h[21])
@@ -226,6 +312,18 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
             for (int i = 73; i <= 77; i++)
                 offer(i);
         } else if (!c.awake) {
+            if (!h[27])
+                offer(27);
+            if (c.crypt && !h[32] && !h[72] && !h[119] && !h[33])
+                offer(56);
+            if (!h[28] && h[27])
+                offer(28);
+            if (h[28] && !h[31])
+                offer(31);
+            if ((h[32] || h[72]) && !h[33] && !h[119])
+                offer(h[32] ? 33 : 119);
+            if (h[33] || h[119])
+                offer(35);
             if (c.crypt) {
                 if (m.fought && !h[36] && !h[118])
                     offer(h[73] ? 118 : 36);

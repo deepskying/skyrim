@@ -38,6 +38,13 @@ for line in (ROOT / "story/Voice-Ice.md").read_text("utf8").splitlines():
 assert sorted(LINES) == list(range(1, 165))
 
 
+for line in (ROOT / "story/Voice-Road.md").read_text("utf8").splitlines():
+    if line.startswith("| BS00-"):
+        key, cn, en = line.strip("| ").split(" | ")
+        LINES[int(key[5:])] = cn, en
+assert sorted(LINES) == list(range(1, 176))
+
+
 def pair(i):
     key = f"BS00-{i:03}"
     lips.TAKES.mkdir(exist_ok=True, parents=True)
@@ -45,6 +52,8 @@ def pair(i):
     source = TAKES if i <= 112 else TAKES.parent / "gift/wav"
     if i >= 136:
         source = TAKES.parent / "IceDaily/wav"
+    if i >= 165:
+        source = TAKES.parent / "Road221/wav"
     shutil.copyfile(source / (key + ".wav"), dest)
     return lips.generate(key, LINES[i][1])[:2]
 

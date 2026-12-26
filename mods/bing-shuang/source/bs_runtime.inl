@@ -197,7 +197,10 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             spdlog::info("BS00 exchange {} next {}", i, gift.next);
             return done;
         }
-        h[i] = 1;
+        remember(h, i);
+        if (i >= 73 && i <= 77)
+            m.travel = 0;
+        retry = 0;
         if (i == 61)
             journal(65);
         if (i == 124)
@@ -206,7 +209,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             gift.next = 0;
             journal(75);
         }
-        if (i >= 90 && i <= 112)
+        if (i >= 90 && i <= 112 && i != 91 && i != 94)
             m.travel = 0;
         if (i == 12 || i == 13) {
             m.joined = true;
@@ -345,7 +348,22 @@ void tick(A *p, float delta) {
     auto dist = (p->GetPosition() - a->GetPosition()).Length();
     if (dist > 1600)
         return;
+    auto &h = m.heard;
     bool fight = p->IsInCombat() || a->IsInCombat();
+    if (m.joined && !m.waiting && c.crypt && !c.awake && fight && !h[51] && !h[36] && !h[118] && !h[39] &&
+        !h[42] && !h[115]) {
+        static auto vampire = RE::TESForm::LookupByID<RE::BGSKeyword>(0xa82bb);
+        if (vampire && !h[vampireSeen])
+            RE::TES::GetSingleton()->ForEachReferenceInRange(p, 2200, [&](RE::TESObjectREFR *r) {
+                auto v = r->As<A>();
+                if (v && v != p && v != a && v->IsInCombat() && v->HasKeyword(vampire) &&
+                    (v->IsHostileToActor(p) || v->IsHostileToActor(a))) {
+                    h[vampireSeen] = 1;
+                    return RE::BSContainer::ForEachResult::kStop;
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+    }
     if (m.joined && !m.waiting) {
         bool safe = dist < 950 && !p->IsSneaking() && now >= quiet && !gift.next && !p->IsDead() &&
                     !RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME);
@@ -359,7 +377,6 @@ void tick(A *p, float delta) {
         if (reaction && topics[reaction] && dispatch("React", a, topics[reaction]))
             quiet = now + 4;
     }
-    auto &h = m.heard;
     if (m.joined && !m.waiting && c.crypt && !c.awake) {
         m.visited = true;
         m.deep |= p->GetParentCell()->GetFormID() == dg + 0xeb7;
@@ -384,7 +401,12 @@ void tick(A *p, float delta) {
     if (now < quiet || now < retry || idle < 3 || m.waiting)
         return;
     int i = 0;
-    if (!m.joined) {
+    auto beat = road(m, c);
+    if (beat.scene) {
+        if (!c.crypt && !c.awake && m.travel < beat.delay)
+            return;
+        i = beat.scene;
+    } else if (!m.joined) {
         if (!c.assigned && !h[1] && !h[114] && dist < 340)
             i = 114;
     } else if (c.outside && !c.awake) {
@@ -392,7 +414,9 @@ void tick(A *p, float delta) {
             i = 113;
         else if (h[73] || h[74] || h[75] || h[76] || h[77]) {
             if (c.crypt) {
-                if (m.deep && m.fought && !h[39] && !h[78] && !h[42])
+                if (h[vampireSeen] && !h[36] && !h[118] && !h[39] && !h[78] && !h[42] && !h[115] && !h[76])
+                    i = 51;
+                else if (m.deep && m.fought && !h[39] && !h[78] && !h[42] && !h[115])
                     i = 39;
                 else if (m.deep && !h[42] && !h[115] && vq1->GetCurrentStageID() >= 18)
                     i = 115;
@@ -431,7 +455,7 @@ void tick(A *p, float delta) {
                     i = 90;
             }
             auto cell = p->GetParentCell()->GetFormID();
-            if (!c.crypt && h[73] && !h[111] && (cell == 0x8ff1 || cell == 0x904c))
+            if (!i && !c.crypt && h[73] && !h[111] && (cell == 0x8ff1 || cell == 0x904c))
                 i = 111;
         }
     } else if (m.witness && c.awake && !h[46] && !h[116] && gates[46]->value > 0)
