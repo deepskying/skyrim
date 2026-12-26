@@ -1,4 +1,5 @@
 #include "bs_choices.h"
+#include "bs_gaze.h"
 namespace bs00 {
 using Serial = SKSE::SerializationInterface;
 constexpr uint32_t tag = 0x42533030;
@@ -40,6 +41,7 @@ void clearExchange() {
 RE::FormID dg{}, info{};
 float nextTick{}, quiet{}, retry{}, idle{};
 bool enabled{};
+#include "bs_gaze.inl"
 template <class... Args> bool dispatch(const char *name, Args... args) {
     auto vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
     if (!vm)
@@ -57,11 +59,15 @@ void saveHooks() {
     });
     s->SetRevertCallback([](Serial *) {
         clearExchange();
+        eyes.cue = {};
+        eyes.iceTarget = eyes.seranaTarget = 0;
         m = {};
         nextTick = quiet = retry = idle = 0;
     });
     s->SetLoadCallback([](Serial *io) {
         clearExchange();
+        eyes.cue = {};
+        eyes.iceTarget = eyes.seranaTarget = 0;
         m = {};
         nextTick = quiet = retry = idle = 0;
         uint32_t id, v, n;
@@ -69,9 +75,7 @@ void saveHooks() {
             if (id == tag && v == 1 && n == sizeof(m) && io->ReadRecordData(m) != sizeof(m))
                 m = {};
             if (id == exchangeTag && v == 1 && n == sizeof(gift) && io->ReadRecordData(gift) != sizeof(gift))
-                daily = {};
-            friendlyHit = false;
-            gift = {};
+                gift = {};
         }
     });
 }
@@ -143,6 +147,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (!e || !loaded || !enabled || !e->speakerRef)
             return done;
         bool end = e->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd;
+        eyes.topic(e->topicInfoFormID, e->speakerRef->GetFormID(), end);
         quiet = now + (end ? 4 : 30);
         unsigned i = e->topicInfoFormID - info;
         if (!i || i >= topics.size() || !topics[i] ||
@@ -260,6 +265,11 @@ void init(RE::TESDataHandler *d) {
     }
     dg = vq1->GetFormID() - 0x352a;
     info = d->LookupFormID(0xc01, file) - 1;
+    if (d->LookupModByName("CompanionStories.esp")) {
+        auto first = d->LookupFormID(0xa10, "CompanionStories.esp");
+        if (first)
+            eyes.sharedBase = first - 16;
+    }
     for (int i = 0; i < 128; i++) {
         gates[i] = d->LookupForm<RE::TESGlobal>(0xd00 + i, file);
         topics[i] = d->LookupForm<RE::TESTopic>(0xb00 + i, file);
@@ -309,6 +319,7 @@ void exchangeTick(A *p, A *a, Context c) {
 void tick(A *p, float delta) {
     if (!enabled || !p || !p->GetParentCell())
         return;
+    eyes.update(p, delta);
     if (m.joined && !m.waiting)
         m.travel += delta;
     if (now < nextTick)

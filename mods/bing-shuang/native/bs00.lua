@@ -1,5 +1,5 @@
 includes("xmake.lua")
-set_version("2.2.1")
+set_version("2.2.2")
 target("BS00Native")
     set_languages("c++23")
     add_rules("mode.release", "mode.debug")

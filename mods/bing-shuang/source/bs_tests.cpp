@@ -1,10 +1,55 @@
 #include "bs_choices.h"
+#include "bs_gaze.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 using namespace bs00;
 int main() {
     static_assert(sizeof(Progress) == 144);
+    Gaze gaze{};
+    if (!Gaze::shared(16) || !Gaze::shared(272) || Gaze::shared(102) || Gaze::shared(15) ||
+        Gaze::shared(273) || !Gaze::exchange(151) || Gaze::exchange(134) || Gaze::exchange(153))
+        return 60;
+    gaze.begin(1, 130, false);
+    if (gaze.ice != Gaze::To::Partner || gaze.serana != Gaze::To::Partner ||
+        gaze.turn(130, .03f, false) <= 0 || gaze.turn(-140, .03f, false) >= 0 || gaze.turn(100, .03f, true) ||
+        gaze.glance(false, 135))
+        return 61;
+    gaze.end(1);
+    if (!gaze.step(.55f, true))
+        return 62;
+    gaze.begin(2, 131, false);
+    gaze.end(1);
+    if (!gaze.step(2, true) || gaze.step(.1f, false))
+        return 63;
+    gaze.begin(3, 152, false);
+    if (gaze.ice != Gaze::To::Player || gaze.serana != Gaze::To::None)
+        return 64;
+    gaze.begin(4, 90, true);
+    if (gaze.serana != Gaze::To::Player || !gaze.glance(true, 25) || !gaze.step(2, true) ||
+        gaze.glance(true, 25))
+        return 65;
+    gaze.end(4);
+    if (gaze.step(1.2f, true))
+        return 66;
+    gaze.begin(5, 59, true);
+    if (!gaze.stillScene || gaze.step(31, true))
+        return 67;
+    for (float start : {-179.f, 179.f, 90.f, -55.f}) {
+        gaze.begin(6, 22, true);
+        float error = start;
+        for (int frame = 0; frame < 140; ++frame) {
+            gaze.step(1.f / 60, true);
+            error -= gaze.turn(error, 1.f / 60, false);
+        }
+        if (std::abs(error) > 18.01f || !gaze.glance(false, error))
+            return 68;
+    }
+    gaze.begin(7, 22, true);
+    gaze.walked = true;
+    gaze.step(.6f, true);
+    if (gaze.turn(150, .02f, false) != 0)
+        return 69;
     Daily daily;
     Progress friendState{};
     if (daily.select(156, friendState) || daily.select(159, friendState) || daily.select(167, friendState))
