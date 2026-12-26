@@ -77,6 +77,26 @@ Float lastSight
 Float nextSearch
 ObjectReference searchPoint
 
+; Snapshot per encounter. Persistent history is updated only after a real fight.
+Bool adaptive = True
+Bool elites = True
+Int tier = 1
+Int allies = 0
+Float history = 0.0
+Float fightStart
+Float startHP
+Float lowHP
+Bool measuring
+Actor champion
+Int affix
+Int testAffix
+Float nextProc
+Float bonus
+Bool triggered
+Bool paid
+Bool trialScene
+Bool spawningFragment
+
 Event OnInit()
     members = new Actor[20]
     InitRetired()
@@ -222,6 +242,13 @@ Int Function PartySize(FormList pool)
         Return Utility.RandomInt(1, 2)
     EndIf
     Int level = Game.GetPlayer().GetLevel()
+    If adaptive && (pool == Bandits || pool == Wolves)
+        If tier == 0
+            Return 2
+        ElseIf tier >= 3 && level >= 12
+            Return Utility.RandomInt(3, 3 + tier)
+        EndIf
+    EndIf
     If pool == Bandits || pool == Wolves
         If level >= 20 && Utility.RandomInt(1, 100) <= 12
             Return Utility.RandomInt(5, 7)
@@ -286,11 +313,27 @@ Bool Function PositionMember(Actor who, Int slot, Int team)
     Float dx = lateral * cs + depth * sn
     Float dy = depth * cs - lateral * sn
     Float dz = 0.0
+    Bool fragment = spawningFragment && champion && champion.IsDead()
+    If fragment
+        dx = champion.GetPositionX() - anchor.GetPositionX() + sign * 120.0
+        dy = champion.GetPositionY() - anchor.GetPositionY()
+        dz = champion.GetPositionZ() - anchor.GetPositionZ()
+    EndIf
     If terrain
         Bool placed = False
         Int retry = 0
         While retry < 3 && !placed
-            Float[] point = WESense.Ground(anchor, dx, dy, IsAmbush())
+            Float[] point
+            If fragment
+                point = WESense.Ground(champion, sign * (120.0 + retry * 60.0), 0.0, False, True)
+                If point && point.Length == 3
+                    point[0] = point[0] + champion.GetPositionX() - anchor.GetPositionX()
+                    point[1] = point[1] + champion.GetPositionY() - anchor.GetPositionY()
+                    point[2] = point[2] + champion.GetPositionZ() - anchor.GetPositionZ()
+                EndIf
+            Else
+                point = WESense.Ground(anchor, dx, dy, IsAmbush() && !engaged, engaged)
+            EndIf
             If point && point.Length == 3 && Separated(point[0], point[1], slot)
                 dx = point[0]
                 dy = point[1]
@@ -424,6 +467,7 @@ Function AttackPlayer()
     watching = False
     engaged = True
     lastSight = age
+    StartChallenge()
     Int i = 0
     While i < count
         If members[i] != None && !members[i].IsDead()
@@ -482,6 +526,8 @@ Function Begin(Int forcedType = -1)
     ElseIf bearing >= 360.0
         bearing -= 360.0
     EndIf
+    trialScene = testAffix > 0
+    RateParty()
     engaged = False
     moraleChecked = False
     lastSight = 0.0
@@ -494,7 +540,11 @@ Function Begin(Int forcedType = -1)
     Else
         FormList pool = Bandits
         If eventType == 0
-            pool = PickPool()
+            If trialScene
+                pool = Bandits
+            Else
+                pool = PickPool()
+            EndIf
         ElseIf eventType >= 2 && eventType <= 4
             pool = None
         EndIf
@@ -808,6 +858,9 @@ Event OnUpdate()
         If count > 0
             age += interval
             busy = True
+            If measuring
+                ChallengeTick()
+            EndIf
             GuardAllies()
             If engaged && maintenanceAge == 0.0
                 BattleAI()
@@ -849,7 +902,7 @@ Event OnUpdate()
     EndIf
     ; Check detection quickly for mounted players, keep housekeeping at 5s.
     interval = 5.0
-    If count > 0 && !resolved
+    If count > 0 && (!resolved || measuring)
         interval = 1.0
     EndIf
     RegisterForSingleUpdate(interval)
@@ -861,7 +914,9 @@ Function Settings()
     EndIf
     speaking = True
     Int result = Menu.Show()
-    If result == 6
+    If result == 7
+        DifficultyMenu()
+    ElseIf result == 6
         Categories()
     ElseIf result == 0
         enabled = !enabled
@@ -914,6 +969,13 @@ Function InitJourney()
         oldProps = new ObjectReference[60]
     EndIf
     terrain = SKSE.GetPluginVersion("WildernessSense") >= 0
+    If terrain
+        If affix == 3 && champion && !champion.IsDead()
+            WESense.Track(champion)
+        Else
+            WESense.Track(None)
+        EndIf
+    EndIf
     trailX = Game.GetPlayer().GetPositionX()
     trailY = Game.GetPlayer().GetPositionY()
     travelX = 0.0
@@ -930,7 +992,9 @@ Event WalkRoute(String key, String destination, Float speed, Form sender)
     Actor walker = sender as Actor
     If walker && members.Find(walker) >= 0 && !walker.IsDead()
         ObjectReference goal = route
-        If destination == "search"
+        If destination == "center"
+            goal = anchor
+        ElseIf destination == "search"
             goal = searchPoint
         ElseIf destination == "player"
             goal = Game.GetPlayer()
@@ -964,7 +1028,7 @@ Function March(Int first, Int last, Float speed = 0.5)
         EndIf
     EndIf
     While first < last
-        If eventType == 25 || eventType == 30 || eventType == 36
+        If eventType == 25 || eventType == 30 || eventType == 35 || eventType == 36
             members[first].SendModEvent("WEJourneyWalk", "patrol", speed)
         Else
             members[first].SendModEvent("WEJourneyWalk", "route", speed)
@@ -1097,7 +1161,12 @@ Bool Function StageScene()
             Return False
         EndIf
     EndIf
-    If (mode == 8 || eventType == 6 || eventType == 10) && Game.GetPlayer().GetLevel() >= 20 && (Vanilla(0xBCC98) as GlobalVariable).GetValue() >= 1.0 && fatigue <= 0
+    If adaptive && tier == 0 && waves > 1 && mode == 8
+        waves -= 1
+    ElseIf adaptive && tier == 4 && mode == 8 && waves < 4
+        waves += 1
+    EndIf
+    If adaptive && (mode == 8 || eventType == 6 || eventType == 10) && tier >= 3 && fatigue <= 0
         If !AddCast(plan[4], 0, False)
             Return False
         EndIf
@@ -1115,7 +1184,15 @@ Bool Function StageScene()
         prop = anchor.PlaceAtMe(Vanilla(0x10B165), 1, True, True)
     EndIf
     If prop
-        prop.MoveTo(anchor, 190.0, 0.0)
+        If terrain
+            Float[] floorSpot = WESense.Ground(anchor, 190.0, 0.0, False)
+            If !floorSpot || floorSpot.Length != 3
+                Return False
+            EndIf
+            prop.MoveTo(anchor, floorSpot[0], floorSpot[1], floorSpot[2])
+        Else
+            prop.MoveTo(anchor, 190.0, 0.0)
+        EndIf
         prop.Enable(False)
     EndIf
     Return True
@@ -1138,6 +1215,13 @@ Function LaunchScene()
             members[chaser].SendModEvent("WEJourneyWalk", "player", 1.0)
             chaser += 1
         EndWhile
+    ElseIf eventType == 17
+        ; Both patrols converge on the road before hostilities.
+        Int soldier = 0
+        While soldier < count
+            members[soldier].SendModEvent("WEJourneyWalk", "center", 0.6)
+            soldier += 1
+        EndWhile
     ElseIf mode == 2
         Cue(0x10C43F)
         Int i = 0
@@ -1152,7 +1236,7 @@ Function LaunchScene()
         phase = 1
     ElseIf eventType == 24
         members[1].SetScale(0.48)
-    ElseIf eventType == 25 || eventType == 30 || eventType == 36
+    ElseIf eventType == 25 || eventType == 30 || eventType == 35 || eventType == 36
         Int walker = 0
         While walker < count
             members[walker].SetRestrained(False)
@@ -1457,6 +1541,19 @@ Function SceneTick()
         EndIf
     EndIf
     If mode == 2
+        If eventType == 17 && phase == 0 && (age >= 10.0 || lead.GetDistance(members[split]) < 330.0)
+            phase = 1
+            Cue(0x10C43F)
+            Int soldier = 0
+            While soldier < count
+                If soldier < split
+                    members[soldier].StartCombat(members[split])
+                Else
+                    members[soldier].StartCombat(lead)
+                EndIf
+                soldier += 1
+            EndWhile
+        EndIf
         ResolveBattle(radius)
         Return
     ElseIf phase == 2
@@ -1569,6 +1666,7 @@ Function SceneTick()
 EndFunction
 
 Function LeaveScene()
+    EndChallenge()
     If eventType == 32 && phase != 3 && warned && Living(0, split) > 0
         curseDay = Utility.GetCurrentGameTime() + 1.0
     EndIf
@@ -1711,4 +1809,270 @@ Function BattleAI()
             i += 1
         EndWhile
     EndIf
+EndFunction
+
+Function RateParty()
+    Actor player = Game.GetPlayer()
+    tier = 1
+    allies = (Vanilla(0xBCC98) as GlobalVariable).GetValueInt()
+    Float health = player.GetActorValuePercentage("Health")
+    If terrain
+        Float[] rating = WESense.Party(history, health)
+        If rating && rating.Length == 2
+            tier = rating[0] as Int
+            allies = rating[1] as Int
+            Return
+        EndIf
+    EndIf
+    If player.GetLevel() < 8 || health < 0.45
+        tier = 0
+    ElseIf player.GetLevel() >= 25 && allies > 0
+        tier = 3
+    ElseIf player.GetLevel() >= 15
+        tier = 2
+    EndIf
+EndFunction
+
+Function DifficultyMenu()
+    Message panel = Game.GetFormFromFile(0xA52, "WildernessEncounters.esp") as Message
+    If !panel
+        Return
+    EndIf
+    If count == 0
+        RateParty()
+    EndIf
+    Int choice = 0
+    While choice >= 0 && choice < 3
+        choice = panel.Show(adaptive as Float, elites as Float, tier, allies, terrain as Float)
+        If choice == 0
+            adaptive = !adaptive
+        ElseIf choice == 1
+            elites = !elites
+        ElseIf choice == 2
+            history = 0.0
+        EndIf
+    EndWhile
+EndFunction
+
+Function Trial(Int kind)
+    If !terrain && (kind == 3 || kind == 4)
+        Debug.Notification("嗜血和瞬影测试需要 WildernessSense。")
+        Return
+    EndIf
+    If kind < 1 || kind > 10 || count > 0 || busy || speaking || !Outdoors()
+        Debug.Notification("请在野外空闲时指定词缀编号 1～10。")
+        Return
+    EndIf
+    testAffix = kind
+    Begin(0)
+    If count == 0
+        testAffix = 0
+        Debug.Notification("附近没有合适的伏击位置。")
+    EndIf
+EndFunction
+
+String Function TitleFor(Int kind)
+    If kind == 1
+        Return "狂暴"
+    ElseIf kind == 2
+        Return "铁壁"
+    ElseIf kind == 3
+        Return "嗜血"
+    ElseIf kind == 4
+        Return "瞬影"
+    ElseIf kind == 5
+        Return "雷霆"
+    ElseIf kind == 6
+        Return "复生"
+    ElseIf kind == 7
+        Return "统御"
+    ElseIf kind == 8
+        Return "分裂"
+    ElseIf kind == 9
+        Return "极寒"
+    EndIf
+    Return "不屈"
+EndFunction
+
+Function StartChallenge()
+    If measuring || !(eventType == 0 || eventType == 6 || eventType == 9 || eventType == 10 || eventType == 12 || eventType == 15 || eventType == 16 || eventType == 53 || eventType == 54 || eventType == 55 || eventType == 57 || eventType == 59 || eventType == 61 || eventType == 62)
+        Return
+    EndIf
+    measuring = True
+    fightStart = age
+    startHP = Game.GetPlayer().GetActorValuePercentage("Health")
+    lowHP = startHP
+    Int chance = 12
+    If adaptive
+        chance = 5 + tier * 6
+        If tier == 0
+            chance = 0
+        EndIf
+    EndIf
+    If !trialScene && (!elites || Game.GetPlayer().GetLevel() < 8 || Utility.RandomInt(1,100) > chance)
+        Return
+    EndIf
+    Int i = 0
+    While i < count && !champion
+        If members[i] && !members[i].IsDead()
+            champion = members[i]
+        EndIf
+        i += 1
+    EndWhile
+    If !champion
+        Return
+    EndIf
+    affix = Utility.RandomInt(1,10)
+    If trialScene
+        affix = testAffix
+    ElseIf (affix == 7 && count == 1) || (!terrain && (affix == 3 || affix == 4))
+        affix = 2
+    EndIf
+    String label = "【" + TitleFor(affix) + "】" + champion.GetDisplayName()
+    champion.SetDisplayName(label, True)
+    Debug.Notification("精英现身：" + label)
+    bonus = 0.0
+    triggered = False
+    paid = False
+    nextProc = age + 4.0
+    If affix == 2
+        champion.ModActorValue("DamageResist", 180.0)
+    ElseIf affix == 3 && terrain
+        WESense.Track(champion)
+    EndIf
+EndFunction
+
+Function ChallengeTick()
+    Actor player = Game.GetPlayer()
+    If player.IsDead() || PlayerTooFar() || !player.GetParentCell() || player.GetParentCell().IsInterior()
+        Return
+    EndIf
+    Float hp = player.GetActorValuePercentage("Health")
+    If hp < lowHP
+        lowHP = hp
+    EndIf
+    If champion && !paid
+        If champion.IsDead()
+            EliteDeath()
+        ElseIf champion.Is3DLoaded()
+            EliteAction(player)
+        EndIf
+    EndIf
+    If living(0,count) == 0 && (eventType == 0 || waves == 0)
+        EndChallenge()
+    EndIf
+EndFunction
+
+Function EliteDeath()
+    If affix == 6 && !triggered
+        triggered = True
+        champion.Resurrect()
+        If !champion.IsDead()
+            champion.RemoveFromAllFactions()
+            champion.SetCrimeFaction(None)
+            champion.AddToFaction(SideA)
+            champion.IgnoreFriendlyHits(True)
+            champion.SetActorValue("Aggression", 1.0)
+            champion.DamageActorValue("Health", champion.GetActorValue("Health") * 0.55)
+            champion.StartCombat(Game.GetPlayer())
+            Debug.Notification("复生者再次站了起来。")
+            Return
+        EndIf
+    EndIf
+    paid = True
+    If terrain && affix == 3
+        WESense.Track(None)
+    EndIf
+    If !trialScene
+        champion.AddItem(Vanilla(15), 35 + tier * 15, True)
+        champion.AddItem(Vanilla(0x63B45), 1, True)
+    EndIf
+    If affix == 8
+        Int remaining = 2
+        While remaining > 0 && count < members.Length
+            spawningFragment = True
+            Actor fragment = Spawn(Wolves, count, 0)
+            spawningFragment = False
+            If fragment
+                fragment.SetScale(0.65)
+                fragment.Enable(False)
+                fragment.StartCombat(Game.GetPlayer())
+            EndIf
+            remaining -= 1
+        EndWhile
+    EndIf
+EndFunction
+
+Function EliteAction(Actor player)
+    Float ratio = champion.GetActorValuePercentage("Health")
+    If affix == 1
+        Float desired = (1.0 - ratio) * 0.55
+        champion.ModActorValue("AttackDamageMult", desired - bonus)
+        bonus = desired
+    ElseIf affix == 10
+        If !triggered && ratio < 0.32
+            triggered = True
+            bonus = 320.0
+            nextProc = age + 7.0
+            champion.ModActorValue("DamageResist", bonus)
+            (Vanilla(0x5AD5C) as Spell).Cast(champion, champion)
+        ElseIf bonus > 0 && age >= nextProc
+            champion.ModActorValue("DamageResist", 0.0 - bonus)
+            bonus = 0.0
+        EndIf
+    ElseIf age >= nextProc && champion.IsInCombat()
+        If affix == 3 && terrain && WESense.Consume(champion)
+            champion.RestoreActorValue("Health", 12.0)
+            nextProc = age + 3.0
+        ElseIf affix == 7
+            Int i = 0
+            While i < count
+                If members[i] != champion && !members[i].IsDead() && members[i].IsInFaction(SideA) && members[i].GetDistance(champion) <= 900.0
+                    members[i].RestoreActorValue("Health", 15.0)
+                    members[i].RestoreActorValue("Stamina", 25.0)
+                EndIf
+                i += 1
+            EndWhile
+            nextProc = age + 9.0
+        ElseIf champion.GetCombatTarget() == player && player.IsDetectedBy(champion) && champion.HasLOS(player)
+            Float range = champion.GetDistance(player)
+            If affix == 4 && terrain && range > 1500.0
+                Float angle = player.GetAngleZ() + player.GetHeadingAngle(champion)
+                Float[] spot = WESense.Ground(player, 860.0 * Math.Sin(angle), 860.0 * Math.Cos(angle), False)
+                If spot && spot.Length == 3 && !champion.IsDead() && champion.GetWorldSpace() == player.GetWorldSpace()
+                    champion.MoveTo(player, spot[0], spot[1], spot[2], False)
+                EndIf
+                nextProc = age + 14.0
+            ElseIf range < 1800.0 && (affix == 5 || affix == 9)
+                Int spellID = 0x2DD29
+                If affix == 9
+                    spellID = 0x2B96C
+                EndIf
+                (Vanilla(spellID) as Spell).Cast(champion, player)
+                nextProc = age + 10.0
+            EndIf
+        EndIf
+    EndIf
+EndFunction
+
+Function EndChallenge()
+    If measuring && !trialScene && adaptive
+        Float duration = age - fightStart
+        Float damage = startHP - lowHP
+        If duration >= 45.0 || damage > 0.4
+            history = history*0.6 - 7.0
+        ElseIf duration < 15.0 && damage < 0.15 && Living(0,count) == 0
+            history = history*0.6 + 4.0
+        Else
+            history = history*0.6
+        EndIf
+    EndIf
+    If terrain && affix == 3
+        WESense.Track(None)
+    EndIf
+    measuring = False
+    champion = None
+    affix = 0
+    testAffix = 0
+    trialScene = False
 EndFunction

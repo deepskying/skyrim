@@ -101,7 +101,7 @@ class PluginTests(unittest.TestCase):
                     self.assertIn(master[form]['sig'], (b'NPC_', b'LVLN'))
 
     def test_readable_choice_boxes_and_setting_spell_script(self):
-        for name, buttons in (('WESettingsMenu', 8), ('WERobbery', 3), ('WEDirections', 2), ('WEWarning', 2), ('WEHelp', 2)):
+        for name, buttons in (('WESettingsMenu', 9), ('WEDifficulty', 4), ('WERobbery', 3), ('WEDirections', 2), ('WEWarning', 2), ('WEHelp', 2)):
             row = self.by_name[name]
             parts = list(subrecords(row['data']))
             self.assertEqual(dict(parts)[b'DNAM'], struct.pack('<I', 1)) # waits for input
@@ -236,6 +236,42 @@ class PluginTests(unittest.TestCase):
                 if cond != '-':
                     self.assertIn(f'ok[{book.CONDITIONS.index(cond)}]', rule)
 
+    def test_all_generated_wave_plans(self):
+        # Decode the emitted Papyrus arrays including zero-initialized slots.
+        src = (ROOT/'build/generated/WEBook.psc').read_text(encoding='utf-8-sig')
+        plans = re.findall(r'If id == (\d+)\s+((?:p\[\d+\] = -?\d+\s+)+)', src)
+        self.assertEqual([int(i) for i,_ in plans], list(range(6,65)))
+        for value,code in plans:
+            scene = int(value)
+            fields = [0]*16
+            for index, number in re.findall(r'p\[(\d+)\] = (-?\d+)', code):
+                fields[int(index)] = int(number)
+            mode,first,second,waves = fields[:4]
+            self.assertEqual(book.MODES[mode], book.EVENTS[scene][3])
+            self.assertEqual(first, len(book.EVENTS[scene][4]))
+            self.assertEqual(second, len(book.EVENTS[scene][5].strip('-')))
+            self.assertTrue(all(fields[4:4+first]+fields[10:10+second]))
+            self.assertEqual(waves,int(book.EVENTS[scene][6]))
+            for tier in range(5):
+                n = first + (second if mode == 2 else 0)
+                if scene in (11,64) or (tier >= 3 and (scene in (6,10) or mode == 8)):
+                    n += 1
+                amount = waves
+                if mode == 8 and tier == 4:
+                    amount = min(4, waves+1)
+                if mode == 8 and tier == 0:
+                    amount = max(1, waves-1)
+                self.assertLessEqual(n + second*amount + 2, 20, (scene,tier))
+
+    def test_elite_affixes_and_spell_links(self):
+        pex = (ROOT/'data/Scripts/WEController.pex').read_bytes()
+        for label in '狂暴 铁壁 嗜血 瞬影 雷霆 复生 统御 分裂 极寒 不屈'.split():
+            self.assertIn(label.encode('utf8'), pex)
+        self.assertEqual(self.parts['WEDifficulty'][b'DESC'].count(b'%.0f'), 5)
+        spells = {r['form']:edid(r) for r in records(GAME_ROOT/'SkyrimSE/Data/Skyrim.esm',{b'SPEL'})}
+        for form,key in [(0x2dd29,'LightningBolt'),(0x2b96c,'IceSpike'),(0x5ad5c,'Oakflesh')]:
+            self.assertEqual(spells[form],key)
+
     def test_native_bridge(self):
         dll = (ROOT/'data/SKSE/Plugins/WildernessSense.dll').read_bytes()
         pe = struct.unpack_from('<I', dll, 60)[0]
@@ -243,7 +279,7 @@ class PluginTests(unittest.TestCase):
         for symbol in (b'SKSEPlugin_Load', b'SKSEPlugin_Query', b'SKSEPlugin_Version'):
             self.assertIn(symbol + b'\0', dll)
         script = (ROOT/'data/Scripts/WESense.pex').read_bytes()
-        for name in (b'Request', b'Poll'):
+        for name in (b'Request', b'Poll', b'Assess', b'Track', b'Consume'):
             self.assertTrue(name in dll and name in script)
         self.assertIn(b'WildernessSense', (ROOT/'data/Scripts/WEController.pex').read_bytes())
 
