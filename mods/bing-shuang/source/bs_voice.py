@@ -20,13 +20,23 @@ for line in (ROOT / "story/Voice-Prologue.md").read_text("utf8").splitlines():
         key, cn, en = line.strip("| ").split(" | ")
         LINES[int(key[5:])] = cn, en
 assert sorted(LINES) == list(range(1, 113))
+SERANA = set()
+for line in (ROOT / "story/Voice-BS00-Gift.md").read_text("utf8").splitlines():
+    if line.startswith("| BS00-"):
+        key, role, cn, en = line.strip("| ").split(" | ")
+        num = int(key[5:])
+        if role != "E2":
+            SERANA.add(num)
+        LINES[num] = cn, en
+assert sorted(LINES) == list(range(1, 136))
 
 
 def pair(i):
     key = f"BS00-{i:03}"
     lips.TAKES.mkdir(exist_ok=True, parents=True)
     dest = lips.TAKES / f"SN01-{key}.wav"
-    shutil.copyfile(TAKES / (key + ".wav"), dest)
+    source = TAKES if i <= 112 else TAKES.parent / "gift/wav"
+    shutil.copyfile(source / (key + ".wav"), dest)
     return lips.generate(key, LINES[i][1])[:2]
 
 

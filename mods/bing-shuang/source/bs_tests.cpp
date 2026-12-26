@@ -4,6 +4,36 @@
 #include <cstring>
 using namespace bs00;
 int main() {
+    static_assert(sizeof(Progress) == 144);
+    Progress oldSave{};
+    oldSave.heard[61] = oldSave.heard[64] = 1;
+    Exchange migrated{};
+    migrated.plan(oldSave, {}, true, true);
+    if (migrated.next || migrated.delivered)
+        return 15;
+    oldSave.heard[64] = 0;
+    oldSave.heard[124] = 1;
+    Exchange interrupted{};
+    interrupted.plan(oldSave, {}, true, true);
+    interrupted.advance(137, false);
+    Context inside{};
+    inside.escorted = true;
+    interrupted.plan(oldSave, inside, false, false);
+    if (interrupted.next || !interrupted.deferred || interrupted.delivered)
+        return 16;
+    interrupted.plan(oldSave, inside, false, true);
+    for (int slot : {150, 140, 149, 144, 145, 146, 148}) {
+        if (interrupted.next != slot)
+            return 17;
+        interrupted.advance(slot, false);
+        Exchange reloaded;
+        std::memcpy(&reloaded, &interrupted, sizeof(reloaded));
+        reloaded.plan(oldSave, inside, false, true);
+        if (reloaded.next != interrupted.next)
+            return 18;
+    }
+    if (!interrupted.finished || !interrupted.delivered)
+        return 19;
     int paths = 0;
     for (int choice = 73; choice <= 77; ++choice)
         for (bool mother : {true, false})
@@ -83,6 +113,47 @@ int main() {
                         take(87);
                         take(60);
                         take(61);
+                        Exchange x{};
+                        x.plan(m, c, false, true);
+                        for (int slot : {151, 130, 131, 132, 133}) {
+                            if (x.next != slot)
+                                return 7;
+                            x.advance(slot, true);
+                        }
+                        if (!choices(m, c, x)[124] || !choices(m, c, x)[125])
+                            return 8;
+                        auto declined = m;
+                        declined.heard[125] = 1;
+                        if (!choices(declined, c, x)[126])
+                            return 9;
+                        m.heard[124] = 1;
+                        x.plan(m, c, false, true);
+                        if (x.next || choices(m, c, x)[126])
+                            return 10;
+                        x.plan(m, c, true, !rushed);
+                        if (rushed) {
+                            if (x.next != 152)
+                                return 11;
+                            x.advance(152, true);
+                            c.escorted = true;
+                            x.plan(m, c, false, true);
+                            if (x.next != 150)
+                                return 12;
+                            x.advance(150, true);
+                        } else {
+                            for (int slot : {136, 138, 139})
+                                x.advance(slot, true);
+                        }
+                        if (!x.delivered)
+                            return 13;
+                        x.advance(140, true);
+                        x.advance(rushed ? 149 : 141, true);
+                        for (int slot : {142, 143, 144, 145, 146, 147})
+                            x.advance(slot, true);
+                        x.plan(m, c, true, true);
+                        if (x.next || !x.finished || !choices(m, c, x)[126])
+                            return 14;
+                        m.heard[126] = 1;
                         take(mother ? 89 : 63);
                         ++paths;
                     }

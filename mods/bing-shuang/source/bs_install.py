@@ -39,7 +39,7 @@ def install():
     ):
         raise ValueError("Unexpected MO2 path")
     original = digest(current)
-    with zipfile.ZipFile(BASE) as baseline:
+    with zipfile.ZipFile(BASE.with_name("BingShuang-2.1.0.zip")) as baseline:
         for name in baseline.namelist():
             if not name.endswith("/") and hashlib.sha256(
                 baseline.read(name)
@@ -54,9 +54,15 @@ def install():
                 if (stage / name).exists() and name not in baseline.namelist():
                     raise ValueError(name)
             archive.extractall(stage)
+        # The old combined response now ends before the invitation. Retire only
+        # the two verified, unmodified assets from the private staging copy.
+        retired = {stem(61, 2) + ext for ext in (".wav", ".lip")}
+        assert retired == set(baseline.namelist()) - set(archive.namelist())
+        for name in retired:
+            (stage / name).unlink()
         meta = stage / "meta.ini"
         data, n = re.subn(
-            rb"(?m)^version=2\.0\.3(?=\r?$)",
+            rb"(?m)^version=2\.1\.0(?=\r?$)",
             b"version=" + VERSION.encode(),
             meta.read_bytes(),
         )
@@ -70,7 +76,7 @@ def install():
                     if (stage / (stem(i, pos) + ext)).stat().st_size < 20:
                         raise ValueError(i)
         expected = digest(stage)
-        assert set(original) <= set(expected)
+        assert set(original) - retired <= set(expected)
         backup = backups / datetime.now().strftime("BS00-before-%Y%m%d-%H%M%S")
         backup.mkdir()
         if digest(current) != original:

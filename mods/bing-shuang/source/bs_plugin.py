@@ -6,17 +6,18 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 from build import fields, sub, z, u, p, records, record, group, LOCAL, DLL, PLUGIN
-from bs_voice import ROOT, WORK, LINES, pair
+from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 Q = LOCAL + 0xA00
 D, I, G, B = [LOCAL + x for x in (0xB00, 0xC00, 0xD00, 0xE00)]
 F = LOCAL + 0xF00
 VOICE = "Sound/Voice/BingShuang.esp/FemaleYoungEager"
+SERANA_TOPICS = {key + 17 for key in SERANA}
 OBJECTIVES = {
     10: "与黎明峡谷入口附近的冰霜交谈",
     20: "接下调查幽窟地穴的任务，回峡谷口找冰霜",
@@ -24,6 +25,9 @@ OBJECTIVES = {
     40: "和冰霜商量如何处置吸血鬼",
     50: "与冰霜探索幽窟地穴，留意她的发现",
     60: "与冰霜谈谈石棺里的发现",
+    65: "结束对话，听冰霜和瑟拉娜商谈研究请求，再与冰霜确认",
+    70: "和冰霜一起护送瑟拉娜，在沃基哈尔城堡正门前稍候",
+    75: "与冰霜谈谈回家的事",
 }
 
 
@@ -32,6 +36,7 @@ def routes():
     for line in (SOURCE / "BS00.txt").read_text("utf8").splitlines():
         i, title, *takes = line.split()
         assert int(i) not in result and takes
+        assert all((int(key) in SERANA) == (int(i) in SERANA_TOPICS) for key in takes)
         result[int(i)] = title, list(map(int, takes))
     assert {x for _, ids in result.values() for x in ids} == set(LINES)
     return result
@@ -150,7 +155,7 @@ def compile_esp(base, graph):
                 + sub("NAM2", b"\0")
                 + sub("NAM3", b"\0")
             )
-        info += cond(72, LOCAL + 0x805)
+        info += cond(72, 0x01002B6C if n in SERANA_TOPICS else LOCAL + 0x805)
         if root:
             info += cond(74, G + n)
         groups["DIAL"].append(
@@ -167,7 +172,10 @@ def compile_esp(base, graph):
 
 
 def stem(n, pos):
-    return f"{VOICE}/bs00_bsn{n:03}_{0xC00 + n:08x}_{pos}"
+    voice = (
+        "Sound/Voice/BingShuang.esp/DLC1SeranaVoice" if n in SERANA_TOPICS else VOICE
+    )
+    return f"{voice}/bs00_bsn{n:03}_{0xC00 + n:08x}_{pos}"
 
 
 def verify(esp, graph):

@@ -12,7 +12,80 @@ struct Progress {
 struct Context {
     bool assigned{}, outside{}, crypt{}, awake{}, escorted{};
 };
-inline Flags choices(const Progress &m, Context c) {
+// Keep the 2.1.0 Progress layout intact. The conversation cursor is the next INFO slot.
+struct Exchange {
+    uint16_t next{};
+    bool introduced{}, offered{}, delivered{}, deferred{}, finished{};
+    void advance(unsigned slot, bool knowsName) {
+        if (!slot || slot != next)
+            return;
+        switch (slot) {
+        case 151:
+            introduced = true;
+            next = 130;
+            break;
+        case 133:
+            offered = true;
+            next = 0;
+            break;
+        case 136:
+        case 137:
+            next = 138;
+            break;
+        case 139:
+        case 150:
+            delivered = true;
+            next = 140;
+            break;
+        case 140:
+            next = deferred ? 149 : 141;
+            break;
+        case 141:
+        case 149:
+            next = knowsName ? 142 : 144;
+            break;
+        case 146:
+            next = introduced ? 147 : 148;
+            break;
+        case 147:
+        case 148:
+            finished = true;
+            next = 0;
+            break;
+        case 152:
+            deferred = true;
+            next = 0;
+            break;
+        default:
+            ++next;
+        }
+    }
+    void plan(const Progress &m, Context c, bool atDoor, bool recovered) {
+        auto &h = m.heard;
+        if (!h[61] || h[125] || h[127] || finished || m.waiting ||
+            (!h[124] && (h[126] || h[63] || h[64] || h[65] || h[89])))
+            return;
+        if (!h[124]) {
+            if (c.escorted)
+                next = 0;
+            else if (!offered && !next)
+                next = 151;
+            return;
+        }
+        if (c.escorted && !delivered && !deferred) {
+            deferred = true;
+            next = 0;
+        }
+        if (next || delivered)
+            return;
+        if (deferred) {
+            if (recovered && c.escorted)
+                next = 150;
+        } else if (atDoor)
+            next = recovered ? (introduced ? 136 : 137) : 152;
+    }
+};
+inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
     Flags g{};
     auto &h = m.heard;
     auto offer = [&](int i) {
@@ -148,7 +221,17 @@ inline Flags choices(const Progress &m, Context c) {
                 offer(60);
         } else if (!h[61])
             offer(61);
-        else if (!h[63] && !h[64] && !h[65] && !h[89]) {
+        else if (!h[126] && !h[63] && !h[64] && !h[65] && !h[89]) {
+            if (h[125] || h[127] || x.finished || c.escorted)
+                offer(126);
+            else if (!h[124]) {
+                if (x.offered) {
+                    offer(124);
+                    offer(125);
+                } else
+                    offer(127);
+            }
+        } else if (!h[63] && !h[64] && !h[65] && !h[89]) {
             offer((h[32] || h[72]) ? 89 : 63);
             if (!c.escorted)
                 offer(64);
