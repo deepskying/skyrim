@@ -4,12 +4,19 @@ using Serial = SKSE::SerializationInterface;
 constexpr std::uint32_t tag = 0x534e3031;
 Memory m;
 RE::TESQuest *quest{};
-std::array<RE::TESGlobal *, 384> gates{};
-std::array<RE::TESTopic *, 384> topics{};
+bool alternateGreeting{};
+RE::TESQuest *dragonRising{}, *war{};
+RE::BGSKeyword *fireDamage{}, *restoreHealth{};
+std::array<RE::TESGlobal *, 480> gates{};
+std::array<RE::TESTopic *, 480> topics{};
 RE::FormID infoBase{}, dg{}, castle{}, crypt{};
 struct Session {
     float next{}, last{}, quiet{}, retry{}, still{}, busy{};
-    bool fighting{}, active{}, alone{}, healthy{}, vamp{};
+    bool fighting{}, active{}, alone{}, healthy{}, vamp{}, armed{}, sleeping{};
+    float postCombat{}, fireUntil{}, lastCare{}, careHP{}, shieldUntil{}, hotUntil{};
+    float recentBattle{};
+    bool witnessed{}, hurt{}, awaitHealing{};
+    float lastHP{}, lastPlayerHP{};
     unsigned speaking{};
 } s;
 void gate(int i, bool yes = true) {
@@ -32,14 +39,26 @@ void install() {
         m = {};
         resetSession();
     });
-    ser->SetSaveCallback([](Serial *io) { io->WriteRecord(tag, 1, m); });
+    ser->SetSaveCallback([](Serial *io) { io->WriteRecord(tag, 2, m); });
     ser->SetLoadCallback([](Serial *io) {
         m = {};
         resetSession();
         std::uint32_t type, version, size;
         while (io->GetNextRecordInfo(type, version, size)) {
-            if (type == tag && version == 1 && size == sizeof(m) && io->ReadRecordData(m) != sizeof(m))
-                m = {};
+            if (type != tag)
+                continue;
+            if (version == 2 && size == sizeof(m)) {
+                if (io->ReadRecordData(m) != sizeof(m))
+                    m = {};
+            } else if (version == 1 && size == 460) {
+                // 0.2/0.3 stored 416 choices followed by the same 44-byte timer/counter tail.
+                static_assert(sizeof(Memory) == 524 && offsetof(Memory, travel) == 480);
+                std::array<std::uint8_t, 460> old{};
+                if (io->ReadRecordData(old.data(), size) == size) {
+                    std::copy_n(old.begin(), 416, m.seen.begin());
+                    std::memcpy(reinterpret_cast<std::uint8_t *>(&m) + 480, old.data() + 416, 44);
+                }
+            }
         }
     });
 }
@@ -51,6 +70,9 @@ void options() {
     clear();
     auto &h = m.seen;
     auto any = [](std::initializer_list<int> ids) { return m.any(ids); };
+    gate(416, !alternateGreeting && !h[Awakened] && !h[Intro]);
+    gate(30, !s.vamp);
+    gate(422, s.vamp);
     gate(4, h[OtherVampires]);
     gate(11, h[OtherVampires]);
     gate(23, !s.vamp);
@@ -67,6 +89,17 @@ void options() {
     bool known = any({57, 59, 61, 357, 359}), named = any({56, 60, 62, 356});
     bool privateTalk = human && s.alone && s.healthy && !m.threatened() && early;
     if (early) {
+        gate(72, !m.threatened());
+        gate(453, m.threatened());
+        gate(142, h[OrderKnown]);
+        offer(h[424] && s.recentBattle > now, {425});
+        offer(h[FireHit] && s.fireUntil > now && s.hotUntil < now, {426});
+        auto mq = dragonRising && dragonRising->IsCompleted();
+        offer(h[429] && !h[431], {430});
+        gate(431, h[429] && mq && !h[431]);
+        offer(h[432] && mq, {433});
+        offer(h[455], {456, 457, 460});
+        offer(h[461], {462, 464});
         offer(!outside && h[55] && !known && !named, {56, 60, 356});
         if (!known && !any({58, 63, 358, 360})) {
             if (h[56]) {
@@ -84,23 +117,43 @@ void options() {
         if (human && !m.hint() && !m.asked() && !m.resolved())
             gate(outside ? 80 : 79);
         offer(human && h[84] && s.healthy && !m.asked(), {85});
+        offer(h[449] && human && !m.asked(), {450});
         if (privateTalk && m.asked() && !m.resolved()) {
             if (!any({89, 338, 104, 348})) {
                 gate(h[337] ? 338 : 89);
                 gate(348);
-            } else {
+            } else if (!any({90, 91, 92, 93, 339, 340, 341, 342, 125})) {
                 gate(125);
+            } else {
+                gate(466, h[96] && !any({101, 466}));
+                gate(467, h[97] && !any({102, 467}));
+                gate(468, h[97] && !any({103, 468}));
+                gate(447, !any({447, 448}));
+                gate(469, !m.accepted() || !s.armed);
+                gate(470, !m.accepted() || !s.armed);
+                gate(477, any({109, 380}));
+                gate(478, any({109, 380}));
+                gate(479, any({98, 379}));
                 gate(377);
                 gate(378);
                 gate(379);
                 gate(380);
-                gate(372, any({94, 95}));
+                gate(372, m.accepted());
                 gate(373, !h[374] && !h[373]);
             }
+            gate(105, s.armed);
+            gate(448, !any({447, 448}));
             gate(96, !h[96]);
             gate(97, !h[97]);
             gate(109);
             gate(110);
+        }
+        if (m.personal() && human && s.alone) {
+            offer(!any({107, 108, 114, 443}) && m.sinceGift < 90, {475, 476});
+            if (h[443] && !any({444, 445, 446})) {
+                gate(444);
+                gate(m.guarded() ? 446 : 445);
+            }
         }
         offer(m.refused() && human && s.alone, {113});
         if (h[114] && h[105] && s.alone && human && !any({115, 334, 116, 117})) {
@@ -108,10 +161,21 @@ void options() {
             gate(116);
             gate(117);
         }
-        offer(h[118] && h[110], {119});
-        offer(h[110] && m.sinceGift > 300, {120});
+        offer(h[118] && m.bottled(), {119});
+        offer(m.bottled() && m.sinceGift > 300, {120});
         offer(s.vamp && h[121], {122, 123, 124});
         if (!m.closed()) {
+            if (h[435] && !m.answered()) {
+                for (int choice : {436, 437, 438, 439, 440, 442})
+                    gate(choice);
+                gate(441, h[OrderKnown]);
+            }
+            if (h[147] && !any({148, 149, 150, 472, 473, 474})) {
+                gate(472);
+                gate(473);
+                gate(474, m.promised());
+            }
+            gate(471, h[154] && !any({155, 156, 471}));
             offer(h[126] && !h[127], {127, 134});
             if (h[Isran] && !h[Hunt] && !m.first() && outside)
                 gate(355);
@@ -140,6 +204,7 @@ void options() {
                 gate(190);
                 gate(191);
             }
+            gate(365, h[OrderKnown] && any({136, 137}) && !m.answered());
             gate(148, m.promised());
             gate(155, m.promised());
             gate(336, m.first() && !m.advice() && m.answered());
@@ -154,9 +219,9 @@ void options() {
         }
         offer(m.threatened(), {170});
         offer(h[176], {177});
-        offer(h[200], {201, 203});
+        offer(h[200] && !m.threatened() && !h[Slept], {201, 203});
         offer(h[205], {206, 207, 208, 209});
-        offer(h[212], {213, 214, 215, 216});
+        offer(any({212, 451}), {213, 214, 215, 216});
         offer(h[228], {229, 230, 232});
         offer(h[233], {234, 236, 237, 238});
         offer(h[239], {240, 242});
@@ -203,6 +268,14 @@ void options() {
 void stock(unsigned id) {
     auto &h = m.seen;
     switch (id) {
+    case 0xb668:
+    case 0x1197d:
+        h[Awakened] = 1;
+        break;
+    case 0x4a1f:
+    case 0x4a2b:
+        h[Succession] = 1;
+        break;
     case 0x11967:
     case 0xb676:
     case 0x19f13:
@@ -264,8 +337,13 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             m.seen[GiftRefused] = 1;
         if (e->speakerRef->GetFormID() != refID)
             return done;
-        auto i = id - infoBase;
+        auto local = id - infoBase;
+        auto i = local >= 0x8a0 && local < 0x8e0 ? 416 + local - 0x8a0 : local - 0xb80;
         if (!end) {
+            if (i == 94 || i == 95 || i == 469 || i == 470) {
+                s.armed = m.asked() && !m.resolved() && !s.vamp && s.alone && s.healthy;
+                gate(105, s.armed);
+            }
             s.busy = now + 45;
             s.speaking = id;
             return done;
@@ -274,7 +352,10 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             s.busy = now + 5;
             s.speaking = 0;
         }
-        if (i > 0 && i < topics.size() && topics[i]) {
+        if (i == 416) {
+            m.seen[Awakened] = 1;
+            m.finish(416);
+        } else if (i > 0 && i < topics.size() && topics[i]) {
             auto p = RE::PlayerCharacter::GetSingleton();
             auto a = e->speakerRef->As<A>();
             if (!p || !a)
@@ -282,9 +363,21 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             if (topics[i]->data.subtype == RE::DIALOGUE_DATA::Subtype::kScene &&
                 (a->IsInCombat() || p->IsInCombat()))
                 return done;
-            if ((i == 105 || i == 110) && (a->IsInCombat() || p->IsInCombat() || isVamp(p) || !m.asked() ||
-                                           m.resolved() || !m.early() || dist(p, a) > 5))
-                return done;
+            if (i == 105 || i == 110 || i == 478) {
+                bool bottle = false;
+                if (i != 105) {
+                    auto inv = p->GetInventoryCounts(
+                        [](RE::TESBoundObject &obj) { return obj.GetFormID() == dg + 0x18ef3; });
+                    bottle = !inv.empty() && inv.begin()->second > 0;
+                }
+                bool ok = m.canFinish(i, s.armed, bottle) && !isVamp(p) && !a->IsInCombat() &&
+                          !p->IsInCombat() && s.active && s.alone && ratio(p) >= .8f && dist(p, a) <= 5;
+                s.armed = false;
+                if (!ok) {
+                    options();
+                    return done;
+                }
+            }
             m.finish(i);
             auto calendar = RE::Calendar::GetSingleton();
             if (i == 209)
@@ -298,6 +391,77 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         return done;
     }
 } listener;
+// These observations expire with the encounter. Never infer a hit from equipped gear alone.
+struct Observations : RE::BSTEventSink<RE::TESHitEvent>,
+                      RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
+                      RE::BSTEventSink<RE::TESSleepStartEvent>,
+                      RE::BSTEventSink<RE::TESSleepStopEvent> {
+    static constexpr auto done = RE::BSEventNotifyControl::kContinue;
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent *e,
+                                          RE::BSTEventSource<RE::TESHitEvent> *) override {
+        if (!loaded || !s.active || !m.early() || !e || !e->cause || !e->target || !e->cause->IsPlayerRef())
+            return done;
+        auto a = RE::TESForm::LookupByID<A>(refID);
+        auto p = RE::PlayerCharacter::GetSingleton();
+        auto target = e->target->As<A>();
+        bool skip = false;
+        if (!alive(a) || !alive(target) || !target->IsHostileToActor(p) || dist(a, target) > 7 ||
+            !a->HasLineOfSight(target, skip))
+            return done;
+        s.witnessed = true;
+        if (e->flags.any(RE::TESHitEvent::Flag::kBashAttack)) {
+            auto armor = RE::TESForm::LookupByID<RE::TESObjectARMO>(e->source);
+            if (armor && armor->IsShield() && dist(a, target) < 4)
+                s.shieldUntil = now + 100;
+        }
+        return done;
+    }
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESMagicEffectApplyEvent *e,
+                                          RE::BSTEventSource<RE::TESMagicEffectApplyEvent> *) override {
+        if (!loaded || !s.active || !m.early() || !e || !e->caster || !e->target)
+            return done;
+        auto eff = RE::TESForm::LookupByID<RE::EffectSetting>(e->magicEffect);
+        auto a = RE::TESForm::LookupByID<A>(refID);
+        if (!eff || !alive(a))
+            return done;
+        auto target = e->target->As<A>();
+        if (target == a && e->caster->IsPlayerRef() && restoreHealth && eff->HasKeyword(restoreHealth) &&
+            s.lastHP > 0 && s.lastHP < .99f) {
+            s.careHP = s.lastHP;
+            s.lastCare = now + 5;
+            s.awaitHealing = true;
+        }
+        if (fireDamage && eff->HasKeyword(fireDamage)) {
+            auto attacker = e->caster->As<A>();
+            if (target == a && attacker && attacker->IsHostileToActor(a)) {
+                s.hotUntil = now + 20;
+                s.fireUntil = now + 150;
+                m.seen[FireHit] = 1;
+            }
+            if (e->caster->IsPlayerRef() && alive(target) && target != a && target->IsHostileToActor(a) &&
+                dist(a, target) < 4)
+                s.postCombat = now + 100;
+        }
+        return done;
+    }
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStartEvent *,
+                                          RE::BSTEventSource<RE::TESSleepStartEvent> *) override {
+        s.sleeping = loaded && s.active && m.early() && !s.fighting;
+        return done;
+    }
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESSleepStopEvent *e,
+                                          RE::BSTEventSource<RE::TESSleepStopEvent> *) override {
+        if (loaded && s.active && s.sleeping && e && !e->interrupted) {
+            if (m.answered())
+                m.seen[Rested] = 1;
+            if (m.any({200, 465}) && !m.seen[204] && !m.threatened())
+                m.seen[Slept] = 1;
+        }
+        s.sleeping = false;
+        return done;
+    }
+} observations;
+
 void init(RE::TESDataHandler *d) {
     quest = d->LookupForm<RE::TESQuest>(0x2f65, "Dawnguard.esm");
     if (!quest || !d->LookupForm<RE::TESQuest>(0x800, file)) {
@@ -305,14 +469,27 @@ void init(RE::TESDataHandler *d) {
         return;
     }
     dg = quest->GetFormID() - 0x2f65;
+    alternateGreeting = d->LookupLoadedModByName("SeranaDialogAddon.esp") != nullptr;
+    dragonRising = RE::TESForm::LookupByID<RE::TESQuest>(0x2610c);
+    war = RE::TESForm::LookupByID<RE::TESQuest>(0x29940);
+    fireDamage = RE::TESForm::LookupByID<RE::BGSKeyword>(0x1cead);
+    restoreHealth = RE::TESForm::LookupByID<RE::BGSKeyword>(0x1ceb0);
     crypt = dg + 0x4ee8;
     castle = dg + 0x4c20;
     for (unsigned i = 1; i < topics.size(); ++i) {
-        topics[i] = d->LookupForm<RE::TESTopic>(0xa00 + i, file);
-        gates[i] = d->LookupForm<RE::TESGlobal>(0xd00 + i, file);
+        if (i >= 384 && i < 416)
+            continue;
+        if (i != 416)
+            topics[i] = d->LookupForm<RE::TESTopic>(i < 384 ? 0xa00 + i : 0x860 + i - 416, file);
+        gates[i] = d->LookupForm<RE::TESGlobal>(i < 384 ? 0xd00 + i : 0x970 + i - 416, file);
     }
-    infoBase = d->LookupFormID(0xb81, file) - 1;
-    RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&listener);
+    infoBase = d->LookupFormID(0xb81, file) - 0xb81;
+    auto events = RE::ScriptEventSourceHolder::GetSingleton();
+    events->AddEventSink(&listener);
+    events->AddEventSink<RE::TESHitEvent>(&observations);
+    events->AddEventSink<RE::TESMagicEffectApplyEvent>(&observations);
+    events->AddEventSink<RE::TESSleepStartEvent>(&observations);
+    events->AddEventSink<RE::TESSleepStopEvent>(&observations);
 }
 int choose(A *p, bool interior) {
     auto &h = m.seen;
@@ -320,13 +497,14 @@ int choose(A *p, bool interior) {
     const bool longTalk = m.sinceTalk >= 240;
     if (h[Island]) {
         if (!h[GateScene] && !any({171, 224}))
-            return m.travel > 480 ? 171 : 224;
+            return m.travel > 480 && !m.threatened() ? 171 : 224;
         return 0;
     }
     if (h[Coast]) {
         auto sky = RE::Sky::GetSingleton();
         bool clearCoast = sky && !sky->IsRaining() && !sky->IsSnowing() && !interior;
-        if (longTalk && !m.closed() && m.answered() && !m.advice() && !h[190] && !h[156]) {
+        if (longTalk && !m.closed() && m.answered() && !m.advice() && !h[190] && !h[156] && !h[471] &&
+            !m.threatened()) {
             if (h[Isran] && h[Hunt] && clearCoast)
                 return 157;
             if (any({128, 138, 181, 361, 367}))
@@ -343,25 +521,39 @@ int choose(A *p, bool interior) {
             return 286;
         return 0;
     }
+    if (h[Healed] && !h[454] && s.lastCare > now)
+        return 454;
+    if (s.recentBattle > now) {
+        if (!h[423] && s.shieldUntil > now)
+            return 423;
+        if (!h[424] && s.postCombat > now)
+            return 424;
+    }
+    if (h[Slept] && !h[428] && !m.threatened())
+        return 428;
     if (!h[Outside]) {
         if (!h[55] && h[Intro] && m.travel >= 10)
             return 55;
-        if (m.fights && !h[279] && longTalk)
+        if (s.recentBattle > now && s.witnessed && !h[279] && longTalk)
             return 279;
         return 0;
     }
     if (!h[64] && m.road < 35 && !interior)
         return 64;
     if (!s.vamp && !m.hint() && !m.asked() && !m.resolved() && !m.threatened() && !h[Changed]) {
-        if (!s.healthy)
+        if (!s.healthy && s.hurt)
             return m.fights && ratio(p) >= .5f ? 327 : 84;
         if (m.road > 300 && m.road < 420)
-            return 87;
+            return s.healthy ? 87 : 449;
     }
     if (longTalk) {
         if (!m.closed() && !m.first() && m.road >= 120) {
-            if (h[Isran] && h[Hunt])
+            if (h[Isran] && h[Hunt]) {
+                if (!interior && p->GetWorldspace() && p->GetWorldspace()->GetFormID() == 0x3c &&
+                    (p->GetPosition() - V{-151118, 122294, -13915}).Length() < 10000)
+                    return 435;
                 return 135;
+            }
             if (h[Isran])
                 return 179;
             if (h[OrderKnown])
@@ -382,11 +574,13 @@ int choose(A *p, bool interior) {
             return h[OrderKnown] && s.vamp ? 343 : 187;
         }
         if (m.sinceGift >= 300 && s.alone && !s.vamp) {
-            if (h[105] && !h[114])
-                return 114;
-            if (h[110] && !any({118, 120}))
+            if (m.personal() && !any({114, 443}))
+                return m.guarded() || h[469] ? 443 : 114;
+            if (m.bottled() && !any({118, 120}))
                 return 118;
         }
+        if (h[DragonSeen] && !h[429])
+            return 429;
         if (h[Empire] && !h[68])
             return 68;
         if (!h[163] && m.road >= 480 && (m.fights || m.travel >= 720))
@@ -394,12 +588,18 @@ int choose(A *p, bool interior) {
         if (m.road < 300)
             return 0;
         auto loc = p->GetCurrentLocation();
-        if (interior && loc && loc->HasKeyword(RE::TESForm::LookupByID<RE::BGSKeyword>(0x1cb87)) && !h[306])
-            return 306;
+        if (interior && loc && loc->HasKeyword(RE::TESForm::LookupByID<RE::BGSKeyword>(0x1cb87))) {
+            if (h[431] && !h[432])
+                return 432;
+            if (!h[306])
+                return 306;
+        }
+        if (h[Succession] && war && war->IsRunning() && !war->IsCompleted() && s.alone && !h[455])
+            return 455;
         float hour = RE::Calendar::GetSingleton()->GetHour();
         if ((hour >= 21 || hour < 4) && !m.threatened()) {
-            if (!h[200])
-                return 200;
+            if (!any({200, 465}))
+                return h[250] ? 465 : 200;
             if (h[209] && !h[289] && !s.vamp &&
                 RE::Calendar::GetSingleton()->GetDaysPassed() - m.undecidedDay > .5f)
                 return 289;
@@ -417,22 +617,22 @@ int choose(A *p, bool interior) {
             return 287;
         if (!h[205] && !m.threatened())
             return 205;
-        if (!h[212])
-            return 212;
+        if (!any({212, 451}))
+            return h[Intro] ? 212 : 451;
         if (!h[176] && h[Empire] && !h[72])
             return 176;
         if (!h[297])
             return 297;
         if (!h[233] && !s.vamp)
             return 233;
-        if (!h[266])
+        if (!h[266] && any({276, 277, 324, 326}))
             return 266;
         if (!h[239] && !h[214])
             return 239;
         if (!h[272])
             return 272;
-        if (!h[311] && !s.vamp && !h[209])
-            return 311;
+        if (!any({311, 461}) && !s.vamp && !h[209] && m.travel >= 600 && !m.threatened())
+            return h[KillOrder] ? 461 : 311;
         if (!h[328] && h[250] && hour < 12)
             return 328;
     }
@@ -479,10 +679,13 @@ void tick(A *p, A *a) {
             clear();
         }
         s.still = 0;
+        s.armed = false;
         s.fighting = false;
         return;
     }
     s.active = stage >= 5 && quest->IsRunning();
+    if (!RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
+        s.armed = false;
     s.vamp = isVamp(p);
     auto loc = p->GetCurrentLocation();
     auto place = loc ? loc->GetFormID() : 0;
@@ -527,8 +730,33 @@ void tick(A *p, A *a) {
     }
     if (s.vamp && m.asked() && !m.resolved())
         h[Changed] = 1;
+    auto hp = ratio(a), playerHP = ratio(p);
+    if (s.awaitHealing && now <= s.lastCare && hp > s.careHP + .01f) {
+        h[Healed] = 1;
+        s.lastCare = now + 150;
+        s.awaitHealing = false;
+    }
+    s.lastHP = hp;
+    if (s.lastPlayerHP > playerHP + .01f)
+        s.hurt = true;
+    if (playerHP >= .99f)
+        s.hurt = false;
+    s.lastPlayerHP = playerHP;
     const bool fighting = p->IsInCombat() || a->IsInCombat();
     if (fighting) {
+        s.armed = false;
+        if (!h[DragonSeen]) {
+            if (auto list = RE::ProcessLists::GetSingleton())
+                for (auto handle : list->highActorHandles) {
+                    auto x = handle.get();
+                    bool ignored = false;
+                    if (alive(x.get()) && x->HasKeyword(dragon) && dist(a, x.get()) < 55 &&
+                        a->HasLineOfSight(x.get(), ignored) && p->HasLineOfSight(x.get(), ignored)) {
+                        h[DragonSeen] = 1;
+                        break;
+                    }
+                }
+        }
         if (!s.fighting && p->IsInCombat() && a->IsInCombat()) {
             ++m.fights;
             s.fighting = true;
@@ -538,8 +766,13 @@ void tick(A *p, A *a) {
         clear();
         return;
     }
+    if (s.fighting)
+        s.recentBattle = now + 115;
     s.fighting = false;
+    if (s.recentBattle < now)
+        s.witnessed = false;
     if (now < s.quiet) {
+        s.armed = false;
         s.still = 0;
         clear();
         return;
@@ -560,8 +793,11 @@ void tick(A *p, A *a) {
                 break;
             }
         }
+    if (!s.healthy || !s.alone || s.vamp)
+        s.armed = false;
     if (enemy) {
         s.still = 0;
+        s.armed = false;
         clear();
         return;
     }

@@ -27,10 +27,20 @@ enum Fact {
     Changed,
     KillOrder,
     Intro,
-    GateScene
+    GateScene,
+    Awakened,
+    DragonSeen,
+    Succession,
+    Slept,
+    Rested,
+    Healed,
+    ShieldBash,
+    NearFire,
+    FireHit,
+    AskedOnce
 };
 struct Memory {
-    std::array<std::uint8_t, 416> seen{};
+    std::array<std::uint8_t, 480> seen{};
     float travel{}, road{}, sinceTalk{240}, sinceHint{240}, sinceAnswer{}, sinceGift{}, sinceShort{90},
         nightDay{-1}, undecidedDay{-1};
     std::uint32_t fights{}, previousFights{};
@@ -46,20 +56,21 @@ struct Memory {
                 return true;
         return false;
     }
-    constexpr bool promised() const { return any({49, 164, 148, 155}); }
-    constexpr bool threatened() const { return seen[168] && !seen[170]; }
+    constexpr bool promised() const { return any({49, 164, 148, 155, 474}); }
+    constexpr bool threatened() const { return any({168, 436}) && !seen[170]; }
     constexpr bool refused() const { return any({83, 99, 100, 106, 372, 377, 378}); }
-    constexpr bool resolved() const { return refused() || any({105, 110, 111, 112}); }
-    constexpr bool hint() const { return any({23, 79, 80, 84, 87, 327}); }
+    constexpr bool resolved() const { return refused() || any({105, 110, 111, 112, 477, 478, 479}); }
+    constexpr bool hint() const { return any({23, 79, 80, 84, 87, 327, 449}); }
     constexpr bool asked() const { return any({88, 337}); }
-    constexpr bool first() const { return any({126, 135, 179, 180, 296}); }
+    constexpr bool first() const { return any({126, 135, 179, 180, 296, 435}); }
     constexpr bool answered() const {
         return between(128, 132) || between(138, 142) || between(181, 185) || between(361, 365) ||
-               between(367, 371);
+               between(367, 371) || between(438, 441);
     }
     constexpr bool second() const { return any({145, 187, 343}); }
     constexpr bool closed() const {
-        return any({1, 134, 349, OwnArrival, 133, 186, 335, 366, 153, 191, Reported, 199, 336});
+        return any(
+            {1, 134, 349, OwnArrival, 133, 186, 335, 366, 153, 191, 436, 437, 442, Reported, 199, 336});
     }
     constexpr bool advice() const { return any({157, 192, 330, 331}); }
     constexpr bool early() const { return !any({Coast, Island, Hall}); }
@@ -70,7 +81,18 @@ struct Memory {
     }
     constexpr bool worry() const {
         return !closed() && !second() && answered() && sinceAnswer >= 360 &&
-               (fights > previousFights || travel >= 900);
+               (fights > previousFights || travel >= 900 || seen[Rested]);
+    }
+    constexpr bool personal() const { return seen[105]; }
+    constexpr bool bottled() const { return any({110, 478}); }
+    constexpr bool guarded() const { return any({96, 97, 101, 102, 103, 373, 374, 447, 448, 466, 467, 468}); }
+    constexpr bool accepted() const { return any({94, 95, 469, 470}); }
+    constexpr bool canFinish(int slot, bool armed, bool hasBottle) const {
+        if (!asked() || resolved() || !early() || seen[Changed] || threatened())
+            return false;
+        if (slot == 105)
+            return accepted() && armed;
+        return (slot == 110 || slot == 478) && any({109, 380}) && hasBottle;
     }
     constexpr void finish(int i) {
         if (seen[i])
@@ -83,7 +105,7 @@ struct Memory {
         }
         if (!oldHint && hint())
             sinceHint = 0;
-        if (i == 105 || i == 110)
+        if (i == 105 || i == 110 || i == 478)
             sinceGift = 0;
         if (i == 127 || i == 333 || i == 355)
             seen[Isran] = seen[Hunt] = 1;
@@ -92,7 +114,7 @@ struct Memory {
         if (i == 199 || i == 336)
             seen[Reported] = 1;
         if (i == 84 || i == 87 || i == 175 || i == 282 || i == 283 || i == 284 || i == 285 || i == 286 ||
-            i == 319 || i == 327)
+            i == 319 || i == 327 || i == 423 || i == 424 || i == 428 || i == 449 || i == 454)
             sinceShort = 0;
         else
             sinceTalk = sinceShort = 0;
@@ -150,4 +172,32 @@ constexpr bool checkConsent() {
     return m.resolved() && !m.refused() && !m.seen[110];
 }
 static_assert(checkConsent());
+static_assert(GateScene == 405 && AskedOnce < 416);
+constexpr bool checkInterrupted() {
+    Memory m;
+    m.finish(88);
+    m.finish(94);
+    if (m.canFinish(105, false, true) || !m.canFinish(105, true, false))
+        return false;
+    m.finish(106);
+    m.finish(113);
+    if (m.canFinish(105, true, true) || m.bottled())
+        return false;
+    Memory b;
+    b.finish(337);
+    b.finish(109);
+    if (b.canFinish(478, false, false) || !b.canFinish(478, false, true))
+        return false;
+    b.finish(478);
+    if (!b.resolved() || b.personal() || !b.bottled())
+        return false;
+    Memory g;
+    g.finish(435);
+    g.finish(436);
+    if (!g.closed() || !g.threatened())
+        return false;
+    g.finish(170);
+    return g.closed() && !g.threatened();
+}
+static_assert(checkInterrupted());
 } // namespace sn01

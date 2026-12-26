@@ -5,13 +5,27 @@ from lips import validate
 import wave
 from zipfile import ZipFile
 from build import NAME, ROOT, VERSION, fields, records, u, z
-from dialogue import EXTRA, INFO, TOPIC, QUEST, GATE, BRANCH, SPECIAL, graph
+from dialogue import (
+    fid,
+    WAKE,
+    WAKE_STEM,
+    WAKE_OPTIONS,
+    EXTRA,
+    INFO,
+    TOPIC,
+    QUEST,
+    GATE,
+    BRANCH,
+    SPECIAL,
+    graph,
+)
 
 
 def check(archive):
     routes, voices = graph()
     data = archive.read(NAME + ".esp")
     rows = {j: (t, list(fields(b))) for t, j, _, b in records(data)}
+    assert len(rows) == sum(1 for _ in records(data)), "Duplicate FormID"
     assert u(archive.read("SEQ/" + NAME + ".seq")) == QUEST
     assert archive.read("Scripts/SN01Voice.pex").startswith(bytes.fromhex("fa57c0de"))
     assert all(
@@ -25,30 +39,51 @@ def check(archive):
     assert {
         j - 0x02000000 for j, (t, _) in rows.items() if t == "INFO" and j < 0x03000000
     } == EXTRA.keys()
-    expected = set()
+    wake = rows[fid(INFO, WAKE)][1]
+    vanilla = rows[0x0200B668][1]
+    assert [v for k, v in wake if k == "CTDA"][:-1] == [
+        v for k, v in vanilla if k == "CTDA"
+    ]
+    assert u(dict(wake)["CTDA"], 12) == fid(GATE, WAKE)
+    assert u(dict(wake)["ENAM"]) & 4
+    for ident, extra in EXTRA.items():
+        links = [u(v) for k, v in rows[0x02000000 + ident][1] if k == "TCLT"]
+        assert all(fid(TOPIC, i) in links for i in extra)
+        assert (30 in extra) == (422 in extra)
+    assert dict(wake)["VMAD"] == dict(vanilla)["VMAD"]
+    assert u(dict(vanilla)["PNAM"]) == fid(INFO, WAKE)
+    assert [u(v) for k, v in wake if k == "TCLT"] == [
+        fid(TOPIC, i) for i in WAKE_OPTIONS
+    ]
+    assert [u(v) for k, v in rows[0x0201195E][1] if k == "TCLT"] == [fid(TOPIC, 421)]
+    assert dict(wake)["NAM1"] == z(voices["E01"][0])
+    prefix = f"Sound/Voice/{NAME}.esp/DLC1SeranaVoice/" + WAKE_STEM
+    with wave.open(io.BytesIO(archive.read(prefix + ".wav"))) as a:
+        validate(archive.read(prefix + ".lip"), a.getnframes() / a.getframerate())
+    expected = {prefix + ".wav"}
     for i, (key, title, replies, links) in routes.items():
-        topic = dict(rows[TOPIC + i][1])
-        info = rows[INFO + i][1]
+        topic = dict(rows[fid(TOPIC, i)][1])
+        info = rows[fid(INFO, i)][1]
         assert u(topic["QNAM"]) == QUEST
         assert u(dict(info)["ENAM"]) == (0x240 if links == ["@1194B"] else 0x200)
         if title:
             assert topic["FULL"] == z(title)
         assert [v for k, v in info if k == "NAM1"] == [z(voices[a][0]) for a in replies]
         assert [u(v) for k, v in info if k == "TCLT"] == [
-            0x02000000 + int(a[1:], 16) if a.startswith("@") else TOPIC + int(a)
+            0x02000000 + int(a[1:], 16) if a.startswith("@") else fid(TOPIC, int(a))
             for a in links
         ]
         conditions = [(u(v, 8), u(v, 12)) for k, v in info if k == "CTDA"]
         assert (72, 0x02002B6C) in conditions
         if key.startswith("*") or i in SPECIAL:
-            assert (74, GATE + i) in conditions and rows[GATE + i][0] == "GLOB"
+            assert (74, fid(GATE, i)) in conditions and rows[fid(GATE, i)][0] == "GLOB"
         if key.startswith("*"):
-            assert u(dict(rows[BRANCH + i][1])["SNAM"]) == TOPIC + i
-        if i in (109, 110, 380):
+            assert u(dict(rows[fid(BRANCH, i)][1])["SNAM"]) == fid(TOPIC, i)
+        if i in (109, 110, 380, 478):
             assert (47, 0x02018EF3) in conditions
         for n in [v[12] for k, v in info if k == "TRDT"]:
             edid = topic["EDID"][:-1].decode().lower()
-            name = f"Sound/Voice/{NAME}.esp/DLC1SeranaVoice/sn01_{edid}_{(INFO+i)&0xffffff:08x}_{n}.wav"
+            name = f"Sound/Voice/{NAME}.esp/DLC1SeranaVoice/sn01_{edid}_{(fid(INFO,i))&0xffffff:08x}_{n}.wav"
             expected.add(name)
             with wave.open(io.BytesIO(archive.read(name))) as audio:
                 validate(
@@ -74,10 +109,10 @@ def check(archive):
             a.startswith("@") or returns_to_stock(int(a)) for a in links
         )
 
-    assert all(returns_to_stock(i) for i in range(1, 55))
+    assert all(returns_to_stock(i) for i in [*range(1, 55), *range(417, 423)])
     # No direct jump from an inquiry to the personal handover.
     parents = lambda i: {j for j, (_, _, _, edges) in routes.items() if str(i) in edges}
-    assert parents(105) == {94, 95} and parents(106) == {94, 95}
+    assert parents(105) == {94, 95, 469, 470} and parents(106) == {94, 95, 469, 470}
     assert parents(110) == {109, 380}
     for i in (83, 99, 100, 104, 106, 110, 111, 112, 348, 372, 377, 378):
         assert not routes[i][3]

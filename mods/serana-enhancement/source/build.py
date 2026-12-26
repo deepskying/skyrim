@@ -13,7 +13,7 @@ from art import assets
 from verify import verify
 
 NAME = "SeranaNocturne"
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 LOCAL = 0x03000000
 ORDER = [
     "GLOB",
@@ -184,7 +184,7 @@ def check(data):
     assert rows[0][:3] == ("TES4", 0, 0x200)
     assert [v for k, v in fields(rows[0][3]) if k == "MAST"] == list(map(z, MASTERS))
     assert sum(t in ("MGEF", "SPEL") for t, *_ in rows) == 2 * len(SKILLS)
-    assert sum(t == "INFO" for t, *_ in rows) == len(dialogue.EXTRA) + len(
+    assert sum(t == "INFO" for t, *_ in rows) == 1 + len(dialogue.EXTRA) + len(
         dialogue.graph()[0]
     )
     ids = {fid: (kind, dict(fields(body))) for kind, fid, _, body in rows}

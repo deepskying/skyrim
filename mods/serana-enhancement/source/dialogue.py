@@ -12,21 +12,67 @@ SOURCE = Path(__file__).parent
 GAME = Path(os.getenv("SN_GAME", "C:/Users/linos/Desktop/games/+skyrim"))
 QUEST = 0x03000800
 TOPIC, INFO, GATE, BRANCH = (0x03000000 + i for i in (0xA00, 0xB80, 0xD00, 0xE80))
-# Only extend choices. Original responses, scripts, identity checks and links survive.
+
+
+# Keep every 0.3.x ID stable. The second bank uses unused ranges below 0xA00.
+def fid(base, slot):
+    if 0 < slot < 384:
+        return base + slot
+    assert 416 <= slot < 480
+    return (
+        0x03000000
+        + {TOPIC: 0x860, INFO: 0x8A0, GATE: 0x970, BRANCH: 0x9B0}[base]
+        + slot
+        - 416
+    )
+
+
+WAKE = 416
+WAKE_OPTIONS = (417, 418, 419, 420)
+WAKE_STEM = "dlc1vq01rn_dlc1vq01seranao_000008a0_1"
+
+
+def opening(slot):
+    return slot <= 54 or 416 <= slot <= 422
+
+
 EXTRA = {
     0xB668: [1, 6],
+    0x1195E: [421],
     0x11965: [12],
     0x11972: [12],
     0x1197C: [12],
-    0x11977: [7, 11, 14, 15, 19, 26, 30],
-    0x1196F: [7, 11, 14, 15, 19, 26, 30],
-    0x11962: [13, 15, 19, 26, 30],
-    0x11963: [13, 15, 19, 26, 30],
+    0x11977: [7, 11, 14, 15, 19, 26, 30, 422],
+    0x1196F: [7, 11, 14, 15, 19, 26, 30, 422],
+    0x11962: [13, 15, 19, 26, 30, 422],
+    0x11963: [13, 15, 19, 26, 30, 422],
     0x1197E: [34, 35, 36],
     0x1197F: [24, 25, 33, 43, 46, 49],
     0x1197A: [37, 40, 52, 43, 46, 49],
 }
-SPECIAL = {4, 11, 23, 26, 52, 96, 97, 109, 110, 148, 155}
+SPECIAL = {
+    4,
+    11,
+    23,
+    26,
+    30,
+    52,
+    72,
+    96,
+    97,
+    105,
+    109,
+    110,
+    142,
+    148,
+    155,
+    185,
+    365,
+    371,
+    422,
+    448,
+    453,
+}
 
 
 def graph():
@@ -43,14 +89,16 @@ def graph():
             continue
         slot, key, answers, *links = line.split()
         i = int(slot)
-        assert 0 < i < 384 and i not in routes
-        title = None if key == "-" else players[key.lstrip("*")]
+        assert (0 < i < 384 or 416 < i < 480) and i not in routes
+        title = None if key in ("-", "!") else players[key.lstrip("*")]
         replies = answers.split(",")
         assert all(a in voices for a in replies), line
         routes[i] = (key, title, replies, links)
-    reachable = set(sum(EXTRA.values(), [])) | {
-        i for i, (k, *_) in routes.items() if k.startswith(("*", "-"))
-    }
+    reachable = (
+        set(WAKE_OPTIONS)
+        | set(sum(EXTRA.values(), []))
+        | {i for i, (k, *_) in routes.items() if k.startswith(("*", "-"))}
+    )
 
     def visit(i, path):
         assert i not in path, path
@@ -65,12 +113,12 @@ def graph():
             visit(target, path + [i])
 
     for i in list(reachable):
-        visit(i, [])
+        visit(i, [97] if i in (467, 468) else [96] if i == 466 else [])
     assert reachable == routes.keys(), routes.keys() - reachable
     return routes, voices
 
 
-def stock(groups):
+def stock(groups, voices):
     from build import records, fields, sub, z, u, record, group, p
 
     data = GAME / "SkyrimSE/Data"
@@ -110,19 +158,48 @@ def stock(groups):
     assert sum(len(c) for _, c in children.values()) == len(EXTRA)
     for j, ((flags, body), children) in children.items():
 
-        def encode(blob, more=()):
+        def encode(blob, more=(), ident=0):
             out = b""
             for k, v in fields(blob):
+                if ident == 0x1195E and k == "TCLT":
+                    assert u(v) == 0x0201194B
+                    continue
+                if ident == 0xB668 and k == "PNAM":
+                    v = p(fid(INFO, WAKE))
+                if j == 0x0200B665 and k == "TIFC":
+                    v = p(3)
                 if k == "TRDT" and more:
-                    out += b"".join(sub("TCLT", p(TOPIC + i)) for i in more)
+                    out += b"".join(sub("TCLT", p(fid(TOPIC, i))) for i in more)
                     more = ()
                 out += sub(k, local[k](u(v)) if k in local else v)
             assert not more
             return out
 
         blob = b"".join(
-            record("INFO", i, f, encode(b, EXTRA[i & 0xFFFFFF])) for i, f, b in children
+            record("INFO", i, f, encode(b, EXTRA[i & 0xFFFFFF], i & 0xFFFFFF))
+            for i, f, b in children
         )
+        if j == 0x0200B665:
+            # Keep the vanilla force-greet fragment (unblocks activation) and quest checks.
+            # Only offer the new opener once, and never when SDA owns that script.
+            wake = b""
+            for k, v in fields(next(b for i, _, b in children if i == 0x0200B668)):
+                if k == "TCLT":
+                    continue
+                if k == "TRDT":
+                    wake += b"".join(
+                        sub("TCLT", p(fid(TOPIC, x))) for x in WAKE_OPTIONS
+                    )
+                if k == "ENAM":
+                    v = p(u(v) | 0x204)
+                if k == "NAM1":
+                    v = z(voices["E01"][0])
+                wake += sub(k, v)
+            wake += sub(
+                "CTDA",
+                st.pack("<IfIIIIII", 0, 1, 74, fid(GATE, WAKE), 0, 0, 0, 0xFFFFFFFF),
+            )
+            blob = record("INFO", fid(INFO, WAKE), 0, wake) + blob
         groups["DIAL"].append(
             record("DIAL", j, flags, encode(body)) + group(p(j), 7, blob)
         )
@@ -133,7 +210,7 @@ def add(groups):
     from build import record, sub, p, z, group
 
     routes, voices = graph()
-    ids = stock(groups)
+    ids = stock(groups, voices)
 
     def put(t, j, b):
         groups[t].append(record(t, j, 0, b))
@@ -145,6 +222,12 @@ def add(groups):
         + sub("DNAM", st.pack("<HBBII", 0x8011, 45, 0, 0, 0))
         + sub("NEXT", b"")
         + sub("ANAM", p(0)),
+    )
+
+    put(
+        "GLOB",
+        fid(GATE, WAKE),
+        sub("EDID", z("SN01Wake")) + sub("FNAM", b"f") + sub("FLTV", p(0)),
     )
 
     def cond(fn, arg, val=1, op=0, second=0, player=False):
@@ -177,14 +260,14 @@ def add(groups):
 
     for slot, (choice, *_) in routes.items():
         if choice.startswith("*"):
-            assign(slot, BRANCH + slot)
+            assign(slot, fid(BRANCH, slot))
     for i, (key, title, replies, links) in routes.items():
         root = key.startswith("*")
         tag = f"SN1N{i:03}"
         if root or i in SPECIAL:
             put(
                 "GLOB",
-                GATE + i,
+                fid(GATE, i),
                 sub("EDID", z("SN01Gate" + tag))
                 + sub("FNAM", b"f")
                 + sub("FLTV", p(0)),
@@ -192,30 +275,30 @@ def add(groups):
         if root:
             put(
                 "DLBR",
-                BRANCH + i,
+                fid(BRANCH, i),
                 sub("EDID", z("SN01Branch" + tag))
                 + sub("QNAM", p(QUEST))
                 + sub("TNAM", p(0))
                 + sub("DNAM", p(1))
-                + sub("SNAM", p(TOPIC + i)),
+                + sub("SNAM", p(fid(TOPIC, i))),
             )
         dial = sub("EDID", z(tag))
         if title:
             dial += sub("FULL", z(title))
         dial += sub("PNAM", st.pack("<f", 45))
         if root:
-            dial += sub("BNAM", p(BRANCH + i))
-        elif title:
-            dial += sub("BNAM", p(0x020038FB if i <= 54 else owners[i]))
+            dial += sub("BNAM", p(fid(BRANCH, i)))
+        elif title or key == "!":
+            dial += sub("BNAM", p(0x020038FB if opening(i) else owners[i]))
         dial += sub("QNAM", p(QUEST))
         dial += (
-            sub("DATA", p(0) if title else bytes.fromhex("00020e00"))
-            + sub("SNAM", b"CUST" if title else b"SCEN")
+            sub("DATA", p(0) if title or key == "!" else bytes.fromhex("00020e00"))
+            + sub("SNAM", b"CUST" if title or key == "!" else b"SCEN")
             + sub("TIFC", p(1))
         )
         info = (
             sub("ENAM", p(0x240 if links == ["@1194B"] else 0x200))
-            + sub("TPIC", p(TOPIC + i))
+            + sub("TPIC", p(fid(TOPIC, i)))
             + sub("PNAM", p(0))
             + sub("CNAM", b"\0")
         )
@@ -223,9 +306,9 @@ def add(groups):
             target = (
                 0x02000000 + int(link[1:], 16)
                 if link.startswith("@")
-                else TOPIC + int(link)
+                else fid(TOPIC, int(link))
             )
-            assert target in ids or target - TOPIC in routes
+            assert target in ids if link.startswith("@") else int(link) in routes
             info += sub("TCLT", p(target))
         for n, a in enumerate(replies, 1):
             info += (
@@ -235,27 +318,48 @@ def add(groups):
                 + sub("NAM3", b"\0")
             )
         info += cond(72, 0x02002B6C)
-        if i > 54:
+        if not opening(i):
             info += cond(58, 0x02002F65, 5, 0x60) + cond(58, 0x02002F65, 20, 0x80)
         if root or i in SPECIAL:
-            info += cond(74, GATE + i)
-        if i in (109, 110, 380):
+            info += cond(74, fid(GATE, i))
+        if i in (109, 110, 380, 478):
             info += cond(47, 0x02018EF3, 1, 0x60, player=True)
         if (
             79 <= i <= 112
             or 372 <= i <= 374
             or 377 <= i <= 380
+            or i
+            in (
+                443,
+                444,
+                445,
+                446,
+                447,
+                448,
+                449,
+                450,
+                466,
+                467,
+                468,
+                469,
+                470,
+                475,
+                476,
+                477,
+                478,
+                479,
+            )
             or i in (125, 337, 338, 339, 340, 341, 342, 348)
         ):
             info += cond(560, 0xA82BB, 0, player=True)
         groups["DIAL"].append(
-            record("DIAL", TOPIC + i, 0, dial)
-            + group(p(TOPIC + i), 7, record("INFO", INFO + i, 0, info))
+            record("DIAL", fid(TOPIC, i), 0, dial)
+            + group(p(fid(TOPIC, i)), 7, record("INFO", fid(INFO, i), 0, info))
         )
     print(
         len(routes),
         "topics,",
-        len({a for _, _, r, _ in routes.values() for a in r}),
+        len({a for _, _, r, _ in routes.values() for a in r}) + 1,
         "unique spoken lines",
     )
 
@@ -281,12 +385,18 @@ def assets(out, dest):
     out.write(dest / "SN01Voice.pex", "Scripts/SN01Voice.pex")
     out.writestr("SEQ/SeranaNocturne.seq", st.pack("<I", QUEST))
     routes, voices = graph()
+    wake_wav, wake_lip, *_ = lips.generate("E01", voices["E01"][1])
+    for path in (wake_wav, wake_lip):
+        out.write(
+            path,
+            "Sound/Voice/SeranaNocturne.esp/DLC1SeranaVoice/" + WAKE_STEM + path.suffix,
+        )
     files = {}
     for i, (_, _, replies, _) in routes.items():
         for n, key in enumerate(replies, 1):
             if key not in files:
                 files[key] = lips.generate(key, voices[key][1])[:2]
             wav, lip = files[key]
-            stem = f"Sound/Voice/SeranaNocturne.esp/DLC1SeranaVoice/sn01_sn1n{i:03}_{(INFO+i)&0xffffff:08x}_{n}"
+            stem = f"Sound/Voice/SeranaNocturne.esp/DLC1SeranaVoice/sn01_sn1n{i:03}_{(fid(INFO,i))&0xffffff:08x}_{n}"
             out.write(wav, stem + ".wav")
             out.write(lip, stem + ".lip")
