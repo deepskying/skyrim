@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 Q = LOCAL + 0xA00

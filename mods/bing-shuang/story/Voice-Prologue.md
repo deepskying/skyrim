@@ -20,9 +20,9 @@
 | BS00-008 | 封印石。我自己做的。 | A sealing stone. I made it myself. |
 | BS00-009 | 得看今天能遇见什么。 | That depends on what we find today. |
 | BS00-010 | 你进去以后，能替我留意一件事吗？如果他们提到附近哪里有吸血鬼，回来时告诉我一声。 | Could you listen for something while you're in there? If they mention any vampires nearby, tell me on your way back. |
-| BS00-066 | 峡谷口。我叫冰霜。 | At the mouth of the canyon. I'm Bing Shuang. |
+| BS00-066 | 峡谷口。我叫冰霜。 | At the mouth of the canyon. I'm Ice. |
 | BS00-067 | 我问得太细了。后来，他们开始问我住在哪儿。 | I asked too many questions. Then they started asking where I lived. |
-| BS00-068 | 那就算了。我叫冰霜。你改变主意的话，我在峡谷口。 | Never mind, then. I'm Bing Shuang. If you change your mind, I'll be at the mouth of the canyon. |
+| BS00-068 | 那就算了。我叫冰霜。你改变主意的话，我在峡谷口。 | Never mind, then. I'm Ice. If you change your mind, I'll be at the mouth of the canyon. |
 | BS00-069 | 你上去的时候，我见过你。 | I saw you on your way up. |
 | BS00-011 | 幽窟地穴……你一个人去？ | Dimhollow Crypt... You're going alone? |
 | BS00-012 | 嗯。你带路。我可以替你挡住它们。 | Yes. You lead the way. I'll keep them off you. |
