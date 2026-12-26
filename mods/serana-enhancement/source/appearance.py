@@ -7,13 +7,14 @@ from zipfile import ZipFile
 from collections import defaultdict
 import xml.etree.ElementTree as ET
 from dialogue import GAME
+import bellaw
 from build import fields, records, record, sub, u, p, z, LOCAL
 
 CACHE = (
     Path(__file__).resolve().parents[1] / "build/SeranaNocturne-appearance-inputs.zip"
 )
 MO = GAME / "MO2"
-PROFILE = MO / "profiles/-std-"
+PROFILE = MO / "profiles/dev"
 SOURCE = "Fester.esp"
 FORWARD = "SeranaNocturne - Appearance.esp"
 FACE = r"actors\character\facegendata\facegeom\dawnguard.esm\00002b6c.nif"
@@ -23,7 +24,8 @@ ACTOR = 0x02002B6C
 NORD = 0x13746
 CURED = 0x0200E88A
 HOOD = 0x0200E6A0
-HAIR = 0x0200E69F
+HAIR = LOCAL + 0x819
+WIG = 0x04000803
 DEFAULT, SECOND = LOCAL + 0x850, LOCAL + 0x851
 QT = "QianTuCollection.esp"
 LUX = "Luxury Collection.esp"
@@ -38,7 +40,8 @@ GEAR = [
     (QT, "hujia378shou", 33, "芳姿天华 · 手套"),
 ]
 SKIN = {0x4000800 + i: LOCAL + 0x810 + i for i in range(9)}
-SKIN[0x4029014] = LOCAL + 0x819
+del SKIN[WIG]
+SKIN[0x4029014] = HAIR
 SHOES = {0x100093E: LOCAL + 0x840, 0x100093F: LOCAL + 0x841}
 
 
@@ -154,9 +157,7 @@ class Appearance:
                 (
                     "textures\\body\\",
                     "textures\\eyes\\",
-                    "textures\\hair\\",
                     "textures\\brow\\",
-                    "meshes\\hair\\",
                     "meshes\\headpart\\",
                     "textures\\actors\\character\\facegendata",
                     "meshes\\actors\\character\\facegendata",
@@ -214,15 +215,13 @@ class Appearance:
             )
         ):
             return name
-        if name.endswith("\\02.xml"):
-            name = r"hair\02.xml"
         dest = name if name in (FACE, TINT) else PRIVATE + name
         path = root + "\\" + dest
         if path not in self.files:
             blob = self.read(root + "\\" + name)
             if name.endswith(".nif"):
                 blob = nif(blob, self.rewrite)
-                if name.endswith("_1.nif") and name != r"hair\02_1.nif":
+                if name.endswith("_1.nif"):
                     self.copy(root, name[:-5] + "0.nif")
             if name.endswith(".xml"):
                 ET.fromstring(blob)
@@ -268,10 +267,46 @@ class Appearance:
         beauty = self.table(SOURCE)
         self.copy("meshes", FACE)
         self.copy("textures", TINT)
-        for old, new in {**SKIN, HOOD: HOOD, HAIR: HAIR}.items():
+        model = self.copy("meshes", bellaw.MODEL)
+        keys = ["meshes\\" + path for path in (model, FACE, PRIVATE + bellaw.XML)]
+        imported = bellaw.import_hair(*(self.files[k] for k in keys))
+        self.files.update(zip(keys, imported))
+        # Each shape is an extra head part sharing one SMP mesh. Keep the
+        # non-playable parent hair ID already referenced by Serana.
+        hair = [
+            ("EDID", z("SNBellaw")),
+            ("FULL", z("Bellaw")),
+            ("DATA", b"\x04"),
+            ("PNAM", p(3)),
+        ]
+        races = dict(beauty[0x4029014][2])["RNAM"]
+        for index, name in enumerate(bellaw.PARTS.values(), 1):
+            hair.append(("HNAM", p(HAIR + index)))
+            put(
+                "HDPT",
+                HAIR + index,
+                [
+                    ("EDID", z(name)),
+                    ("MODL", z(bellaw.MODEL)),
+                    ("DATA", b"\x0c"),
+                    ("PNAM", p(0)),
+                    ("RNAM", races),
+                ],
+            )
+        put("HDPT", HAIR, hair + [("RNAM", races)])
+        for old, new in {**SKIN, HOOD: HOOD}.items():
+            if new == HAIR:
+                continue
             t, flags, items = beauty[old]
             result = []
             for k, v in items:
+                if old == HOOD and k == "MODL":
+                    continue
+                if old == 0x04000804 and k == "MODL" and v == p(WIG):
+                    continue
+                if k == "BOD2" and old in (HOOD, 0x04000804):
+                    # Keep Dawnguard's scripted hood form, without covering the hair.
+                    v = p(u(v) & ~2) + v[4:]
                 if k == "EDID" and t != "HDPT" and old in SKIN:
                     v = z("SNBeauty" + str(new & 0xFFF))
                 if t == "ARMA" and k == "MODL" and u(v) >> 24 == 3:
@@ -381,7 +416,7 @@ def forward(data):
 
     groups = {k: [] for k in ORDER}
     for t, j, flags, b in records(data):
-        if j in (ACTOR, HOOD, HAIR):
+        if j in (ACTOR, HOOD):
             groups[t].append(record(t, j, flags, b))
     return plugin(groups, [*MASTERS, "SeranaNocturne.esp"])
 
@@ -393,8 +428,8 @@ def check(src):
         for t, j, _, b in records(src.read("SeranaNocturne.esp"))
     }
     patch = {j: (t, list(fields(b))) for t, j, _, b in records(src.read(FORWARD))}
-    assert patch.keys() == {0, ACTOR, HOOD, HAIR}
-    assert all(patch[j] == rows[j] for j in (ACTOR, HOOD, HAIR))
+    assert patch.keys() == {0, ACTOR, HOOD}
+    assert all(patch[j] == rows[j] for j in (ACTOR, HOOD))
     assert [v for k, v in patch[0][1] if k == "MAST"] == [
         v for k, v in rows[0][1] if k == "MAST"
     ] + [z("SeranaNocturne.esp")]
@@ -423,8 +458,20 @@ def check(src):
     assert [v for k, v in rows[0][1] if k == "MAST"] == list(
         map(z, ["Skyrim.esm", "Update.esm", "Dawnguard.esm"])
     )
-    assert dict(rows[HAIR][1])["MOD3"] == dict(rows[LOCAL + 0x813][1])["MOD3"]
-    assert dict(rows[HOOD][1])["MODL"] == p(HAIR)
+    assert ("PNAM", p(HAIR)) in actor and rows[HAIR][0] == "HDPT"
+    assert dict(rows[HAIR][1])["PNAM"] == p(3)
+    assert LOCAL + 0x813 not in rows and 0x0200E69F not in rows
+    assert "MODL" not in dict(rows[HOOD][1])
+    for j in (HOOD, LOCAL + 0x814):
+        assert not u(dict(rows[j][1])["BOD2"]) & 2
+    assert ("MODL", p(LOCAL + 0x813)) not in rows[LOCAL + 0x814][1]
+    parts = [u(v) for k, v in rows[HAIR][1] if k == "HNAM"]
+    assert len(parts) == len(bellaw.PARTS)
+    for j, name in zip(parts, bellaw.PARTS.values()):
+        kind, fields_list = rows[j]
+        part = dict(fields_list)
+        assert kind == "HDPT" and part["EDID"] == z(name) and part["DATA"] == b"\x0c"
+        assert part["MODL"] == z(PRIVATE + bellaw.MODEL)
     for outfit, expected in [(DEFAULT, [0, 1, 2, 3]), (SECOND, [4, 5, 2, 3])]:
         pieces = st.unpack("<4I", dict(rows[outfit][1])["INAM"])
         assert pieces == tuple(LOCAL + 0x820 + i for i in expected)
@@ -456,6 +503,14 @@ def check(src):
     face = "meshes/" + FACE.replace("\\", "/")
     tint = "textures/" + TINT.replace("\\", "/")
     assert face in content and tint in content
+    assert not any(path.startswith("meshes/" + prefix + "hair/") for path in content)
+
+    def asset(path):
+        return src.read(content[("meshes/" + path).replace("\\", "/")])
+
+    bellaw.check(
+        asset(PRIVATE + bellaw.MODEL), asset(FACE), asset(PRIVATE + bellaw.XML), PRIVATE
+    )
     meshes = 0
     for path, actual in content.items():
         if prefix not in path and path not in (face, tint):

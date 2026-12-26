@@ -30,7 +30,7 @@ def check(archive):
     assert archive.read("Scripts/SN01Voice.pex").startswith(bytes.fromhex("fa57c0de"))
     assert all(
         t in ("INFO", "DIAL")
-        or (t, j) in {("NPC_", 0x02002B6C), ("ARMA", 0x0200E69F), ("ARMO", 0x0200E6A0)}
+        or (t, j) in {("NPC_", 0x02002B6C), ("ARMO", 0x0200E6A0)}
         for j, (t, _) in rows.items()
         if 0 < j < 0x03000000
     )
