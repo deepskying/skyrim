@@ -63,18 +63,38 @@ struct Rack
     }
 };
 
-enum class Lesson { none, blood, full, shortIce, transfer };
+enum class Lesson { none, blood, full, shortIce, generalIce, transfer };
 struct Evidence
 {
     bool blood{};
     int ice{};
+    bool fought{};
+    bool drewThree{};
+    unsigned draws{};
+    float debounce{};
+    void draw()
+    {
+        if (debounce <= 0 && draws < 3)
+        {
+            ++draws;
+            debounce = .35f;
+        }
+    }
+    void endFight()
+    {
+        drewThree = draws >= 3;
+        draws = 0;
+        debounce = 0;
+    }
     Lesson choose(bool heardBlood, bool full, bool shortIce, bool transfer, bool allowBlood) const
     {
-        if (allowBlood && !heardBlood && blood)
+        if (allowBlood && !heardBlood && (blood || drewThree))
             return Lesson::blood;
         if (!full && !shortIce && ice)
             return ice == 2 ? Lesson::full : Lesson::shortIce;
-        if (allowBlood && heardBlood && full && !transfer && ice)
+        if (!full && !shortIce && fought)
+            return Lesson::generalIce;
+        if (allowBlood && heardBlood && (full || shortIce) && !transfer && (ice || fought))
             return Lesson::transfer;
         return Lesson::none;
     }

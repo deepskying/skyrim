@@ -43,7 +43,15 @@ struct Witness : RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
             return next;
         auto b = actor(bing), s = actor(dg + 0x2b74);
         if (!nearPlayer(b) || !b->IsPlayerTeammate() || !nearPlayer(s) || !s->IsInCombat() ||
-            e->magicEffect == feastEffect || !visible(b, s))
+            e->magicEffect == feastEffect)
+        {
+            obs.siphon = {};
+            return next;
+        }
+        // Count separate draws across casts even when the target is obscured.
+        if (e->magicEffect == absorbEffect && !b->AsActorState()->IsBleedingOut())
+            obs.seen.draw();
+        if (!visible(b, s))
         {
             obs.siphon = {};
             return next;
@@ -70,10 +78,19 @@ struct Witness : RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
 void observeFight(A *b, A *s, bool fighting, ID cell)
 {
     if (obs.cell && obs.cell != cell)
+    {
+        // Only the general discussion can follow the party through a door.
+        bool fought = obs.seen.fought;
+        float age = obs.age;
         obs = {};
+        obs.seen.fought = fought;
+        obs.age = age;
+    }
     obs.cell = cell;
     if (!fighting)
     {
+        if (obs.combat)
+            obs.seen.endFight();
         obs.combat = false;
         obs.rack = {};
         obs.siphon = {};
@@ -88,6 +105,7 @@ void observeFight(A *b, A *s, bool fighting, ID cell)
     if (!obs.combat)
     {
         obs.combat = true;
+        obs.seen.fought = true;
         obs.seen.ice = 0;
         if (!obs.siphon.target)
             obs.seen.blood = false;
@@ -172,6 +190,9 @@ Span magicScene(bool crypt)
     case Lesson::blood: return 虹吸;
     case Lesson::full: return 补位;
     case Lesson::shortIce: return 补位短;
+    case Lesson::generalIce:
+        // CS289 starts with a hypothetical, without claiming a specific refill.
+        return {补位.first + 4, 补位.last};
     case Lesson::transfer: return 改咒;
     default: break;
     }

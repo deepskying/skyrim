@@ -485,6 +485,7 @@ void update(RE::PlayerCharacter *p, float dt)
     auto ui = RE::UI::GetSingleton();
     if (!loaded || !p || !escort || !ui || ui->GameIsPaused() || !(dt > 0))
         return;
+    obs.seen.debounce -= dt;
     if (obs.siphon.active && (obs.siphon.elapsed += dt) > 2.55f)
         obs.siphon = {};
     nextTick -= dt;
@@ -559,7 +560,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.2", cs != 0, magicReady, lessonsReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.3", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
