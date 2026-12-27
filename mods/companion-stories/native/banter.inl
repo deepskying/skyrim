@@ -82,12 +82,27 @@ Span resumeBanter(Span a)
     return a.first > a.last ? Span{} : a;
 }
 
+bool gateComplete()
+{
+    return (m.gift || m.declined) && m.done[门.last];
+}
+
+bool gatePending(bool gate, bool later)
+{
+    return !later && (gate || m.door) && !gateComplete();
+}
+
+bool sharedIslandVisit()
+{
+    return m.delivered && m.gift && m.done[门.last];
+}
+
 Span selectScene(bool crypt, bool inside, bool gate, bool later, bool night, bool rain, bool clear)
 {
     auto fresh = [](Span a) { return !m.done[a.last]; };
-    if (gate)
+    if (gatePending(gate, later))
     {
-        if (later)
+        if (!gate)
             return {};
         if ((m.gift || m.declined) && fresh(门))
             return 门;
@@ -95,9 +110,9 @@ Span selectScene(bool crypt, bool inside, bool gate, bool later, bool night, boo
     }
     if (!later && crypt && canAskHunger() && fresh(饥饿))
         return 饥饿;
-    if (!later && (m.door || (!m.agreed && !m.declined)))
+    if (!later && !m.agreed && !m.declined)
         return {};
-    if (!later && m.coast && !inside)
+    if (!later && m.coast && !inside && !m.door && !gateComplete())
     {
         if (m.fortnight && fresh(归期))
             return 归期;

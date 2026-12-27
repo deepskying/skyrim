@@ -44,6 +44,18 @@ int main()
     assert(selectScene(false,false,true,false,false,false,true).first == 门.first);
     m.door = true;
     assert(!road().first);
+    assert(!sharedIslandVisit());
+    m.delivered = true;
+    assert(gatePending(true, false) && !sharedIslandVisit());
+    for (int i = 门.first; i <= 门.last; ++i) m.done[i] = true;
+    assert(sharedIslandVisit());
+    assert(!gatePending(true, false) && !gatePending(false, false));
+    assert(selectScene(false,false,true,false,false,false,true).first == 补位.first);
+    assert(road().first == 补位.first);
+    nextMagic = {};
+    assert(selectScene(false,false,true,false,false,false,true).first == 续附魔师的价钱.first);
+    m.delivered = false;
+    assert(!sharedIslandVisit());
     nextMagic = {};
     m = {};
     travel = {};

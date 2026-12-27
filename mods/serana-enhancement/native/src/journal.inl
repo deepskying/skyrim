@@ -35,6 +35,16 @@ void syncJournal() {
 
 RE::TESQuest *prophet{}, *merged{};
 RE::FormID frostRef{};
+bool recordedIslandVisit() {
+    using Visit = bool (*)();
+    static const auto visit = []() -> Visit {
+        auto module = REX::W32::GetModuleHandleW(L"IceReturn.dll");
+        if (!module)
+            module = REX::W32::GetModuleHandleW(L"BSReturn.dll");
+        return module ? reinterpret_cast<Visit>(REX::W32::GetProcAddress(module, "BSReturn_SharedIslandVisit")) : nullptr;
+    }();
+    return visit && visit();
+}
 void laterOptions() {
     auto &h = m.seen;
     const int home = quest->GetCurrentStageID();
@@ -62,6 +72,10 @@ void laterOptions() {
     show(508, stage >= 20 && stage < 90 && h[488]);
     show(509, stage == 90 && h[495]);
     // Remember an actual shared escort. Installation or a remote follower is insufficient.
+    if (frostRef && h[Island] && !h[512] && recordedIslandVisit()) {
+        h[512] = 1;
+        spdlog::info("SN01 restored Ice island visit from sample and gate dialogue");
+    }
     bool close = false;
     if (frostRef && (escort || (stage >= 20 && stage < 80))) {
         auto ice = RE::TESForm::LookupByID<A>(frostRef);
@@ -70,7 +84,7 @@ void laterOptions() {
         close = alive(ice) && alive(serana) && player && ice->Get3D() && serana->Get3D()
                 && ice->GetParentCell() == serana->GetParentCell() && dist(ice, serana) < 7
                 && dist(player, serana) < 8 && !ice->IsInCombat() && !serana->IsInCombat();
-        if (escort && close && h[Island])
+        if (escort && close && h[Island] && ice->IsPlayerTeammate())
             h[512] = 1;
     }
     show(505, frostRef && h[512] && !close && !h[506] && reunited && h[484]);

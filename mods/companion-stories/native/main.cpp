@@ -306,17 +306,18 @@ void tick(RE::PlayerCharacter *p)
     // Reunion requires both followers to be back on the team outside the castle.
     auto location = p->GetCurrentLocation();
     ID place = location ? location->GetFormID() : 0;
-    bool castle = place == dg + 0x4c20 || place == dg + 0x357d || place == dg + 0x357e;
+    bool castle = inside && (place == dg + 0x4c20 || place == dg + 0x357d || place == dg + 0x357e);
     bool gate = !inside && entrance && p->GetWorldspace() && p->GetWorldspace() == entrance->GetWorldspace() &&
                 (entrance->GetPosition() - p->GetPosition()).Length() < 1850;
     bool later = finished && !castle && nearPlayer(s) && s->IsPlayerTeammate();
+    bool handoff = gatePending(gate, later);
     bool escorting = !finished && !m.witnessed && escort->IsRunning() && escort->GetCurrentStageID() >= 5 &&
                      escort->GetCurrentStageID() < 20;
     bool group = cs && party && nearPlayer(s) && (later || escorting);
     bool combat = group && (p->IsInCombat() || s->IsInCombat() || b->IsInCombat());
     if (magicReady)
     {
-        if (!group || castle || gate || (!later && m.door))
+        if (!group || castle || handoff)
         {
             obs = {};
             reply = {};
@@ -329,8 +330,8 @@ void tick(RE::PlayerCharacter *p)
                          !p->IsSneaking() && !p->GetCurrentScene());
         }
     }
-    lessonOptions(p, b, s, finished && !castle && !gate, party, later, inside);
-    if (!cs || (!later && !escorting))
+    lessonOptions(p, b, s, finished && !castle, party, later, inside);
+    if (!cs || castle || (!later && !escorting))
     {
         play = {};
         if (party && !alone)
@@ -373,7 +374,7 @@ void tick(RE::PlayerCharacter *p)
     bool crypt =
         (loc && loc->GetFormID() == dg + 0x4ee8) || cell->GetFormID() == dg + 0xeb7 || cell->GetFormID() == dg + 0xeb8;
     // Never finish a mainland conversation over the handoff or replay an obsolete prompt.
-    if (play.next && (((gate || (!later && m.door)) && play.last != 门.last) ||
+    if (play.next && ((handoff && play.last != 门.last) ||
                       ((!gate || later) && play.last == 门.last) ||
                       (play.last >= firstMagic && !later && m.ask && !m.agreed && !m.declined) ||
                       (play.last == 饥饿.last && (!canAskHunger() || !crypt || later)) || (play.last == 照顾.last && m.cared)))
@@ -383,9 +384,7 @@ void tick(RE::PlayerCharacter *p)
     }
     if (!play.next)
     {
-        if (m.cooldown > 0 && !gate)
-            return;
-        if (later && gate)
+        if (m.cooldown > 0 && !(gate && handoff))
             return;
         if (later && !travel.soup && RE::Calendar::GetSingleton()->GetHour() >= 18 && !inside)
         {
@@ -408,7 +407,7 @@ void tick(RE::PlayerCharacter *p)
                 scene = resumeBanter(scene);
         }
         if (!scene.first)
-            return blocked(gate ? "castle gate" : "no matching topic");
+            return blocked(handoff ? "castle gate" : "no matching topic");
         closeLessons();
         if (scene.first >= M06.first)
         {
@@ -512,9 +511,16 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.4", cs != 0, magicReady, lessonsReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.5", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
+
+// Optional evidence for Serana saves made before light-plugin detection was fixed.
+extern "C" __declspec(dllexport) bool BSReturn_SharedIslandVisit()
+{
+    return loaded && cs && sharedIslandVisit();
+}
+
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
 {
     REL::Module::reset();

@@ -568,7 +568,8 @@ void init(RE::TESDataHandler *d) {
         quest = nullptr;
         return;
     }
-    frostRef = d->LookupLoadedModByName("Ice.esp") ? d->LookupFormID(0x898, "Ice.esp") : 0;
+    frostRef = d->LookupFormID(0x898, "Ice.esp");
+    spdlog::info("SN01 Ice actor {:x}", frostRef);
     merged = d->LookupForm<RE::TESQuest>(0x803, file);
     prophet = d->LookupForm<RE::TESQuest>(0x98cb, "Dawnguard.esm");
     awakening = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
