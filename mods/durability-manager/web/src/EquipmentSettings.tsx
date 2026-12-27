@@ -42,7 +42,7 @@ export function EquipmentSettings({ draft, setDraft, send }: { state: PanelState
         </section>
         <aside className="settings-aside">
           <section className="hud-position-preview"><h3>浮窗位置预览</h3><div className="hud-preview-screen" role="img" aria-label={`浮窗位置示意：距右侧 ${position.hudRightPercent}%，距底部 ${position.hudBottomPercent}%`}><span>游戏画面</span><div className="hud-preview-item" style={{ right: `${preview.right / 3.2}%`, bottom: `${preview.bottom / 1.8}%` }}><b>◇ 21 · 角色状态</b><span>钢剑 · 80 / 100</span><i /></div></div><p>示意预览；实际位置会按浮窗大小限制在屏幕内。角色状态、耐久列表和临时提示一起移动，保存后生效。</p></section>
-          <section className="settings-note"><span>i</span><div><h3>提示规则</h3><p>武器收起后仍显示耐久；其他装备低于阈值时加入，卸下或修复后移除。</p><p>仅任务物品受保护。其他装备强化失败或耐久归零时会永久分解，无回收配方时不返还材料。</p></div></section>
+          <section className="settings-note"><span>i</span><div><h3>提示规则</h3><p>武器收起后仍显示耐久；其他装备低于阈值时加入，卸下或修复后移除。</p><p>任务物品和标有随从专属的装备受保护。其他装备强化失败或耐久归零时会永久分解，无回收配方时不返还材料。</p></div></section>
         </aside>
       </div>
 </>;

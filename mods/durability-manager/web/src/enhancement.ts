@@ -46,7 +46,7 @@ export function confirmationKey(item: EquipmentItem, card: EnhancementCard) {
 }
 
 export function failureDescription(item: EquipmentItem) {
-  return item.quest
-    ? `任务保护生效。失败后装备会卸下并保留，等级降至 +${Math.max(0, item.enhancementLevel - 1)}，已有强化加值按比例回退。`
+  return item.quest || item.heirloom
+    ? `${item.heirloom ? "专属" : "任务"}保护生效。失败后装备会卸下并保留，等级降至 +${Math.max(0, item.enhancementLevel - 1)}，已有强化加值按比例回退。`
     : '失败会分解这件装备，所有强化和附魔将永久丢失。按回收配方返还材料，无配方则不返还。';
 }

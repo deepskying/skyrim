@@ -169,7 +169,7 @@ void BuildPool() {
         }
     }
     auto add=[&](Object* o,std::string group) {
-        if (!o || (o->GetFormFlags() & RE::TESObjectMISC::RecordFlags::kNonPlayable) || o->IsDeleted() || o->IsIgnored() || o->GetFormID()==0xF || Artifact(o) ||
+        if (!o || (o->GetFormFlags() & RE::TESObjectMISC::RecordFlags::kNonPlayable) || o->IsDeleted() || o->IsIgnored() || o->GetFormID()==0xF || IsCompanionHeirloom(o) || Artifact(o) ||
             !o->GetName() || !*o->GetName() || o->HasKeywordByEditorID("VendorNoSale") || o->HasKeywordByEditorID("QuestItem")) return;
         const auto key=Identity(o);
         if (key.empty() || byKey.contains(key) || std::find(rules["exclude"].begin(),rules["exclude"].end(),key)!=rules["exclude"].end()) return;

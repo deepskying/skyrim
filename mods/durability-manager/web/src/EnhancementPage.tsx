@@ -102,7 +102,7 @@ export function EnhancementPage({ item, forge, revision, refreshResult, children
           <CardEffect card={card} />
           <MaterialList materials={card.materials} badges />
           <span className="care-footer">
-            <small>成功率 {card.successChance}% · 失败{item.quest ? '降级' : '分解'}</small>
+            <small>成功率 {card.successChance}% · 失败{item.quest || item.heirloom ? '降级' : '分解'}</small>
             <span className="care-action">{blocked || (available ? '查看强化 →' : '仅预览 →')}</span>
           </span>
         </button>;

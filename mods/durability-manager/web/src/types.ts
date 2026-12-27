@@ -34,6 +34,7 @@ export type EquipmentItem = {
   enchantmentReplaceable: boolean;
   quest: boolean;
   unique: boolean;
+  heirloom?: boolean;
   broken: boolean;
   repairable: boolean;
   repairMaterials: MaterialRequirement[];

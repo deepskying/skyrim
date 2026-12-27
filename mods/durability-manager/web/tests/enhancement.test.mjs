@@ -42,6 +42,7 @@ test('changed offer, costs, instance, durability or protection invalidate confir
   }
 });
 test('risk copy distinguishes destruction, protected downgrade and level zero', () => {
+  assert.match(failureDescription({ quest: false, unique: true, heirloom: true, enhancementLevel: 4 }), /专属保护.*降至 \+3/);
   assert.match(failureDescription({ quest: false, unique: false, enhancementLevel: 4 }), /失败会分解/);
   assert.match(failureDescription({ quest: true, unique: false, enhancementLevel: 4 }), /降至 \+3/);
   assert.match(failureDescription({ quest: false, unique: true, enchanted: true, enhancementLevel: 0 }), /失败会分解/);
@@ -61,12 +62,12 @@ test('review has no acknowledgement gate but retains risks, cost and duplicate-s
   assert.match(page, /取消，返回卡片/);
 });
 
-test('only a live quest alias preserves a failed or worn-out instance', () => {
+test('only a live quest alias or companion heirloom preserves a failed or worn-out instance', () => {
   const native = readFileSync(new URL('../../native/src/main.cpp', import.meta.url), 'utf8');
   const failure = native.slice(native.indexOf('equipment.LeaveUnequipped();'), native.indexOf('void ResolveZeroDurability(', native.indexOf('equipment.LeaveUnequipped();')));
   const broken = native.slice(native.indexOf('const auto brokenItemName ='), native.indexOf('const auto brokenMessage ='));
-  assert.match(failure, /if \(instance->extraList->HasQuestObjectAlias\(\)\)[\s\S]*DowngradeProtectedEquipment[\s\S]*owner->RemoveItem/);
-  assert.match(broken, /if \(extraList->HasQuestObjectAlias\(\)\)[\s\S]*else \{[\s\S]*RemoveItem\(item, 1/);
+  assert.match(failure, /if \(instance->extraList->HasQuestObjectAlias\(\) \|\| IsCompanionHeirloom\(instance->item\)\)[\s\S]*DowngradeProtectedEquipment[\s\S]*owner->RemoveItem/);
+  assert.match(broken, /if \(extraList->HasQuestObjectAlias\(\) \|\| IsCompanionHeirloom\(item\)\)[\s\S]*else \{[\s\S]*RemoveItem\(item, 1/);
   assert.doesNotMatch(failure + broken, /IsProtectedUniqueItem|IsInstanceEnchanted|materials\.empty\(\)/);
   assert.doesNotMatch(native, /AllowEnchantedItemsToBreak/i);
   const salvage = native.slice(native.indexOf('GetSalvageMaterials(RE::'), native.indexOf('bool IsTemperingBench', native.indexOf('GetSalvageMaterials(RE::')));

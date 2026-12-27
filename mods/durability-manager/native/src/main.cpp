@@ -537,6 +537,20 @@ namespace
         return EnchantmentLabel(enchantment);
     }
 
+    // Existing outfits predate the dedicated keywords. Resolve their original
+    // plugin and local ID so load order and cosmetic overrides do not matter.
+    [[nodiscard]] bool IsCompanionHeirloom(RE::TESBoundObject* item)
+    {
+        if (!item || !item->As<RE::TESObjectARMO>()) return false;
+        if (item->HasKeywordByEditorID("BSHeirloom") || item->HasKeywordByEditorID("SNHeirloom")) return true;
+        const auto* file = item->GetFile(0);
+        if (!file) return false;
+        const auto id = item->GetLocalFormID();
+        const auto name = file->GetFilename();
+        return (name == "BingShuang.esp" && id >= 0x900 && id <= 0x904) ||
+               (name == "SeranaNocturne.esp" && id >= 0x820 && id <= 0x825);
+    }
+
     [[nodiscard]] bool IsProtectedUniqueItem(RE::TESBoundObject* a_item)
     {
         if (!a_item) return false;
@@ -544,7 +558,7 @@ namespace
         // These standard keywords cover artifacts and items deliberately
         // excluded from generic enchanting without treating every enchanted
         // leveled-list item as unique.
-        return a_item->HasKeywordByEditorID("DaedricArtifact") || a_item->HasKeywordByEditorID("MagicDisallowEnchanting");
+        return IsCompanionHeirloom(a_item) || a_item->HasKeywordByEditorID("DaedricArtifact") || a_item->HasKeywordByEditorID("MagicDisallowEnchanting");
     }
 
     [[nodiscard]] bool IsInstanceEnchanted(RE::TESBoundObject* a_item, const RE::ExtraDataList* a_extraList)
@@ -2724,7 +2738,7 @@ namespace
         }
 
         equipment.LeaveUnequipped();
-        if (instance->extraList->HasQuestObjectAlias()) {
+        if (instance->extraList->HasQuestObjectAlias() || IsCompanionHeirloom(instance->item)) {
             DowngradeProtectedEquipment(*key);
             SyncInstanceRuntimeEffects(*key, instance->item, instance->extraList);
             QueuePlayerRuntimeEffectsSync();
@@ -2737,7 +2751,7 @@ namespace
                 roll,
                 card.successChance,
                 result.enhancementLevel);
-            SendState(itemName + "强化失败，任务物品已卸下并保留，强化等级降至 +" + std::to_string(result.enhancementLevel) + "。");
+            SendState(itemName + "强化失败，受保护装备已卸下并保留，强化等级降至 +" + std::to_string(result.enhancementLevel) + "。");
             return;
         }
 
@@ -2812,15 +2826,15 @@ namespace
 
         const auto brokenItemName = std::string(player->GetName()) + "的" + InstanceDisplayName(item, extraList);
         const auto followerOwned = player != RE::PlayerCharacter::GetSingleton();
-        if (extraList->HasQuestObjectAlias()) {
+        if (extraList->HasQuestObjectAlias() || IsCompanionHeirloom(item)) {
             if (auto* equipManager = RE::ActorEquipManager::GetSingleton()) equipManager->UnequipObject(player, item, extraList);
-            const auto reason = "任务物品已保留，请在装备工坊修复。";
+            const auto reason = "装备已保留，请在装备工坊修复。";
             ShowHUD("warning", brokenItemName, reason, g_settings.weaponDisplaySeconds, 0.0F, GetDurability(a_key).maximum);
             if (followerOwned && a_notifyFollower) {
                 const auto notification = "「" + brokenItemName + "」耐久耗尽。" + reason;
                 RE::DebugNotification(notification.c_str());
             }
-            logger::info("Preserved broken quest item {:08X}:{:04X}.", a_key.baseFormID, a_key.uniqueID);
+            logger::info("Preserved broken protected item {:08X}:{:04X}.", a_key.baseFormID, a_key.uniqueID);
         } else {
             const auto materials = GetSalvageMaterials(item);
             player->RemoveItem(item, 1, RE::ITEM_REMOVE_REASON::kRemove, extraList, nullptr);
@@ -3758,6 +3772,7 @@ namespace
             { "enchantmentReplaceable", !questItem && !uniqueItem && HasCompatibleEnchantment(a_item, a_extraList) },
             { "quest", questItem },
             { "unique", uniqueItem },
+            { "heirloom", IsCompanionHeirloom(a_item) },
             { "broken", broken },
             { "repairable", repairable },
             { "repairMaterials", RepairMaterialsJson(repairMaterials) }

@@ -134,6 +134,7 @@ function normalizeEquipment(value: unknown, index: number): EquipmentItem | unde
     enchantmentReplaceable: flag(value.enchantmentReplaceable),
     quest: flag(value.quest),
     unique: flag(value.unique),
+    heirloom: flag(value.heirloom),
     broken: flag(value.broken),
     repairable: flag(value.repairable),
     repairMaterials: normalizeMaterials(value.repairMaterials),
@@ -521,8 +522,8 @@ export function App() {
               <EquippedBadge equipped={selected.equipped} />
               <span>{selected.category === 'weapon' ? '武器' : selected.category === 'armor' ? '护甲' : '服装'}</span>
               {selected.enchanted && <span>✦ 已附魔</span>}
-              {selected.unique && <span>唯一物品</span>}
-              {selected.quest
+              {selected.heirloom ? <span className="quest-protection">唯一 · 随从专属</span> : selected.unique && <span>唯一物品</span>}
+              {selected.heirloom ? <span className="quest-protection">失败降级，耐久归零保留</span> : selected.quest
                 ? <span className="quest-protection">任务保护 · 失败降级，耐久归零保留</span>
                 : <span className="breakage-risk">强化失败或耐久归零会分解</span>}
             </div>

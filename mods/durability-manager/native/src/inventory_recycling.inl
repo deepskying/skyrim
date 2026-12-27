@@ -119,6 +119,7 @@ std::optional<RecyclingSelection> ReadRecyclingSelection(std::string& reason, bo
     auto* entry = SelectedRecyclingEntry(menu.get());
     if (!entry || entry->countDelta <= 0) { reason = "请选择背包中的物品。"; return std::nullopt; }
     auto* item = entry->object;
+    if (IsCompanionHeirloom(item)) { reason = "随从专属装备不能分解或交换。"; return std::nullopt; }
     if (barter::Equipment(item) != exchange) return std::nullopt;
     auto* player = RE::PlayerCharacter::GetSingleton();
     auto inventory = player->GetInventory([item](auto& object){ return &object==item; });
