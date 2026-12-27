@@ -29,7 +29,7 @@ change(
     "return SKSE::GetMessagingInterface()",
     "bs00::saveHooks();\n    return SKSE::GetMessagingInterface()",
 )
-change("version 2.0.3", "version 3.3.4")
+change("version 2.0.3", "version 3.3.5")
 change(
     "auto *skill = spells[id];",
     "auto *skill = spells[id];\n            if (id >= Drain) { if(c->HasSpell(skill)) c->RemoveSpell(skill); continue; }",

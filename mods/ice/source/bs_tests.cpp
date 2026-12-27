@@ -1,4 +1,5 @@
 #include "bs_choices.h"
+#include "bs_bridge.h"
 #include "bs_damage.h"
 #include "bs_chatter.h"
 
@@ -268,6 +269,35 @@ int main(int argc, char **argv) {
     earlier.markClearing();
     if (earlier.clearingPending() || earlier.objective != 20 || !earlier.heard[66])
         return 22;
+    {
+        Progress escort{};
+        escort.joined = true;
+        escort.heard[61] = 1;
+        Exchange sample{};
+        sample.offered = true;
+        if (Bridge::pending(escort, sample) || !Bridge::needsAnswer(escort, sample)) return 201;
+        escort.heard[124] = 1;
+        if (!Bridge::pending(escort, sample) || Bridge::needsAnswer(escort, sample)) return 202;
+        escort.waiting = true;
+        if (Bridge::pending(escort, sample)) return 203;
+        escort.waiting = false;
+        if (!Bridge::ready(false, false, false, 1100) || Bridge::ready(false, false, false, 1151) ||
+            Bridge::ready(true, false, false, 100) || Bridge::ready(false, true, false, 100) ||
+            Bridge::ready(false, false, true, 100)) return 204;
+        sample.plan(escort, {}, Bridge::approach(-5557, -4249, -1678), true);
+        if (sample.next) return 205;
+        const bool bridge = Bridge::approach(-3758, -2882, 0);
+        sample.plan(escort, {}, bridge, true, false);
+        if (sample.next != 204) return 206;
+        for (int n = 204; n <= 208; ++n) sample.advance(n, false);
+        sample.plan(escort, {}, bridge, true);
+        if (sample.next != 137) return 207;
+        for (int n : {137, 138, 139}) sample.advance(n, false);
+        if (!sample.delivered || !Bridge::pending(escort, sample)) return 208;
+        for (int n : {140, 141, 144, 145, 146, 148}) sample.advance(n, false);
+        if (!sample.complete() || Bridge::pending(escort, sample)) return 209;
+        std::puts("Bridge arrival, dialogue priority and handoff checks passed");
+    }
     Progress oldSave{};
     oldSave.heard[61] = oldSave.heard[64] = 1;
     Exchange migrated{};

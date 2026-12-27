@@ -2,6 +2,7 @@
 #include "bs_probe.h"
 #include "bs_family.h"
 #include "bs_chatter.h"
+#include "bs_bridge.h"
 #include "bs_gaze.h"
 namespace bs00 {
 using Serial = SKSE::SerializationInterface;
@@ -61,7 +62,8 @@ RE::FormID returnLast{}, returnShort{};
 RE::TESObjectREFR *marker{};
 std::array<RE::TESGlobal *, 218> gates{};
 std::array<RE::TESTopic *, 221> topics{};
-RE::TESObjectREFR *door{};
+RE::TESObjectREFR *door{}, *hallDoor{};
+Bridge bridge;
 float exchangeRetry{};
 Daily daily;
 bool friendlyHit{};
@@ -73,6 +75,7 @@ void scheduleChatter() {
 }
 void clearExchange() {
     chatter = {};
+    bridge = {};
     resetProbe();
     pact = {};
     accord = {};
@@ -408,6 +411,7 @@ void init(RE::TESDataHandler *d) {
     vq2 = d->LookupForm<RE::TESQuest>(0x2f65, "Dawnguard.esm");
     marker = d->LookupForm<RE::TESObjectREFR>(0xe8ca, "Dawnguard.esm");
     door = d->LookupForm<RE::TESObjectREFR>(0x2888, "Dawnguard.esm");
+    hallDoor = d->LookupForm<RE::TESObjectREFR>(0x2441, "Dawnguard.esm");
     if (!story || !vq1 || !vq2 || !marker) {
         spdlog::error("BS00 missing forms");
         return;
@@ -440,7 +444,37 @@ void init(RE::TESDataHandler *d) {
     enabled = true;
     spdlog::info("BS00 ready, castle door={}", door != nullptr);
 }
-void exchangeTick(A *p, A *a, Context c) {
+bool onApproach(A *p) {
+    if (!door || !p->GetWorldspace() || (door->GetWorldspace() ? p->GetWorldspace() != door->GetWorldspace()
+                                                               : p->GetWorldspace()->GetFormID() != 0x3c))
+        return false;
+    auto delta = p->GetPosition() - door->GetPosition();
+    return Bridge::approach(delta.x, delta.y, delta.z);
+}
+
+// No persistent AI packages or door locks. Let the stock gate scene take priority.
+void bridgeWait(A *p, float dt) {
+    if (!Bridge::pending(m, gift) || !onApproach(p) || p->IsDead() || p->IsInCombat() ||
+        p->GetCurrentScene() || p->IsSneaking() || cc::busy() ||
+        RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
+        return;
+    auto ice = RE::TESForm::LookupByID<A>(refID);
+    auto serana = RE::TESForm::LookupByID<A>(dg + 0x2b74);
+    if (!EyeContact::available(serana, p) || serana->IsHostileToActor(p) || serana->IsOnMount() ||
+        serana->AsActorState()->IsSwimming() || healthRatio(serana) <= .5f)
+        return;
+    const bool speaking = ownScene(ice) && gift.next && gift.next != 152;
+    if (!speaking && (now >= bridge.waitUntil || !ice || ice->IsInCombat() || !ice->Is3DLoaded() ||
+                      ice->IsDead() || ice->GetWorldspace() != p->GetWorldspace() ||
+                      (ice->GetPosition() - p->GetPosition()).Length() > 1600))
+        return;
+    // A short pause for the follower to catch up. The normal package resumes automatically.
+    serana->StopMoving(dt);
+    if (speaking && EyeContact::available(ice, p))
+        ice->StopMoving(dt);
+}
+
+void exchangeTick(A *p, A *a, Context c, bool arrival = false) {
     auto s = RE::TESForm::LookupByID<A>(dg + 0x2b74);
     if (c.escorted && !gift.complete())
         journal(72);
@@ -448,13 +482,12 @@ void exchangeTick(A *p, A *a, Context c) {
         s->IsHostileToActor(p) ||
         (p->GetParentCell() != s->GetParentCell() &&
          (!p->GetWorldspace() || p->GetWorldspace() != s->GetWorldspace())) ||
-        (p->GetPosition() - s->GetPosition()).Length() > 780 ||
+        (p->GetPosition() - s->GetPosition()).Length() > (arrival ? 1150.f : 780.f) ||
         (a->GetPosition() - s->GetPosition()).Length() > 920)
         return;
     if (s->GetCurrentScene() || a->GetCurrentScene() || p->GetCurrentScene())
         return;
-    bool nearDoor = door && p->GetWorldspace() && p->GetWorldspace() == door->GetWorldspace() &&
-                    (p->GetPosition() - door->GetPosition()).Length() < 1850;
+    const bool nearDoor = onApproach(p);
     // Recovery is evaluated on arrival, independent of the player's blood choice.
     bool recovered = !s->AsActorState()->IsBleedingOut() && healthRatio(s) > .5f;
     if (m.heard[124] && !pact.researched && !gift.next && !nearDoor && !c.escorted &&
@@ -471,6 +504,8 @@ void exchangeTick(A *p, A *a, Context c) {
     if (i == 150 && !recovered)
         return;
     auto scene = RE::TESForm::LookupByID<RE::BGSScene>(sceneBase + gift.sceneOffset(m.heard[87] != 0));
+    if (scene && arrival && !cc::reserveSpeech())
+        return;
     if (scene && dispatch("BeginScene", scene, a, s)) {
         exchangeRetry = now + 5.f;
         spdlog::info("BS00 exchange queued {}", i);
@@ -479,6 +514,7 @@ void exchangeTick(A *p, A *a, Context c) {
 void tick(A *p, float delta) {
     if (!enabled || !p || !p->GetParentCell())
         return;
+    bridgeWait(p, delta);
     probe.draw(p, delta);
     eyes.update(p, delta);
     if (m.joined && !m.waiting)
@@ -534,10 +570,34 @@ void tick(A *p, float delta) {
                      a->IsPlayerTeammate());
     }
     refresh();
+    if (Bridge::needsAnswer(m, gift) && !bridge.reminded && onApproach(p) && !c.escorted &&
+        !p->IsInCombat() && !a->IsInCombat() && !ownScene(a)) {
+        bridge.reminded = true;
+        RE::DebugNotification("冰霜还在等你的答复。进堡前，先和她确认护送的约定。");
+    }
+    const bool pending = Bridge::pending(m, gift);
+    const bool crossing = pending && onApproach(p);
+    const bool hall = pending && hallDoor && hallDoor->GetParentCell() == p->GetParentCell();
+    if (crossing) {
+        if (!bridge.announced && !p->IsInCombat() && !a->IsInCombat()) {
+            bridge.announced = true;
+            bridge.waitUntil = now + 7.f;
+            RE::DebugNotification("瑟拉娜还有话要对冰霜说。请在石桥上等她们会合。");
+            spdlog::info("BS00 bridge arrival, next={} researched={}", gift.next, pact.researched);
+        }
+        if (!bridge.warned && !gift.delivered && (p->GetPosition() - door->GetPosition()).Length() < 580) {
+            bridge.warned = true;
+            RE::DebugNotification("先别进门，瑟拉娜还没把血样交给冰霜。");
+        }
+    } else if ((!pending && !Bridge::needsAnswer(m, gift)) || (!hall && !p->GetWorldspace())) {
+        bridge = {};
+    }
     if (ownScene(a)) {
         friendlyHit = false;
         auto partner = gift.next ? RE::TESForm::LookupByID<A>(dg + 0x2b74) : nullptr;
         if (p->IsInCombat() || p->IsDead() || !a->Is3DLoaded() ||
+            (pending && partner && partner->GetParentCell() != p->GetParentCell() &&
+             (!w || partner->GetWorldspace() != w)) ||
             (partner && (!partner->Is3DLoaded() || partner->IsInCombat() || partner->IsDead() ||
                          (partner->GetPosition() - p->GetPosition()).Length() > 1400)) ||
             (p->GetParentCell() != a->GetParentCell() && (!w || a->GetWorldspace() != w)) ||
@@ -601,7 +661,23 @@ void tick(A *p, float delta) {
         journal(60);
     if (fight || m.waiting || RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
         talkUntil = 0;
-    if (!Chatter::safe(fight, p->IsSneaking(), RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME), dist)) {
+    const bool menu = RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME);
+    if (crossing || hall) {
+        // Running and drawn weapons are fine here. Keep the crypt and other scenes unchanged.
+        idle = 0;
+        if (now < quiet || p->IsDead() || !Bridge::ready(fight, p->IsSneaking(), menu, dist) ||
+            p->IsOnMount() || p->AsActorState()->IsSwimming() || a->AsActorState()->IsBleedingOut())
+            return;
+        if (hall && !gift.delivered && !bridge.warned) {
+            bridge.warned = true;
+            RE::DebugNotification("血样还没有交接。等三人安全会合后，瑟拉娜会继续履约。");
+        }
+        if (hall)
+            c.escorted = true; // Only for this exchange. Never change the Dawnguard quest stage.
+        exchangeTick(p, a, c, true);
+        return;
+    }
+    if (!Chatter::safe(fight, p->IsSneaking(), menu, dist)) {
         chatter.attempted = std::max(chatter.attempted, now + 3.f);
         idle = 0;
         return;
