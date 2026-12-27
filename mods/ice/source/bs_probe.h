@@ -23,8 +23,13 @@ constexpr unsigned bloodline(unsigned baseID, unsigned reference, bool vampire) 
 }
 inline bool exploring(const Progress &s, const Exchange &x, bool showing) {
     const auto &h = s.heard;
+    // 213 ends the promise to Serana. At 214 Ice is already addressing the player.
+    // Objective 72 may precede the deferred conversation. Only the actual
+    // acceptance (210) sets offered on that path.
+    if (x.next == 214 || x.offered || h[124] || s.objective == 66 || s.objective >= 75)
+        return false;
     return s.joined && !s.waiting && !h[76] && !h[125] && !h[127] &&
-           !x.delivered && !x.finished && s.objective < 75 &&
+           !x.delivered && !x.finished &&
            (showing || h[17] || h[70] || h[71] || h[24] || h[73] || h[74] || h[75]);
 }
 struct Reading {

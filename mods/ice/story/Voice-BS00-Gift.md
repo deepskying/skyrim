@@ -14,8 +14,8 @@
 | BS00-120 | dry | 你是不是忘了问我要什么？ | Aren't you forgetting to ask me for something? |
 | BS00-121 | E2 | 我在等你说自己缓过来了。 | I was waiting for you to tell me you felt better. |
 | BS00-122 | plain | 现在可以了。把瓶子给我。 | I do now. Let me have the vial. |
-| BS00-123 | soft | 终于肯把那枚小冰晶收起来了？ | Finally putting that little crystal away? |
-| BS00-124 | E2 | 嗯。有了你的血样，它也该歇一歇了。 | Yes. Now that I have your sample, it can finally rest. |
+| BS00-123 | soft | 不拿你那枚小冰晶出来，再验一次？ | Aren't you going to take out that little crystal of yours and check again? |
+| BS00-124 | E2 | 不用了。从你答应帮我的时候起，我就把它收起来了。 | No. I put it away the moment you agreed to help me. |
 | BS00-125 | E2 | 瑟拉娜。 | Serana. |
 | BS00-126 | soft | 嗯？ | Yes? |
 | BS00-127 | E2 | 谢谢你。 | Thank you. |
@@ -23,7 +23,7 @@
 | BS00-129 | E2 | 我知道。还是谢谢你。 | I know. Thank you all the same. |
 | BS00-130 | soft | ……祝你好运，冰霜。 | Good luck, Ice. |
 | BS00-131 | soft | ……祝你好运。 | Good luck. |
-| BS00-132 | E2 | 嗯。还以为它得一直陪我等下去呢。谢谢你还记得我们的约定。 | Yes. I thought we'd be waiting together forever. Thank you for remembering your promise. |
+| BS00-132 | E2 | 不用了。你还记得我们的约定，这就够了。 | No. You remembered your promise. That's enough for me. |
 | BS00-133 | soft | 我还记得欠你什么。现在把瓶子给我吧。 | I haven't forgotten what I owe you. I'll take that vial now. |
 | BS00-134 | E2 | 我叫冰霜。有件事想请你帮忙。 | My name is Ice. I'd like to ask you a favor. |
 | BS00-135 | E2 | 她还得歇一歇。等她缓过来再说。 | She still needs some rest. It can wait until she feels better. |
