@@ -6,7 +6,7 @@ import re
 import struct as st
 import subprocess
 from pathlib import Path
-from voice_chapter1 import script, STORY
+from voice_chapter1 import script, STORY, later
 
 SOURCE = Path(__file__).parent
 GAME = Path(os.getenv("SN_GAME", "C:/Users/linos/Desktop/games/+skyrim"))
@@ -18,6 +18,21 @@ TOPIC, INFO, GATE, BRANCH = (0x03000000 + i for i in (0xA00, 0xB80, 0xD00, 0xE80
 def fid(base, slot):
     if 0 < slot < 384:
         return base + slot
+    if 504 <= slot < 512:
+        return (
+            0x03000000
+            + {TOPIC: 0x948, INFO: 0x852, GATE: 0x8F0, BRANCH: 0x8F8}[base]
+            + slot
+            - 504
+        )
+    if 480 <= slot < 504:
+        assert base != BRANCH or slot < 496
+        return (
+            0x03000000
+            + {TOPIC: 0x917, INFO: 0x92F, GATE: 0x8E0, BRANCH: 0x9F0}[base]
+            + slot
+            - 480
+        )
     assert 416 <= slot < 480
     return (
         0x03000000
@@ -97,6 +112,15 @@ def graph():
         replies = answers.split(",")
         assert all(a in voices for a in replies), line
         routes[i] = (key, title, replies, links)
+    for i, title, _, links in later():
+        assert 480 <= i < 512 and i not in routes
+        key = f"R{i}"
+        routes[i] = (
+            ("*" if i < 496 or 504 <= i < 510 else "") + key,
+            title,
+            [key],
+            links,
+        )
     reachable = (
         set(WAKE_OPTIONS)
         | set(sum(EXTRA.values(), []))
@@ -322,7 +346,9 @@ def add(groups):
                 + sub("NAM3", b"\0")
             )
         info += cond(72, 0x02002B6C)
-        if not opening(i):
+        if 484 <= i < 496 or 504 <= i < 510:
+            info += cond(58, 0x020098CB, 20, 0x60) + cond(58, 0x020098CB, 200, 0x80)
+        elif i < 480 and not opening(i):
             info += cond(58, 0x02002F65, 5, 0x60) + cond(58, 0x02002F65, 20, 0x80)
         if root or i in SPECIAL:
             info += cond(74, fid(GATE, i))
@@ -387,6 +413,23 @@ def assets(out, dest):
         check=True,
     )
     out.write(dest / "SN01Voice.pex", "Scripts/SN01Voice.pex")
+    import reunion
+
+    temp = dest / "reunion"
+    temp.mkdir(exist_ok=True)
+    reunion.sources(GAME, temp)
+    for name in ("SN03Journal", *reunion.SCRIPTS):
+        subprocess.run(
+            [
+                str(ck / "Papyrus Compiler/PapyrusCompiler.exe"),
+                str((SOURCE if name == "SN03Journal" else temp) / (name + ".psc")),
+                "-i=" + str(temp) + ";" + inc,
+                "-o=" + str(temp),
+                "-f=" + str(ck / "Data/Source/Scripts/TESV_Papyrus_Flags.flg"),
+            ],
+            check=True,
+        )
+        out.write(temp / (name + ".pex"), "Scripts/" + name + ".pex")
     out.writestr("SEQ/SeranaNocturne.seq", st.pack("<I", QUEST))
     routes, voices = graph()
     wake_wav, wake_lip, *_ = lips.generate("E01", voices["E01"][1])

@@ -40,7 +40,7 @@ enum Fact {
     AskedOnce
 };
 struct Memory {
-    std::array<std::uint8_t, 480> seen{};
+    std::array<std::uint8_t, 516> seen{};
     float travel{}, road{}, sinceTalk{240}, sinceHint{240}, sinceAnswer{}, sinceGift{}, sinceShort{90},
         nightDay{-1}, undecidedDay{-1};
     std::uint32_t fights{}, previousFights{};

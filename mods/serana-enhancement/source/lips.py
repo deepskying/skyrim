@@ -27,7 +27,12 @@ CACHE = BUILD / "lips"
 
 
 def converted(key):
-    original = TAKES / f"SN01-{key}.wav"
+    folder = (
+        Path(os.getenv("SN23_TAKES", TAKES.parents[1] / "SN23-R3-v1/takes"))
+        if key.startswith("R")
+        else TAKES
+    )
+    original = folder / f"SN01-{key}.wav"
     with wave.open(str(original)) as w:
         assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (
             1,
@@ -103,7 +108,13 @@ def validate(blob, seconds):
 
 
 def transcript(text):
-    return text.replace("…", "...").replace("“", "").replace("”", "").strip()
+    return (
+        text.replace("’", "'")
+        .replace("…", "...")
+        .replace("“", "")
+        .replace("”", "")
+        .strip()
+    )
 
 
 def generate(key, text):

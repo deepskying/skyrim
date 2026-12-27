@@ -7,8 +7,8 @@ RE::TESQuest *quest{};
 bool alternateGreeting{};
 RE::TESQuest *dragonRising{}, *war{};
 RE::BGSKeyword *fireDamage{}, *restoreHealth{};
-std::array<RE::TESGlobal *, 480> gates{};
-std::array<RE::TESTopic *, 480> topics{};
+std::array<RE::TESGlobal *, 512> gates{};
+std::array<RE::TESTopic *, 512> topics{};
 RE::FormID infoBase{}, dg{}, castle{}, crypt{};
 struct Session {
     float next{}, last{}, quiet{}, retry{}, still{}, busy{};
@@ -18,7 +18,7 @@ struct Session {
     bool witnessed{}, hurt{}, awaitHealing{};
     float lastHP{}, lastPlayerHP{};
     unsigned speaking{};
-    int journalKey{};
+    int journalKey{}, homeKey{}, reunionKey{};
     bool handoff{};
 } s;
 void gate(int i, bool yes = true) {
@@ -41,7 +41,7 @@ void install() {
         m = {};
         resetSession();
     });
-    ser->SetSaveCallback([](Serial *io) { io->WriteRecord(tag, 2, m); });
+    ser->SetSaveCallback([](Serial *io) { io->WriteRecord(tag, 3, m); });
     ser->SetLoadCallback([](Serial *io) {
         m = {};
         resetSession();
@@ -49,16 +49,16 @@ void install() {
         while (io->GetNextRecordInfo(type, version, size)) {
             if (type != tag)
                 continue;
-            if (version == 2 && size == sizeof(m)) {
+            if (version == 3 && size == sizeof(m)) {
                 if (io->ReadRecordData(m) != sizeof(m))
                     m = {};
-            } else if (version == 1 && size == 460) {
-                // 0.2/0.3 stored 416 choices followed by the same 44-byte timer/counter tail.
-                static_assert(sizeof(Memory) == 524 && offsetof(Memory, travel) == 480);
-                std::array<std::uint8_t, 460> old{};
+            } else if ((version == 1 && size == 460) || (version == 2 && size == 524)) {
+                // Both legacy layouts end in the same 44-byte timer/counter tail.
+                static_assert(sizeof(Memory) == 560 && offsetof(Memory, travel) == 516);
+                std::array<std::uint8_t, 524> old{};
                 if (io->ReadRecordData(old.data(), size) == size) {
-                    std::copy_n(old.begin(), 416, m.seen.begin());
-                    std::memcpy(reinterpret_cast<std::uint8_t *>(&m) + 480, old.data() + 416, 44);
+                    std::copy_n(old.begin(), size - 44, m.seen.begin());
+                    std::memcpy(reinterpret_cast<std::uint8_t *>(&m) + 516, old.data() + size - 44, 44);
                 }
             }
         }
@@ -73,6 +73,7 @@ void options() {
     clear();
     auto &h = m.seen;
     auto any = [](std::initializer_list<int> ids) { return m.any(ids); };
+    laterOptions();
     const bool noteQuestion = orders && orders->IsRead() && !any({381, 383});
     gate(381, noteQuestion);
     gate(383, noteQuestion);
@@ -354,7 +355,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         if (e->speakerRef->GetFormID() != refID)
             return done;
         auto local = id - infoBase;
-        auto i = local >= 0x8a0 && local < 0x8e0 ? 416 + local - 0x8a0 : local - 0xb80;
+        auto i = local >= 0x852 && local < 0x85a ? 504 + local - 0x852 : local >= 0x92f && local < 0x947 ? 480 + local - 0x92f : local >= 0x8a0 && local < 0x8e0 ? 416 + local - 0x8a0 : local - 0xb80;
         if (!end) {
             if (id == dg + 0x11973) {
                 s.handoff = true;
@@ -489,6 +490,9 @@ void init(RE::TESDataHandler *d) {
         quest = nullptr;
         return;
     }
+    frostRef = d->LookupLoadedModByName("BingShuang.esp") ? d->LookupFormID(0x898, "BingShuang.esp") : 0;
+    merged = d->LookupForm<RE::TESQuest>(0x803, file);
+    prophet = d->LookupForm<RE::TESQuest>(0x98cb, "Dawnguard.esm");
     awakening = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
     orders = d->LookupForm<RE::TESObjectBOOK>(0x801, file);
     stance = d->LookupForm<RE::TESGlobal>(0x802, file);
@@ -503,6 +507,18 @@ void init(RE::TESDataHandler *d) {
     for (unsigned i = 1; i < topics.size(); ++i) {
         if (i >= 384 && i < 416)
             continue;
+        if (i >= 504) {
+            topics[i] = d->LookupForm<RE::TESTopic>(0x948 + i - 504, file);
+            if (i < 510)
+                gates[i] = d->LookupForm<RE::TESGlobal>(0x8f0 + i - 504, file);
+            continue;
+        }
+        if (i >= 480) {
+            topics[i] = d->LookupForm<RE::TESTopic>(0x917 + i - 480, file);
+            if (i < 496)
+                gates[i] = d->LookupForm<RE::TESGlobal>(0x8e0 + i - 480, file);
+            continue;
+        }
         if (i != 416)
             topics[i] = d->LookupForm<RE::TESTopic>(i < 384 ? 0xa00 + i : 0x860 + i - 416, file);
         gates[i] = d->LookupForm<RE::TESGlobal>(i < 384 ? 0xd00 + i : 0x970 + i - 416, file);
@@ -686,6 +702,7 @@ void tick(A *p, A *a) {
     s.next = now + .25f;
     s.last = now;
     syncJournal();
+    laterOptions();
     auto stage = quest->GetCurrentStageID();
     auto &h = m.seen;
     if (stage >= 20 || h[Hall] || quest->IsCompleted()) {

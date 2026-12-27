@@ -67,3 +67,26 @@ Function JournalUpdate(Quest journal, int stageID, int flags, Book orders) Globa
         number += 1
     EndWhile
 EndFunction
+
+Function HomeUpdate(Quest journal, int stageID, int flags) Global
+    If !journal || !journal.IsRunning() || journal.GetCurrentStageID() != stageID
+        Return
+    EndIf
+    bool hall = ((flags / 4) % 2) == 1 || stageID >= 20
+    bool island = ((flags / 2) % 2) == 1 || hall
+    bool coast = (flags % 2) == 1 || island
+    Goal(journal, 11, !coast, coast)
+    Goal(journal, 12, coast && !island, island)
+    Goal(journal, 13, island && !hall, hall)
+    Goal(journal, 14, hall && stageID < 20, stageID >= 20)
+    Goal(journal, 15, stageID == 20, stageID > 20)
+    int i = 21
+    int answers = flags / 8
+    While i <= 23
+        If (answers % 2) == 1
+            Goal(journal, i, true, true)
+        EndIf
+        i += 1
+        answers = answers / 2
+    EndWhile
+EndFunction

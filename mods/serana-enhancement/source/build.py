@@ -13,7 +13,7 @@ from art import assets
 from verify import verify
 
 NAME = "SeranaNocturne"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 LOCAL = 0x03000000
 ORDER = [
     "GLOB",

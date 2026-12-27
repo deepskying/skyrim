@@ -35,3 +35,7 @@ Start-Process -FilePath $python -ArgumentList @('-u', ('"' + $script + '"'), '--
 在仓库根目录运行 `python mods/serana-enhancement/source/lips.py` 处理全部 555 条，输出 `build/lips/SN01.csv`。常规构建仅处理当前话题使用的 420 条。按最终 WAV 和英文文本缓存，改动任何一项都会生成新的口型。玩家选项、中文字幕、原版问候和下章预留不参与本批生成。
 
 验收包括解码压缩数据、检查帧数与权重、按起始帧估算嘴部活动窗口。报告的 delta 是最后一帧明显嘴部活动结束时间减去 WAV 时长，单位为秒。表情可能延续至说话结束之后。此项检查无法判断每个音节的口型是否准确。游戏内需另看近景短句、带停顿的长句和连续多句切换，特别是 F21、G04 及供血确认段。
+
+## 第二、三章增补
+
+0.7.0 的 R480–R511 共 32 条，表见[归途与重逢](归途与重逢.tsv)。复用同一声线、转码、口型生成流程。VoiceStudio 运行上述脚本时加 `--later`，单独使用 `output/local/SeranaNocturne/SN23-R3-v1`。不要把构建目录的 Python 库加入 VoiceStudio 的 PYTHONPATH。可用 SN23_TAKES 单独指定试听目录。沿用旧文件前缀，以编号区分。已完成原始录音、转码及口型，未逐条听审。

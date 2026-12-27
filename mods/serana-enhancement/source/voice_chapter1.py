@@ -49,6 +49,13 @@ def delivery(key):
     return "plain"
 
 
+def later():
+    for line in (STORY / "归途与重逢.tsv").read_text("utf-8-sig").splitlines():
+        slot, player, zh, en, style, *links = line.split("\t")
+        assert style in PROFILES and en and player and zh
+        yield int(slot), player, (zh, en, style), " ".join(links).split()
+
+
 def script():
     rows = {}
     for path in sorted(STORY.glob("01?-*.md")):
@@ -67,6 +74,7 @@ def script():
             rows[key] = (zh, en, delivery(key))
     if len(rows) != 555:
         raise ValueError(f"Expected 555 lines, got {len(rows)}")
+    rows.update({f"R{i}": take for i, _, take, _ in later()})
     return rows
 
 
@@ -223,9 +231,17 @@ def main():
     parser.add_argument("--studio", type=Path, default=Path("D:/-dev-/VoiceStudio"))
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--batch", type=int, default=4, choices=range(1, 9))
+    parser.add_argument("--later", action="store_true")
     args = parser.parse_args()
+    if args.pilot and args.later:
+        parser.error("The pilot only contains chapter one lines")
     rows = script()
-    out = args.studio / "output/local/SeranaNocturne/SN01-R3-v4"
+    rows = {k: v for k, v in rows.items() if k.startswith("R") == args.later}
+    out = (
+        args.studio
+        / "output/local/SeranaNocturne"
+        / ("SN23-R3-v1" if args.later else "SN01-R3-v4")
+    )
     (out / "raw").mkdir(parents=True, exist_ok=True)
     (out / "takes").mkdir(exist_ok=True)
     import msvcrt

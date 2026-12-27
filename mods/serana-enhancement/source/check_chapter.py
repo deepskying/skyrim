@@ -2,6 +2,7 @@
 
 import io
 import journal
+import reunion
 from lips import validate
 import wave
 from zipfile import ZipFile
@@ -42,6 +43,7 @@ def check(archive):
         j - 0x02000000 for j, (t, _) in rows.items() if t == "INFO" and j < 0x03000000
     } == EXTRA.keys()
     journal.check(rows)
+    reunion.check(archive, rows)
     wake = rows[fid(INFO, WAKE)][1]
     vanilla = rows[0x0200B668][1]
     assert [v for k, v in wake if k == "CTDA"][:-1] == [
@@ -78,6 +80,9 @@ def check(archive):
         ]
         conditions = [(u(v, 8), u(v, 12)) for k, v in info if k == "CTDA"]
         assert (72, 0x02002B6C) in conditions
+        if 484 <= i < 496 or 504 <= i < 510:
+            assert conditions.count((58, reunion.PROPHECY)) == 2
+            assert (58, journal.HOME) not in conditions
         if key.startswith("*") or i in SPECIAL:
             assert (74, fid(GATE, i)) in conditions and rows[fid(GATE, i)][0] == "GLOB"
         if key.startswith("*"):

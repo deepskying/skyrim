@@ -1,6 +1,7 @@
 """Localize the stock quest records without replacing any Dawnguard fragments."""
 
 import struct as st
+import reunion
 from build import LOCAL, fields, records, record, sub, u, p, z
 
 AWAKE, HOME = 0x0200352A, 0x02002F65
@@ -48,11 +49,27 @@ ENDINGS = (
 )
 
 
-def objective(index):
+HOME_EXTRA = {
+    11: "护送瑟拉娜前往北岸",
+    12: "乘船前往沃基哈尔城堡",
+    13: "与瑟拉娜一同进堡",
+    14: "听听哈孔如何迎接女儿",
+    15: "决定是否接受哈孔的赠礼",
+    21: "（可选）问起岸边的小船",
+    22: "（可选）在门口询问她是否需要陪伴",
+    23: "（可选）问起她在城堡里的称呼",
+}
+HOME_LOG = {
+    5: "她说她叫瑟拉娜，家在天际北岸外的一座岛上。她背上的卷轴引来了那么多吸血鬼，我得亲自送她回去。",
+    20: "哈孔开口要赐我他的血。瑟拉娜站在一旁。这一路上我们谈过许多事，唯独没料到，我会在这里决定自己往后究竟是什么人。",
+}
+
+
+def objective(index, texts=OBJECTIVES):
     return (
         sub("QOBJ", st.pack("<H", index))
         + sub("FNAM", p(0))
-        + sub("NNAM", z(OBJECTIVES[index]))
+        + sub("NNAM", z(texts[index]))
     )
 
 
@@ -81,9 +98,14 @@ def override(j, body, local):
                         + sub("CNAM", z(text))
                     )
                 continue
-            v = z(LOGS[stage]) if j == AWAKE else local["CNAM"](u(v))
+            texts = LOGS if j == AWAKE else HOME_LOG
+            v = z(texts[stage]) if stage in texts else local["CNAM"](u(v))
         elif k == "QOBJ":
             obj = st.unpack("<H", v)[0]
+            if j == HOME and obj in (20, 30):
+                for index in HOME_EXTRA:
+                    if obj - 10 < index < obj:
+                        out += objective(index, HOME_EXTRA)
             if j == AWAKE and obj == 30:
                 for index in OBJECTIVES:
                     if index < 30:
@@ -99,7 +121,10 @@ def override(j, body, local):
 
 
 def add(groups, master, local):
+    originals = {}
     for t, j, flags, body in records(master):
+        if t == "QUST" and j in (reunion.INTRO, reunion.PROPHECY):
+            originals[j] = body
         if t == "QUST" and j in TITLES:
             groups[t].append(record(t, j, flags, override(j, body, local)))
         elif t == "BOOK" and j == 0x020126C5:
@@ -114,6 +139,7 @@ def add(groups, master, local):
                 sub(k, z(text[k]) if k in text else v) for k, v in fields(body)
             )
             groups[t].append(record(t, NOTE, 0, parts))
+    groups["QUST"].append(reunion.make(originals, local))
     groups["GLOB"].append(
         record(
             "GLOB",
@@ -150,8 +176,12 @@ def check(rows):
             if k in ("FULL", "NNAM", "CNAM")
         )
         if j == HOME:
-            assert [(k, v) for k, v in items if k not in ("FULL", "CNAM", "NNAM")] == [
-                (k, v) for k, v in base if k not in ("FULL", "CNAM", "NNAM")
+            assert [st.unpack("<H", v)[0] for k, v in items if k == "QOBJ"] == sorted(
+                [10, 20, 30, *HOME_EXTRA]
+            )
+            assert all(("NNAM", z(text)) in items for text in HOME_EXTRA.values())
+            assert [v for k, v in items if k == "CTDA"] == [
+                v for k, v in base if k == "CTDA"
             ]
             continue
         goals = {}
