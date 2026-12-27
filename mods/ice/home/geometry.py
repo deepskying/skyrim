@@ -82,7 +82,10 @@ class Mesh:
         ]:
             self.quad(m, *(pts[i] for i in face))
 
-    def nif(self, *, label=b"BSHome", materials=None, normal_map=b"wood_n", transparent=False):
+    def nif(
+        self, *, label=b"BSHome", materials=None, normal_map=b"wood_n",
+        transparent=False, fade_root=False,
+    ):
         emission = glow if materials is None else materials
         if transparent:
             assert len(self.parts) == 1
@@ -98,7 +101,7 @@ class Mesh:
             + b"".join(pack("I", 1 + i * 3) for i in range(len(self.parts)))
             + pack("I", 0)
         ]
-        types = [b"NiNode"]
+        types = [b"BSFadeNode" if fade_root else b"NiNode"]
         for i, (mat, faces) in enumerate(self.parts.items(), 1):
             verts = bytearray()
             for a, b, c in faces:
@@ -425,4 +428,5 @@ def make(out):
         ("Notes", notes()),
         ("Seats", sketch()),
     ]:
-        (dest / (name + ".nif")).write_bytes(model.nif())
+        # Load3D writes currentFade on the static's root when enabling the ward.
+        (dest / (name + ".nif")).write_bytes(model.nif(fade_root=True))

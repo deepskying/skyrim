@@ -8,7 +8,7 @@ from voice import HERE, WORK, read
 
 from home_dialogue import expand, MENUS, ROLES
 
-VERSION = "3.0.3"
+VERSION = "3.0.4"
 OUT = WORK / f"data-{VERSION}"
 
 

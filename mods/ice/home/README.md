@@ -1,8 +1,14 @@
-# 冰霜的家 · 3.0.3
+# 冰霜的家 · 3.0.4
 
 [蓝图与逐场对白](../story/Chapter-02.md) · [灯下留客](../story/Chapter-01.md) · [母亲与后续剧情](../story/Long-Night.md)
 
-本章随 Ice 3.3.8 安装，由 [CompanionCore](../../companion-core/README.md) 处理对白事件与守护魔法阵镜头。升级时同步安装 IceReturn.dll 0.4.6、BSHome.esp、BSHomeStory.pex 和新增语音。
+本章随 Ice 3.3.9 安装，由 [CompanionCore](../../companion-core/README.md) 处理对白事件与守护魔法阵镜头。升级时同步安装 IceReturn.dll 0.4.6、BSHome.esp、BSHomeStory.pex 和新增语音。
+
+## 3.0.4 结界模型修复
+
+小屋的 14 个模型统一使用 `BSFadeNode` 根节点，避免门口启用 `Confluence.nif` 时引擎无法设置淡入值。保留原有 FormID 和任务进度。实机回归时从门口对话前读档，分别检查初访和带客回访时结界的出现与消失，再离开并重新加载小屋。
+
+保留小屋 3.0.2 或 3.0.3 时，可运行 `python mesh_patch.py` 生成独立覆盖包 `BingShuang-Home-MeshFix-1.0.0.zip`。在 MO2 左栏放到 Ice 下方，使其覆盖同名模型。Ice 3.3.9 已包含这些模型。
 
 ## 3.0.2 任务指引
 
