@@ -11,3 +11,13 @@ target("SeranaNocturne")
     add_includedirs("src")
     set_pcxxheader("src/pch.h")
     add_cxxflags("/utf-8")
+
+-- Optional dev fitting for saves that have already materialized the default gear.
+target("SeranaRoseFitting")
+    set_default(false)
+    set_version("1.0.0")
+    add_deps("commonlibsse-ng")
+    add_rules("commonlibsse-ng.plugin", {name="SeranaRoseFitting", author="linos", description="Migrate Serana's saved Firefly outfit for a rose fitting"})
+    add_files("src/rose_fitting.cpp")
+    set_pcxxheader("src/pch.h")
+    add_cxxflags("/utf-8")
