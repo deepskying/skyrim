@@ -27,7 +27,7 @@ target("BSWatch")
     add_cxxflags("/utf-8")
 
 target("BSCollege")
-    set_version("1.0.0")
+    set_version("1.1.0")
     set_languages("c++23")
     add_rules("mode.release", "mode.debug")
     add_deps("commonlibsse-ng")

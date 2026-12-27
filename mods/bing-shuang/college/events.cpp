@@ -13,6 +13,7 @@ void listen(SKSE::MessagingInterface::Message* event) {
         topics.question = data->LookupForm<RE::TESGlobal>(0x1500, name);
         topics.answer = data->LookupForm<RE::TESGlobal>(0x1501, name);
         topics.ready = data->LookupForm<RE::TESGlobal>(0x1503, name);
+        topics.speaking = data->LookupForm<RE::TESGlobal>(0x1504, name);
         if (topics.question && topics.answer && topics.ready) {
             topics.base = topics.question->GetFormID() - 0x1500;
             RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&topics);
@@ -20,6 +21,7 @@ void listen(SKSE::MessagingInterface::Message* event) {
         }
     } else if ((event->type == M::kNewGame || event->type == M::kPostLoadGame) && topics.ready) {
         topics.ready->value = 1;
+        if (topics.speaking) topics.speaking->value = 0;
     }
 }
 }

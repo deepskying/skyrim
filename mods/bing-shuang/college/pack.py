@@ -17,7 +17,9 @@ from home_dialogue import expand
 from package import count, ws
 from speech import lips, pair
 
-VERSION = "1.0.0"
+from performance import reaction_script
+
+VERSION = "1.1.0"
 ROOT = HERE.parent / "build/college"
 OUT = ROOT / ("package-" + VERSION)
 NAME = "BSCollege.esp"
@@ -86,6 +88,7 @@ def compile_script(rows, draft=False):
         if (a := {"I": "ice", "S": "serana"}.get(r))
     )
     code = re.sub(PATTERN, replace, SCRIPT).replace("    ;ACTORS", actors)
+    code = code.replace("    ;REACTIONS", reaction_script(rows))
     assert {str(i) for block in blocks() for i in block} == set(rows)
     assert {v[0] for v in MENUS} == set(re.findall(r"ask\((\d+)\)", SCRIPT))
     src = ROOT / "BSCStory.psc"

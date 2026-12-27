@@ -10,6 +10,11 @@ Quest castQuest
 Cell library
 Scene activeScene
 Actor looking
+Actor reacting
+Actor glancing
+ObjectReference focusMark
+GlobalVariable speaking
+Int cue
 GlobalVariable bridge
 Int phase
 Int goal
@@ -88,7 +93,65 @@ Bool Function bindActor(Int slot,Actor who)
     return part && part.GetReference()==who
 EndFunction
 
+Function resetPerformance()
+    If reacting
+        reacting.ClearExpressionOverride()
+        reacting=None
+    EndIf
+    If glancing
+        glancing.ClearLookAt()
+        glancing=None
+    EndIf
+    If focusMark
+        focusMark.Delete()
+        focusMark=None
+    EndIf
+    cue=0
+EndFunction
+
+Function react(Actor listener,Int expression,Int strength)
+    If near(listener) && speaking.GetValue()==cue
+        reacting=listener
+        listener.SetExpressionOverride(expression,strength)
+    EndIf
+EndFunction
+
+Function glance(Actor who,Float angle,Float distance,Float height)
+    Float yaw=who.GetAngleZ()+angle
+    focusMark=who.PlaceAtMe(Game.GetForm(0x3B) as Form,1,false,true)
+    If focusMark
+        focusMark.MoveTo(who,Math.Sin(yaw)*distance,Math.Cos(yaw)*distance,height,false)
+        focusMark.EnableNoWait()
+        glancing=who
+        who.SetLookAt(focusMark)
+    EndIf
+EndFunction
+
+Function perform(Int id)
+    If id==cue
+        return
+    EndIf
+    resetPerformance()
+    cue=id
+    If id==142 && props[5]
+        glancing=ice
+        ice.SetLookAt(props[5])
+    ElseIf id==206
+        glance(ice,28.0,125.0,85.0)
+    ElseIf id==240 || id==241
+        glance(serana,-42.0,600.0,185.0)
+    EndIf
+    If id==0
+        return
+    ;REACTIONS
+    EndIf
+EndFunction
+
 Function closeBlock()
+    resetPerformance()
+    If speaking
+        speaking.SetValue(0)
+    EndIf
     If activeScene && activeScene.IsPlaying()
         activeScene.Stop()
     EndIf
@@ -107,6 +170,9 @@ Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needS
     GlobalVariable heard=local(0x1600+id) as GlobalVariable
     Float elapsed=0.0
     Int attempts=0
+    If !speaking
+        speaking=local(0x1504) as GlobalVariable
+    EndIf
     While heard.GetValue()!=1
         If !calm() || !inRoom() || (needIce && !near(ice)) || (needSerana && !near(serana)) || (needUrag && !near(urag))
             heard.SetValue(-1)
@@ -118,6 +184,7 @@ Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needS
             closeBlock()
             elapsed=0
         ElseIf !activeScene || !activeScene.IsPlaying()
+            resetPerformance()
             If activeScene
                 Utility.Wait(0.45)
             EndIf
@@ -129,7 +196,7 @@ Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needS
                     heard.SetValue(1)
                 Else
                     activeScene=local(0x2000+entry) as Scene
-                    If !(needIce && needSerana) && !needUrag
+                    If !(needIce && needSerana) && !needUrag && id!=206
                         looking=who
                         who.SetLookAt(player)
                     EndIf
@@ -142,10 +209,14 @@ Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needS
                 Utility.Wait(0.25)
             EndIf
         Else
+            perform(speaking.GetValue() as Int)
             Utility.Wait(0.12)
             elapsed+=0.12
         EndIf
     EndWhile
+    If cue==id
+        resetPerformance()
+    EndIf
 EndFunction
 
 Actor Function interlocutor(Int id)

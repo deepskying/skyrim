@@ -1,7 +1,7 @@
 #pragma once
 struct StoryTopics final : RE::BSTEventSink<RE::TESTopicInfoEvent> {
     RE::FormID base{};
-    RE::TESGlobal *question{}, *answer{}, *ready{};
+    RE::TESGlobal *question{}, *answer{}, *ready{}, *speaking{};
     RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent *e,
                                           RE::BSTEventSource<RE::TESTopicInfoEvent> *) override {
         constexpr auto done = RE::BSEventNotifyControl::kContinue;
@@ -15,6 +15,14 @@ struct StoryTopics final : RE::BSTEventSink<RE::TESTopicInfoEvent> {
                 answer->value = float(code % 8 + 1);
                 question->value = 0;
             }
+        }
+        // Optional scene cue. A late end from the last speaker must not erase the next cue.
+        if (speaking && offset > 0x1200 && offset < 0x1400) {
+            const float line = static_cast<float>(offset - 0x1200);
+            if (e->type == Event::kTopicBegin)
+                speaking->value = line;
+            else if (e->type == Event::kTopicEnd && speaking->value == line)
+                speaking->value = 0;
         }
         if (offset <= 0x1200 || offset >= 0x1400 || e->type != Event::kTopicEnd)
             return done;

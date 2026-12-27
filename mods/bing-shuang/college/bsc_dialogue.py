@@ -6,6 +6,8 @@ from cabin import H, ed
 from forms import group, p, record, st, sub, z
 from speech import pair
 
+from performance import AWAY, SPEAKING
+
 OWNER = H + 0x1502
 
 
@@ -26,6 +28,9 @@ def scene(index, ids, rows):
         who = roles[i]
         others = roles[i + 1 :] + roles[:i][::-1]
         target = next((v for v in others if v != who), 0xFFFFFFFF)
+        if n in AWAY:
+            target = 0xFFFFFFFF
+        emotion, strength = SPEAKING.get(n, (0, 0))
         body += (
             sub("ANAM", bytes(2))
             + sub("NAM0", z(""))
@@ -37,8 +42,8 @@ def scene(index, ids, rows):
             + sub("HTID", p(target))
             + sub("DMAX", st.pack("<f", 10))
             + sub("DMIN", st.pack("<f", 1))
-            + sub("DEMO", p(0))
-            + sub("DEVA", p(0))
+            + sub("DEMO", p(emotion))
+            + sub("DEVA", p(strength))
             + sub("ANAM", b"")
         )
     body += sub("NEXT", b"")
@@ -70,7 +75,7 @@ def add_dialogue(groups, rows, lines, picks):
             + sub("ALED", b"")
         )
     add("QUST", 0x1502, owner)
-    for n in [0x1500, 0x1501, 0x1503, *(0x1600 + int(k) for k in rows)]:
+    for n in [0x1500, 0x1501, 0x1503, 0x1504, *(0x1600 + int(k) for k in rows)]:
         add("GLOB", n, ed(f"BSCState{n}") + sub("FNAM", b"f") + sub("FLTV", p(0)))
     index = 0
     for ids in lines():
@@ -141,7 +146,12 @@ def add_lines(groups, rows, out, plugin):
             + sub("CNAM", b"\0")
         )
         line += (
-            sub("TRDT", st.pack("<IIIB3xIB3x", 0, 0, 0, 1, 0, 0))
+            sub(
+                "TRDT",
+                st.pack(
+                    "<IIIB3xIB3x", *SPEAKING.get(n, (0, 0)), 0, 1, 0, int(n in SPEAKING)
+                ),
+            )
             + sub("NAM1", z(zh))
             + sub("NAM2", b"\0")
             + sub("NAM3", b"\0")
