@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from catalog import ROOT,PLUGIN
 
-VERSION='2.4.7'
+VERSION='2.4.9'
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')

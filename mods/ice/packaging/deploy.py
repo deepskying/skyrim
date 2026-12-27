@@ -98,6 +98,10 @@ def deploy(mo, restore=None):
                 # Only retire the previous private layout. Do not drop user-added files.
                 unknown = set(before[name]) - set(digest(dst))
                 for rel in unknown:
+                    # Only retire the exact eye overlay shipped in 2.0.0, never a custom mesh.
+                    if (name == MAIN and rel.casefold() == "meshes/bingshuang/magic/eye.nif"
+                            and before[name][rel] == "e7bb68316cbab7d05b8762ed61c2bac8430d1ed3e0fa3aeda0aff679ada148ce"):
+                        continue
                     replacement = build.private_path(rel)
                     if replacement == rel or not (dst / replacement).is_file():
                         raise ValueError(f"Unmanaged file in {name}: {rel}")

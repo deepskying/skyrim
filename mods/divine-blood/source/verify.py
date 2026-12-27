@@ -33,6 +33,11 @@ def main():
     pex=ROOT/'data/Scripts/OP_Increase_PC_Stats_Permanently.pex'
     assert pex.read_bytes()[:4]==bytes.fromhex('FA57C0DE')
     assert b'DivineBloodAbsorbed' in pex.read_bytes()
+    script = (pex.parent/'Source'/pex.with_suffix('.psc').name).read_text(encoding='utf-8')
+    for av, amount in [('Health',5), ('Magicka',5), ('Stamina',5), ('CarryWeight',10)]:
+        assert f'player.ModActorValue("{av}", {amount})' in script
+    assert dict(subrecords(new[0x0100080B]['data']))[b'DNAM'].rstrip(bytes(1)).decode() == '永久负重上限 +10。'
+    assert b'10' in dict(subrecords(new[0x01000D71]['data']))[b'DESC']
     rules=(ROOT/'data/DivineBlood_DISTR.ini').read_text(encoding='utf-8').splitlines()
     assert len([l for l in rules if l.startswith('Item = ')])==16
     (ROOT/'build/verification.json').write_text(json.dumps(dict(preservedRecords=len(old),newRecords=len(new),models=models,papyrusBytes=pex.stat().st_size),indent=2),encoding='utf-8')

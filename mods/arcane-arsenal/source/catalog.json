@@ -4,369 +4,369 @@
     "name": "余烬·叠弦",
     "chinese": "余烬·叠弦",
     "enchantment": null,
-    "damage": 90,
+    "damage": 34,
     "weight": 6,
     "builder": "build_geometric.py",
     "stat_form": "000810",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.43
   },
   {
     "key": "redtriangles",
     "name": "余烬·旋序",
     "chinese": "余烬·旋序",
     "enchantment": null,
-    "damage": 90,
+    "damage": 32,
     "weight": 6,
     "builder": "build_geometric.py",
     "stat_form": "000813",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.38
   },
   {
     "key": "reddiamonds",
     "name": "余烬·流菱",
     "chinese": "余烬·流菱",
     "enchantment": null,
-    "damage": 90,
+    "damage": 45,
     "weight": 6,
     "builder": "build_geometric.py",
     "stat_form": "000816",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.43
   },
   {
     "key": "ariesred",
     "name": "余烬·白羊",
     "chinese": "余烬·白羊",
     "enchantment": null,
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "builder": "build_aries.py",
     "stat_form": "00081A",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.47
   },
   {
     "key": "ariesgreen",
     "name": "流萤·白羊",
     "chinese": "流萤·白羊",
     "enchantment": null,
-    "damage": 90,
+    "damage": 40,
     "weight": 6,
     "builder": "build_aries.py",
     "stat_form": "000820",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.3
   },
   {
     "key": "ariesblue",
     "name": "寒汐·白羊",
     "chinese": "寒汐·白羊",
     "enchantment": null,
-    "damage": 90,
+    "damage": 36,
     "weight": 6,
     "builder": "build_aries.py",
     "stat_form": "000823",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.42
   },
   {
     "key": "ariespurple",
     "name": "梦隙·白羊",
     "chinese": "梦隙·白羊",
     "enchantment": null,
-    "damage": 90,
+    "damage": 47,
     "weight": 6,
     "builder": "build_aries.py",
     "stat_form": "000826",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.47
   },
   {
     "key": "taurusred",
     "name": "余烬·金牛",
     "chinese": "余烬·金牛",
     "enchantment": null,
-    "damage": 90,
+    "damage": 45,
     "weight": 8,
     "builder": "build_taurus.py",
     "stat_form": "000830",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.44
   },
   {
     "key": "taurusgreen",
     "name": "流萤·金牛",
     "chinese": "流萤·金牛",
     "enchantment": null,
-    "damage": 90,
+    "damage": 50,
     "weight": 8,
     "builder": "build_taurus.py",
     "stat_form": "000833",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.32
   },
   {
     "key": "taurusblue",
     "name": "寒汐·金牛",
     "chinese": "寒汐·金牛",
     "enchantment": null,
-    "damage": 90,
+    "damage": 46,
     "weight": 8,
     "builder": "build_taurus.py",
     "stat_form": "000836",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.46
   },
   {
     "key": "tauruspurple",
     "name": "梦隙·金牛",
     "chinese": "梦隙·金牛",
     "enchantment": null,
-    "damage": 90,
+    "damage": 40,
     "weight": 8,
     "builder": "build_taurus.py",
     "stat_form": "000839",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.32
   },
   {
     "key": "geoplatesgreen",
     "stat_form": "00083D",
-    "damage": 90,
+    "damage": 30,
     "weight": 6,
     "name": "流萤·叠弦",
     "chinese": "流萤·叠弦",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.43
   },
   {
     "key": "geoplatesblue",
     "stat_form": "000840",
-    "damage": 90,
+    "damage": 45,
     "weight": 6,
     "name": "寒汐·叠弦",
     "chinese": "寒汐·叠弦",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.39
   },
   {
     "key": "geoplatespurple",
     "stat_form": "000843",
-    "damage": 90,
+    "damage": 41,
     "weight": 6,
     "name": "梦隙·叠弦",
     "chinese": "梦隙·叠弦",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.46
   },
   {
     "key": "geotrianglesgreen",
     "stat_form": "000846",
-    "damage": 90,
+    "damage": 43,
     "weight": 6,
     "name": "流萤·旋序",
     "chinese": "流萤·旋序",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.37
   },
   {
     "key": "geotrianglesblue",
     "stat_form": "000849",
-    "damage": 90,
+    "damage": 37,
     "weight": 6,
     "name": "寒汐·旋序",
     "chinese": "寒汐·旋序",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.41
   },
   {
     "key": "geotrianglespurple",
     "stat_form": "00084C",
-    "damage": 90,
+    "damage": 48,
     "weight": 6,
     "name": "梦隙·旋序",
     "chinese": "梦隙·旋序",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.43
   },
   {
     "key": "geodiamondsgreen",
     "stat_form": "00084F",
-    "damage": 90,
+    "damage": 47,
     "weight": 6,
     "name": "流萤·流菱",
     "chinese": "流萤·流菱",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.33
   },
   {
     "key": "geodiamondsblue",
     "stat_form": "000852",
-    "damage": 90,
+    "damage": 35,
     "weight": 6,
     "name": "寒汐·流菱",
     "chinese": "寒汐·流菱",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.36
   },
   {
     "key": "geodiamondspurple",
     "stat_form": "000855",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "梦隙·流菱",
     "chinese": "梦隙·流菱",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.47
   },
   {
     "key": "geohexagonred",
     "stat_form": "000858",
-    "damage": 90,
+    "damage": 40,
     "weight": 6,
     "name": "余烬·六垣",
     "chinese": "余烬·六垣",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.41
   },
   {
     "key": "geohexagongreen",
     "stat_form": "00085B",
-    "damage": 90,
+    "damage": 44,
     "weight": 6,
     "name": "流萤·六垣",
     "chinese": "流萤·六垣",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.38
   },
   {
     "key": "geohexagonblue",
     "stat_form": "00085E",
-    "damage": 90,
+    "damage": 46,
     "weight": 6,
     "name": "寒汐·六垣",
     "chinese": "寒汐·六垣",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.48
   },
   {
     "key": "geohexagonpurple",
     "stat_form": "000861",
-    "damage": 90,
+    "damage": 35,
     "weight": 6,
     "name": "梦隙·六垣",
     "chinese": "梦隙·六垣",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.48
   },
   {
     "key": "geosquaresred",
     "stat_form": "000864",
-    "damage": 90,
+    "damage": 37,
     "weight": 6,
     "name": "余烬·方旋",
     "chinese": "余烬·方旋",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.33
   },
   {
     "key": "geosquaresgreen",
     "stat_form": "000867",
-    "damage": 90,
+    "damage": 48,
     "weight": 6,
     "name": "流萤·方旋",
     "chinese": "流萤·方旋",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.39
   },
   {
     "key": "geosquaresblue",
     "stat_form": "00086A",
-    "damage": 90,
+    "damage": 49,
     "weight": 6,
     "name": "寒汐·方旋",
     "chinese": "寒汐·方旋",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.45
   },
   {
     "key": "geosquarespurple",
     "stat_form": "00086D",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "梦隙·方旋",
     "chinese": "梦隙·方旋",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.31
   },
   {
     "key": "geochevronred",
     "stat_form": "000870",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "余烬·锋羽",
     "chinese": "余烬·锋羽",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.48
   },
   {
     "key": "geochevrongreen",
     "stat_form": "000873",
-    "damage": 90,
+    "damage": 50,
     "weight": 6,
     "name": "流萤·锋羽",
     "chinese": "流萤·锋羽",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.45
   },
   {
     "key": "geochevronblue",
     "stat_form": "000876",
-    "damage": 90,
+    "damage": 38,
     "weight": 6,
     "name": "寒汐·锋羽",
     "chinese": "寒汐·锋羽",
     "enchantment": null,
     "builder": "build_geometric.py",
     "series": "geometric",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.44
   },
   {
     "key": "geochevronpurple",
     "stat_form": "000879",
-    "damage": 90,
+    "damage": 41,
     "weight": 6,
     "name": "梦隙·锋羽",
     "chinese": "梦隙·锋羽",
@@ -378,43 +378,43 @@
   {
     "key": "geminired",
     "stat_form": "00087D",
-    "damage": 90,
+    "damage": 35,
     "weight": 6,
     "name": "余烬·双子",
     "chinese": "余烬·双子",
     "enchantment": null,
     "builder": "build_gemini.py",
     "series": "gemini",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.47
   },
   {
     "key": "geminigreen",
     "stat_form": "000880",
-    "damage": 90,
+    "damage": 38,
     "weight": 6,
     "name": "流萤·双子",
     "chinese": "流萤·双子",
     "enchantment": null,
     "builder": "build_gemini.py",
     "series": "gemini",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.31
   },
   {
     "key": "geminiblue",
     "stat_form": "000883",
-    "damage": 90,
+    "damage": 41,
     "weight": 6,
     "name": "寒汐·双子",
     "chinese": "寒汐·双子",
     "enchantment": null,
     "builder": "build_gemini.py",
     "series": "gemini",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.46
   },
   {
     "key": "geminipurple",
     "stat_form": "000886",
-    "damage": 90,
+    "damage": 48,
     "weight": 6,
     "name": "梦隙·双子",
     "chinese": "梦隙·双子",
@@ -426,55 +426,55 @@
   {
     "key": "cancerred",
     "stat_form": "00088A",
-    "damage": 90,
+    "damage": 33,
     "weight": 6,
     "name": "余烬·巨蟹",
     "chinese": "余烬·巨蟹",
     "enchantment": null,
     "builder": "build_cancer.py",
     "series": "cancer",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.34
   },
   {
     "key": "cancergreen",
     "stat_form": "00088D",
-    "damage": 90,
+    "damage": 37,
     "weight": 6,
     "name": "流萤·巨蟹",
     "chinese": "流萤·巨蟹",
     "enchantment": null,
     "builder": "build_cancer.py",
     "series": "cancer",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.36
   },
   {
     "key": "cancerblue",
     "stat_form": "000890",
-    "damage": 90,
+    "damage": 44,
     "weight": 6,
     "name": "寒汐·巨蟹",
     "chinese": "寒汐·巨蟹",
     "enchantment": null,
     "builder": "build_cancer.py",
     "series": "cancer",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.49
   },
   {
     "key": "cancerpurple",
     "stat_form": "000893",
-    "damage": 90,
+    "damage": 34,
     "weight": 6,
     "name": "梦隙·巨蟹",
     "chinese": "梦隙·巨蟹",
     "enchantment": null,
     "builder": "build_cancer.py",
     "series": "cancer",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.49
   },
   {
     "key": "leored",
     "stat_form": "000897",
-    "damage": 90,
+    "damage": 31,
     "weight": 6,
     "name": "余烬·狮子",
     "chinese": "余烬·狮子",
@@ -486,343 +486,343 @@
   {
     "key": "leogreen",
     "stat_form": "00089A",
-    "damage": 90,
+    "damage": 35,
     "weight": 6,
     "name": "流萤·狮子",
     "chinese": "流萤·狮子",
     "enchantment": null,
     "builder": "build_leo.py",
     "series": "leo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.49
   },
   {
     "key": "leoblue",
     "stat_form": "00089D",
-    "damage": 90,
+    "damage": 49,
     "weight": 6,
     "name": "寒汐·狮子",
     "chinese": "寒汐·狮子",
     "enchantment": null,
     "builder": "build_leo.py",
     "series": "leo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.31
   },
   {
     "key": "leopurple",
     "stat_form": "0008A0",
-    "damage": 90,
+    "damage": 33,
     "weight": 6,
     "name": "梦隙·狮子",
     "chinese": "梦隙·狮子",
     "enchantment": null,
     "builder": "build_leo.py",
     "series": "leo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.35
   },
   {
     "key": "virgored",
     "stat_form": "0008A4",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "余烬·处女",
     "chinese": "余烬·处女",
     "enchantment": null,
     "builder": "build_virgo.py",
     "series": "virgo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.41
   },
   {
     "key": "virgogreen",
     "stat_form": "0008A7",
-    "damage": 90,
+    "damage": 40,
     "weight": 6,
     "name": "流萤·处女",
     "chinese": "流萤·处女",
     "enchantment": null,
     "builder": "build_virgo.py",
     "series": "virgo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.31
   },
   {
     "key": "virgoblue",
     "stat_form": "0008AA",
-    "damage": 90,
+    "damage": 39,
     "weight": 6,
     "name": "寒汐·处女",
     "chinese": "寒汐·处女",
     "enchantment": null,
     "builder": "build_virgo.py",
     "series": "virgo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.36
   },
   {
     "key": "virgopurple",
     "stat_form": "0008AD",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "梦隙·处女",
     "chinese": "梦隙·处女",
     "enchantment": null,
     "builder": "build_virgo.py",
     "series": "virgo",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.44
   },
   {
     "key": "librared",
     "stat_form": "8B1",
-    "damage": 90,
+    "damage": 36,
     "weight": 6,
     "name": "余烬·天秤",
     "chinese": "余烬·处女",
     "enchantment": null,
     "builder": "build_libra.py",
     "series": "libra",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.36
   },
   {
     "key": "libragreen",
     "stat_form": "8B4",
-    "damage": 90,
+    "damage": 41,
     "weight": 6,
     "name": "流萤·天秤",
     "chinese": "流萤·处女",
     "enchantment": null,
     "builder": "build_libra.py",
     "series": "libra",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.49
   },
   {
     "key": "librablue",
     "stat_form": "8B7",
-    "damage": 90,
+    "damage": 39,
     "weight": 6,
     "name": "寒汐·天秤",
     "chinese": "寒汐·处女",
     "enchantment": null,
     "builder": "build_libra.py",
     "series": "libra",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.35
   },
   {
     "key": "librapurple",
     "stat_form": "8BA",
-    "damage": 90,
+    "damage": 36,
     "weight": 6,
     "name": "梦隙·天秤",
     "chinese": "梦隙·处女",
     "enchantment": null,
     "builder": "build_libra.py",
     "series": "libra",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.37
   },
   {
     "key": "sagittariusred",
     "stat_form": "8BE",
-    "damage": 90,
+    "damage": 32,
     "weight": 6,
     "name": "余烬·射手",
     "chinese": "余烬·射手",
     "enchantment": null,
     "builder": "build_sagittarius.py",
     "series": "sagittarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.3
   },
   {
     "key": "sagittariusgreen",
     "stat_form": "8C1",
-    "damage": 90,
+    "damage": 38,
     "weight": 6,
     "name": "流萤·射手",
     "chinese": "流萤·射手",
     "enchantment": null,
     "builder": "build_sagittarius.py",
     "series": "sagittarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.47
   },
   {
     "key": "sagittariusblue",
     "stat_form": "8C4",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "寒汐·射手",
     "chinese": "寒汐·射手",
     "enchantment": null,
     "builder": "build_sagittarius.py",
     "series": "sagittarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.42
   },
   {
     "key": "sagittariuspurple",
     "stat_form": "8C7",
-    "damage": 90,
+    "damage": 38,
     "weight": 6,
     "name": "梦隙·射手",
     "chinese": "梦隙·射手",
     "enchantment": null,
     "builder": "build_sagittarius.py",
     "series": "sagittarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.35
   },
   {
     "key": "capricornred",
     "stat_form": "0008CB",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "余烬·摩羯",
     "chinese": "余烬·摩羯",
     "enchantment": null,
     "builder": "build_capricorn.py",
     "series": "capricorn",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.46
   },
   {
     "key": "capricorngreen",
     "stat_form": "0008CE",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "流萤·摩羯",
     "chinese": "流萤·摩羯",
     "enchantment": null,
     "builder": "build_capricorn.py",
     "series": "capricorn",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.33
   },
   {
     "key": "capricornblue",
     "stat_form": "0008D1",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "寒汐·摩羯",
     "chinese": "寒汐·摩羯",
     "enchantment": null,
     "builder": "build_capricorn.py",
     "series": "capricorn",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.48
   },
   {
     "key": "capricornpurple",
     "stat_form": "0008D4",
-    "damage": 90,
+    "damage": 41,
     "weight": 6,
     "name": "梦隙·摩羯",
     "chinese": "梦隙·摩羯",
     "enchantment": null,
     "builder": "build_capricorn.py",
     "series": "capricorn",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.35
   },
   {
     "key": "aquariusred",
     "stat_form": "0008D8",
-    "damage": 90,
+    "damage": 39,
     "weight": 6,
     "name": "余烬·水瓶",
     "chinese": "余烬·水瓶",
     "enchantment": null,
     "builder": "build_aquarius.py",
     "series": "aquarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.46
   },
   {
     "key": "aquariusgreen",
     "stat_form": "0008DB",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "流萤·水瓶",
     "chinese": "流萤·水瓶",
     "enchantment": null,
     "builder": "build_aquarius.py",
     "series": "aquarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.4
   },
   {
     "key": "aquariusblue",
     "stat_form": "0008DE",
-    "damage": 90,
+    "damage": 50,
     "weight": 6,
     "name": "寒汐·水瓶",
     "chinese": "寒汐·水瓶",
     "enchantment": null,
     "builder": "build_aquarius.py",
     "series": "aquarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.34
   },
   {
     "key": "aquariuspurple",
     "stat_form": "0008E1",
-    "damage": 90,
+    "damage": 40,
     "weight": 6,
     "name": "梦隙·水瓶",
     "chinese": "梦隙·水瓶",
     "enchantment": null,
     "builder": "build_aquarius.py",
     "series": "aquarius",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.34
   },
   {
     "key": "piscesred",
     "stat_form": "0008E5",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "余烬·双鱼",
     "chinese": "余烬·双鱼",
     "enchantment": null,
     "builder": "build_pisces.py",
     "series": "pisces",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.43
   },
   {
     "key": "piscesgreen",
     "stat_form": "0008E8",
-    "damage": 90,
+    "damage": 42,
     "weight": 6,
     "name": "流萤·双鱼",
     "chinese": "流萤·双鱼",
     "enchantment": null,
     "builder": "build_pisces.py",
     "series": "pisces",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.34
   },
   {
     "key": "piscesblue",
     "stat_form": "0008EB",
-    "damage": 90,
+    "damage": 30,
     "weight": 6,
     "name": "寒汐·双鱼",
     "chinese": "寒汐·双鱼",
     "enchantment": null,
     "builder": "build_pisces.py",
     "series": "pisces",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.44
   },
   {
     "key": "piscespurple",
     "stat_form": "0008EE",
-    "damage": 90,
+    "damage": 47,
     "weight": 6,
     "name": "梦隙·双鱼",
     "chinese": "梦隙·双鱼",
     "enchantment": null,
     "builder": "build_pisces.py",
     "series": "pisces",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.3
   },
   {
     "key": "scorpiored",
     "stat_form": "0008F2",
-    "damage": 90,
+    "damage": 43,
     "weight": 6,
     "name": "余烬·天蝎",
     "chinese": "余烬·天蝎",
     "enchantment": null,
     "builder": "build_scorpio.py",
     "series": "scorpio",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.31
   },
   {
     "key": "scorpiogreen",
     "stat_form": "0008F5",
-    "damage": 90,
+    "damage": 49,
     "weight": 6,
     "name": "流萤·天蝎",
     "chinese": "流萤·天蝎",
@@ -834,82 +834,82 @@
   {
     "key": "scorpioblue",
     "stat_form": "0008F8",
-    "damage": 90,
+    "damage": 50,
     "weight": 6,
     "name": "寒汐·天蝎",
     "chinese": "寒汐·天蝎",
     "enchantment": null,
     "builder": "build_scorpio.py",
     "series": "scorpio",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.34
   },
   {
     "key": "scorpiopurple",
     "stat_form": "0008FB",
-    "damage": 90,
+    "damage": 38,
     "weight": 6,
     "name": "梦隙·天蝎",
     "chinese": "梦隙·天蝎",
     "enchantment": null,
     "builder": "build_scorpio.py",
     "series": "scorpio",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.45
   },
   {
     "key": "heteromorphicred",
     "stat_form": "0008FF",
-    "damage": 90,
+    "damage": 47,
     "weight": 6,
     "name": "余烬·断层",
     "chinese": "余烬·断层",
     "enchantment": null,
     "builder": "build_heteromorphic.py",
     "series": "heteromorphic",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.38
   },
   {
     "key": "heteromorphicgreen",
     "stat_form": "000902",
-    "damage": 90,
+    "damage": 34,
     "weight": 6,
     "name": "流萤·繁枝",
     "chinese": "流萤·繁枝",
     "enchantment": null,
     "builder": "build_heteromorphic.py",
     "series": "heteromorphic",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.34
   },
   {
     "key": "heteromorphicblue",
     "stat_form": "000905",
-    "damage": 90,
+    "damage": 31,
     "weight": 6,
     "name": "寒汐·环阵",
     "chinese": "寒汐·环阵",
     "enchantment": null,
     "builder": "build_heteromorphic.py",
     "series": "heteromorphic",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.3
   },
   {
     "key": "heteromorphicpurple",
     "stat_form": "000908",
-    "damage": 90,
+    "damage": 49,
     "weight": 6,
     "name": "梦隙·扇阙",
     "chinese": "梦隙·扇阙",
     "enchantment": null,
     "builder": "build_heteromorphic.py",
     "series": "heteromorphic",
-    "weapon_speed": 1.5
+    "weapon_speed": 1.42
   },
   {
     "key": "heteromorphic2red",
     "name": "余烬·错翼",
     "chinese": "余烬·错翼",
     "enchantment": null,
-    "damage": 90,
-    "weapon_speed": 1.5,
+    "damage": 39,
+    "weapon_speed": 1.45,
     "weight": 6,
     "builder": "build_heteromorphic2.py",
     "stat_form": "000919",
@@ -920,8 +920,8 @@
     "name": "流萤·折岚",
     "chinese": "流萤·折岚",
     "enchantment": null,
-    "damage": 90,
-    "weapon_speed": 1.5,
+    "damage": 49,
+    "weapon_speed": 1.41,
     "weight": 6,
     "builder": "build_heteromorphic2.py",
     "stat_form": "00091C",
@@ -932,8 +932,8 @@
     "name": "寒汐·叠门",
     "chinese": "寒汐·叠门",
     "enchantment": null,
-    "damage": 90,
-    "weapon_speed": 1.5,
+    "damage": 42,
+    "weapon_speed": 1.42,
     "weight": 6,
     "builder": "build_heteromorphic2.py",
     "stat_form": "00091F",
@@ -944,8 +944,8 @@
     "name": "梦隙·悬棱",
     "chinese": "梦隙·悬棱",
     "enchantment": null,
-    "damage": 90,
-    "weapon_speed": 1.5,
+    "damage": 42,
+    "weapon_speed": 1.41,
     "weight": 6,
     "builder": "build_heteromorphic2.py",
     "stat_form": "000922",
@@ -958,8 +958,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x925",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 54,
+    "weapon_speed": 1.21,
     "enchantment": null
   },
   {
@@ -969,8 +969,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x928",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 40,
+    "weapon_speed": 1.25,
     "enchantment": null
   },
   {
@@ -980,8 +980,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x92b",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 56,
+    "weapon_speed": 1.23,
     "enchantment": null
   },
   {
@@ -991,8 +991,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x92e",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 55,
+    "weapon_speed": 1.32,
     "enchantment": null
   },
   {
@@ -1002,8 +1002,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x932",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 53,
+    "weapon_speed": 1.36,
     "enchantment": null
   },
   {
@@ -1013,8 +1013,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x935",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 54,
+    "weapon_speed": 1.28,
     "enchantment": null
   },
   {
@@ -1024,8 +1024,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x938",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 54,
+    "weapon_speed": 1.4,
     "enchantment": null
   },
   {
@@ -1035,8 +1035,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x93b",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 52,
+    "weapon_speed": 1.26,
     "enchantment": null
   },
   {
@@ -1046,8 +1046,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x93e",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 46,
+    "weapon_speed": 1.29,
     "enchantment": null
   },
   {
@@ -1057,8 +1057,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x941",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 50,
+    "weapon_speed": 1.26,
     "enchantment": null
   },
   {
@@ -1068,8 +1068,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x944",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 59,
+    "weapon_speed": 1.37,
     "enchantment": null
   },
   {
@@ -1079,8 +1079,8 @@
     "weapon_type": "greatsword",
     "stat_form": "0x947",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 50,
+    "weapon_speed": 1.22,
     "enchantment": null
   },
   {
@@ -1090,8 +1090,8 @@
     "weapon_type": "sword",
     "stat_form": "0x94a",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 38,
+    "weapon_speed": 1.33,
     "enchantment": null
   },
   {
@@ -1101,8 +1101,8 @@
     "weapon_type": "sword",
     "stat_form": "0x94d",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 43,
+    "weapon_speed": 1.46,
     "enchantment": null
   },
   {
@@ -1112,8 +1112,8 @@
     "weapon_type": "sword",
     "stat_form": "0x950",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 48,
+    "weapon_speed": 1.32,
     "enchantment": null
   },
   {
@@ -1123,8 +1123,8 @@
     "weapon_type": "sword",
     "stat_form": "0x953",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 40,
+    "weapon_speed": 1.44,
     "enchantment": null
   },
   {
@@ -1134,8 +1134,8 @@
     "weapon_type": "sword",
     "stat_form": "0x957",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 31,
+    "weapon_speed": 1.5,
     "enchantment": null
   },
   {
@@ -1145,8 +1145,8 @@
     "weapon_type": "sword",
     "stat_form": "0x95a",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 46,
+    "weapon_speed": 1.33,
     "enchantment": null
   },
   {
@@ -1156,8 +1156,8 @@
     "weapon_type": "sword",
     "stat_form": "0x95d",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 33,
+    "weapon_speed": 1.38,
     "enchantment": null
   },
   {
@@ -1167,8 +1167,8 @@
     "weapon_type": "sword",
     "stat_form": "0x960",
     "weight": 9,
-    "damage": 75,
-    "weapon_speed": 1.2,
+    "damage": 45,
+    "weapon_speed": 1.49,
     "enchantment": null
   },
   {
@@ -1178,8 +1178,8 @@
     "weapon_type": "mace",
     "stat_form": "0x963",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 31,
+    "weapon_speed": 1.48,
     "enchantment": null
   },
   {
@@ -1189,8 +1189,8 @@
     "weapon_type": "mace",
     "stat_form": "0x966",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 33,
+    "weapon_speed": 1.45,
     "enchantment": null
   },
   {
@@ -1200,8 +1200,8 @@
     "weapon_type": "mace",
     "stat_form": "0x969",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 50,
+    "weapon_speed": 1.48,
     "enchantment": null
   },
   {
@@ -1211,8 +1211,8 @@
     "weapon_type": "mace",
     "stat_form": "0x96c",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 47,
+    "weapon_speed": 1.48,
     "enchantment": null
   },
   {
@@ -1222,8 +1222,8 @@
     "weapon_type": "mace",
     "stat_form": "0x970",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 34,
+    "weapon_speed": 1.43,
     "enchantment": null
   },
   {
@@ -1233,8 +1233,8 @@
     "weapon_type": "mace",
     "stat_form": "0x973",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 43,
+    "weapon_speed": 1.46,
     "enchantment": null
   },
   {
@@ -1244,8 +1244,8 @@
     "weapon_type": "mace",
     "stat_form": "0x976",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 49,
+    "weapon_speed": 1.33,
     "enchantment": null
   },
   {
@@ -1255,8 +1255,8 @@
     "weapon_type": "mace",
     "stat_form": "0x979",
     "weight": 12,
-    "damage": 90,
-    "weapon_speed": 1,
+    "damage": 36,
+    "weapon_speed": 1.36,
     "enchantment": null
   },
   {
@@ -1266,8 +1266,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x97c",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 49,
+    "weapon_speed": 1.37,
     "enchantment": null
   },
   {
@@ -1277,8 +1277,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x97f",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 51,
+    "weapon_speed": 1.24,
     "enchantment": null
   },
   {
@@ -1288,8 +1288,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x982",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 59,
+    "weapon_speed": 1.26,
     "enchantment": null
   },
   {
@@ -1299,8 +1299,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x985",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 58,
+    "weapon_speed": 1.4,
     "enchantment": null
   },
   {
@@ -1310,8 +1310,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x989",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 54,
+    "weapon_speed": 1.26,
     "enchantment": null
   },
   {
@@ -1321,8 +1321,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x98c",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 53,
+    "weapon_speed": 1.31,
     "enchantment": null
   },
   {
@@ -1332,8 +1332,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x98f",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 45,
+    "weapon_speed": 1.28,
     "enchantment": null
   },
   {
@@ -1343,8 +1343,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x992",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 53,
+    "weapon_speed": 1.39,
     "enchantment": null
   },
   {
@@ -1354,8 +1354,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x995",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 60,
+    "weapon_speed": 1.26,
     "enchantment": null
   },
   {
@@ -1365,7 +1365,7 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x998",
     "weight": 18,
-    "damage": 99,
+    "damage": 58,
     "weapon_speed": 1.2,
     "enchantment": null
   },
@@ -1376,8 +1376,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x99b",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 56,
+    "weapon_speed": 1.34,
     "enchantment": null
   },
   {
@@ -1387,8 +1387,8 @@
     "weapon_type": "battleaxe",
     "stat_form": "0x99e",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 48,
+    "weapon_speed": 1.37,
     "enchantment": null
   },
   {
@@ -1398,8 +1398,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9a1",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 49,
+    "weapon_speed": 1.34,
     "enchantment": null
   },
   {
@@ -1409,8 +1409,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9a4",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 42,
+    "weapon_speed": 1.37,
     "enchantment": null
   },
   {
@@ -1420,8 +1420,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9a7",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 56,
+    "weapon_speed": 1.35,
     "enchantment": null
   },
   {
@@ -1431,8 +1431,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9aa",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 47,
+    "weapon_speed": 1.26,
     "enchantment": null
   },
   {
@@ -1442,8 +1442,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9ae",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 57,
+    "weapon_speed": 1.35,
     "enchantment": null
   },
   {
@@ -1453,8 +1453,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9b1",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 51,
+    "weapon_speed": 1.35,
     "enchantment": null
   },
   {
@@ -1464,8 +1464,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9b4",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 42,
+    "weapon_speed": 1.36,
     "enchantment": null
   },
   {
@@ -1475,8 +1475,8 @@
     "weapon_type": "scythe",
     "stat_form": "0x9b7",
     "weight": 18,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 48,
+    "weapon_speed": 1.27,
     "enchantment": null
   },
   {
@@ -1486,8 +1486,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9ba",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 36,
+    "weapon_speed": 1.44,
     "enchantment": null
   },
   {
@@ -1497,8 +1497,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9bd",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 24,
+    "weapon_speed": 1.43,
     "enchantment": null
   },
   {
@@ -1508,8 +1508,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9c0",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 22,
+    "weapon_speed": 1.47,
     "enchantment": null
   },
   {
@@ -1519,8 +1519,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9c3",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 35,
+    "weapon_speed": 1.41,
     "enchantment": null
   },
   {
@@ -1530,8 +1530,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9c7",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 39,
+    "weapon_speed": 1.43,
     "enchantment": null
   },
   {
@@ -1541,8 +1541,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9ca",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 28,
+    "weapon_speed": 1.41,
     "enchantment": null
   },
   {
@@ -1552,8 +1552,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9cd",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 32,
+    "weapon_speed": 1.42,
     "enchantment": null
   },
   {
@@ -1563,8 +1563,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9d0",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 34,
+    "weapon_speed": 1.48,
     "enchantment": null
   },
   {
@@ -1574,8 +1574,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9d3",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 31,
+    "weapon_speed": 1.49,
     "enchantment": null
   },
   {
@@ -1585,8 +1585,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9d6",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 36,
+    "weapon_speed": 1.47,
     "enchantment": null
   },
   {
@@ -1596,8 +1596,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9d9",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 38,
+    "weapon_speed": 1.47,
     "enchantment": null
   },
   {
@@ -1607,8 +1607,8 @@
     "weapon_type": "dagger",
     "stat_form": "0x9dc",
     "weight": 5,
-    "damage": 75,
-    "weapon_speed": 1.6,
+    "damage": 35,
+    "weapon_speed": 1.41,
     "enchantment": null
   },
   {
@@ -1618,8 +1618,8 @@
     "weapon_type": "warhammer",
     "stat_form": "0x9df",
     "weight": 24,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 44,
+    "weapon_speed": 1.21,
     "enchantment": null
   },
   {
@@ -1629,8 +1629,8 @@
     "weapon_type": "warhammer",
     "stat_form": "0x9e2",
     "weight": 24,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 56,
+    "weapon_speed": 1.32,
     "enchantment": null
   },
   {
@@ -1640,7 +1640,7 @@
     "weapon_type": "warhammer",
     "stat_form": "0x9e5",
     "weight": 24,
-    "damage": 99,
+    "damage": 57,
     "weapon_speed": 1.2,
     "enchantment": null
   },
@@ -1651,8 +1651,8 @@
     "weapon_type": "warhammer",
     "stat_form": "0x9e8",
     "weight": 24,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 60,
+    "weapon_speed": 1.3,
     "enchantment": null
   },
   {
@@ -1662,8 +1662,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9ec",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 37,
+    "weapon_speed": 1.43,
     "enchantment": null
   },
   {
@@ -1673,8 +1673,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9ef",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 48,
+    "weapon_speed": 1.47,
     "enchantment": null
   },
   {
@@ -1684,8 +1684,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9f2",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 46,
+    "weapon_speed": 1.43,
     "enchantment": null
   },
   {
@@ -1695,8 +1695,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9f5",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 35,
+    "weapon_speed": 1.39,
     "enchantment": null
   },
   {
@@ -1706,8 +1706,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9f9",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 43,
+    "weapon_speed": 1.48,
     "enchantment": null
   },
   {
@@ -1717,8 +1717,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9fc",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 37,
+    "weapon_speed": 1.44,
     "enchantment": null
   },
   {
@@ -1728,8 +1728,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0x9ff",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 50,
+    "weapon_speed": 1.31,
     "enchantment": null
   },
   {
@@ -1739,8 +1739,8 @@
     "weapon_type": "waraxe",
     "stat_form": "0xa02",
     "weight": 12,
-    "damage": 80,
-    "weapon_speed": 1.2,
+    "damage": 43,
+    "weapon_speed": 1.49,
     "enchantment": null
   },
   {
@@ -1750,8 +1750,8 @@
     "weapon_type": "warhammer",
     "stat_form": "0xa05",
     "weight": 24,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 43,
+    "weapon_speed": 1.21,
     "enchantment": null
   },
   {
@@ -1761,7 +1761,7 @@
     "weapon_type": "warhammer",
     "stat_form": "0xa08",
     "weight": 24,
-    "damage": 99,
+    "damage": 55,
     "weapon_speed": 1.2,
     "enchantment": null
   },
@@ -1772,8 +1772,8 @@
     "weapon_type": "warhammer",
     "stat_form": "0xa0b",
     "weight": 24,
-    "damage": 99,
-    "weapon_speed": 1.2,
+    "damage": 49,
+    "weapon_speed": 1.21,
     "enchantment": null
   },
   {
@@ -1783,7 +1783,7 @@
     "weapon_type": "warhammer",
     "stat_form": "0xa0e",
     "weight": 24,
-    "damage": 99,
+    "damage": 53,
     "weapon_speed": 1.2,
     "enchantment": null
   },
@@ -1794,8 +1794,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xa18",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 51,
+    "weapon_speed": 1.39,
     "enchantment": null
   },
   {
@@ -1805,8 +1805,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xa1b",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 50,
+    "weapon_speed": 1.23,
     "enchantment": null
   },
   {
@@ -1816,8 +1816,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xa1e",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 53,
+    "weapon_speed": 1.33,
     "enchantment": null
   },
   {
@@ -1827,8 +1827,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xa21",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 50,
+    "weapon_speed": 1.21,
     "enchantment": null
   },
   {
@@ -1838,8 +1838,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xb80",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 52,
+    "weapon_speed": 1.3,
     "enchantment": null
   },
   {
@@ -1849,8 +1849,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xb83",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 58,
+    "weapon_speed": 1.27,
     "enchantment": null
   },
   {
@@ -1860,8 +1860,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xb86",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 60,
+    "weapon_speed": 1.35,
     "enchantment": null
   },
   {
@@ -1871,8 +1871,8 @@
     "weapon_type": "crossbow",
     "stat_form": "0xb89",
     "weight": 14,
-    "damage": 95,
-    "weapon_speed": 1.4,
+    "damage": 42,
+    "weapon_speed": 1.32,
     "enchantment": null
   }
 ]

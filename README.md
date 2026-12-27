@@ -4,7 +4,9 @@ This repository keeps the Skyrim SE SKSE + PrismaUI mods together while preservi
 
 ## Modules
 
-- `mods/wilderness-encounters` — 野外随机群落袭击、中文案例事件和双方火拼；每场 3–20 名参与者，可选接入扩展怪物。测试版本 0.2.1，默认频繁，包含 119 组可选扩展群落，目标 Skyrim SE **1.5.97**。
+- `mods/canticle-bark-compatibility` — 无形幻景树皮采集 Blubbo 兼容补丁 0.1.0；保留美化外观，恢复两棵任务树的采集物，目标 Skyrim SE **1.5.97**，待游戏实测。
+- `mods/canticle-bark-diagnostic` — 无形幻景树皮采集恢复补丁 0.2.0；提前监听退出事件，原生树木引用失效时在阶段 20 调用原版 GiveBark，并通过 PapyrusUtil 独立记录采集链路。目标 Skyrim SE **1.5.97**，待游戏实测。
+- `mods/wilderness-encounters` — 野外随机群落袭击、中文案例事件和双方火拼；每场 3–20 名参与者，可选接入扩展怪物。测试版本 0.2.2，默认频繁，清场后尸体不再阻塞新事件，包含 119 组可选扩展群落，目标 Skyrim SE **1.5.97**。
 - `mods/arcane-arsenal` — weapon, staff and greatsword assets with their art and material build pipeline (`art/` holds the sources, `build/` the per-version working copies its scripts read as baselines).
 - `mods/buy-displayed-items` — purchase merchant-owned displayed items in shops and inns with the normal interaction key; sneak to steal. Independent SKSE plugin for **1.5.97**; first test build, no PrismaUI required.
 - `mods/companion-manager` — follower dashboard running on the Meridian UI platform. Default panel hotkey: **Shift+F**.

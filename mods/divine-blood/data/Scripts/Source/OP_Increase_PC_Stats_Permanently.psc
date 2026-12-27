@@ -21,8 +21,8 @@ Event OnEffectStart(Actor akTarget, Actor akCaster)
         player.ModActorValue("Stamina", 5)
         Debug.Notification("&#20307;&#21147;&#19978;&#38480; +5")
     ElseIf increase_attr == "carry_weight"
-        player.ModActorValue("CarryWeight", 5)
-        Debug.Notification("&#36127;&#37325;&#19978;&#38480; +5")
+        player.ModActorValue("CarryWeight", 10)
+        Debug.Notification("&#36127;&#37325;&#19978;&#38480; +10")
     ElseIf increase_attr == "health_rec"
         player.ModActorValue("HealRate", 0.01)
         Debug.Notification("&#29983;&#21629;&#24674;&#22797; +0.01")

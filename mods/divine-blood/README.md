@@ -1,6 +1,6 @@
-# 神之血 · Divine Blood 1.0.1
+# 神之血 · Divine Blood 1.0.2
 
-从 MO2 的「玩法改进-神血-The Stones of Divines-🟩🟨-打怪掉落」迁入。保留 `The Blood of Divines.esp`、原有 15 种物品及效果的 FormID / EditorID，补齐 `0xD7B` 阿卡托什之血。旧存档已获得的属性不回退；更新后生命、魔力、体力及负重每份永久增加 **5**。其他效果维持原增量；龙吼冷却倍率每份减少 0.0001，并限制最低为零。
+从 MO2 的「玩法改进-神血-The Stones of Divines-🟩🟨-打怪掉落」迁入。保留 `The Blood of Divines.esp`、原有 15 种物品及效果的 FormID / EditorID，补齐 `0xD7B` 阿卡托什之血。旧存档已获得的属性不回退；1.0.2 起，每份泽尼萨尔之血永久增加 **10 点负重上限**，已服用的份数不追溯补差。生命、魔力和体力仍各增加 5 点。其他效果维持原增量；龙吼冷却倍率每份减少 0.0001，并限制最低为零。
 
 16 种神血分别使用新建实体模型，包含碰撞、物品栏标记和独立轮廓；工坊卡片图来自实际导出的 NIF。概念图位于 `art/concepts/divine-blood-v1.png`，实际模型总览位于 `art/models/overview.png`。
 

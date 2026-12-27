@@ -20,7 +20,7 @@ def main():
         if r['sig']==b'MGEF':
             row=next((row for row in rows if row['effect']==r['form']&0xffffff),None)
             if row:r['data']=b''.join(sub(k,('永久'+row['gain']+'。').encode()+b'\0' if k==b'DNAM' else v) for k,v in subrecords(r['data']))
-        elif r['sig']==b'MESG':
+        elif r['sig']==b'MESG' and edid(r)!='OP_MESG_Increase_CarryWeight_Notification':
             r['data']=b''.join(sub(k,v.replace(b'10',b'5') if k==b'DESC' else v) for k,v in subrecords(r['data']))
     for row in rows:
         r=next(r for r in recs if r['sig']==b'ALCH' and r['form']&0xffffff==row['form'])

@@ -6,7 +6,7 @@ inline constexpr std::array<Recipe,16> recipes{{
     Recipe{"health", "玛拉之血", "生命上限 +5", 0x800},
     Recipe{"magicka", "朱莉安诺斯之血", "魔力上限 +5", 0x802},
     Recipe{"stamina", "海尔辛之血", "体力上限 +5", 0x803},
-    Recipe{"carry_weight", "泽尼萨尔之血", "负重上限 +5", 0xD74},
+    Recipe{"carry_weight", "泽尼萨尔之血", "负重上限 +10", 0xD74},
     Recipe{"health_rec", "斯丹达尔之血", "生命恢复 +0.01", 0xD75},
     Recipe{"magicka_rec", "玛格努斯之血", "魔力恢复 +0.01", 0xD77},
     Recipe{"stamina_rec", "塔洛斯之血", "体力恢复 +0.01", 0xD79},

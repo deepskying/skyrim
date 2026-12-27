@@ -31,7 +31,7 @@ for spec in CATALOG:
     aa=byform[0x03000000|int(spec['addon_form'],16)]
     af=dict(subrecords(ar['data']));ap=list(subrecords(aa['data']));aaf=dict(ap)
     assert edid(ar)=='AA'+key and af[b'FULL'].rstrip(b'\0').decode()==spec['name']
-    assert U32(af[b'DNAM'])==9000 and struct.unpack('<If',af[b'DATA'])==(1800,8.)
+    assert U32(af[b'DNAM'])==spec['armor']*100 and struct.unpack('<If',af[b'DATA'])==(1800,8.)
     assert U32(af[b'MODL'])==aa['form']
     assert af[b'BOD2']==aaf[b'BOD2']==struct.pack('<II',0x200,0)
     assert af[b'ETYP']==armorfields[b'ETYP'] and af[b'KWDA']==armorfields[b'KWDA']
@@ -82,7 +82,7 @@ for spec in CATALOG:
         assert all(sum(p[i]/69.99125*plane[i] for i in range(3))+plane[3]<.001 for plane in planes),(key,p)
     bounds=struct.unpack('<6h',af[b'OBND'])
     assert all(bounds[i]<=p[i]<=bounds[i+3] for p in allverts for i in range(3))
-    reports.append(dict(key=key,armor=90,triangles=triangles,shapes=4,convex_vertices=nv,attachment='SHIELD',male_female_models=True,all_original_races=True))
+    reports.append(dict(key=key,armor=spec['armor'],triangles=triangles,shapes=4,convex_vertices=nv,attachment='SHIELD',male_female_models=True,all_original_races=True))
 baseline=ROOT/'build/before-0.53.0/data'
 for rel,digest in json.loads((baseline.parent/'manifest.json').read_text()).items():
     assert hashlib.sha256((baseline/rel).read_bytes()).hexdigest()==digest
@@ -95,6 +95,15 @@ for r in old:
     if edid(r)=='AAAllBowsTestChest':
         strip=lambda x:[(k,v) for k,v in subrecords(x['data']) if k not in (b'COCT',b'CNTO')]
         assert strip(r)==strip(current)
+    elif r['sig']==b'WEAP':
+        def without_balanced_fields(record):
+            parts=[]
+            for sig,value in subrecords(record['data']):
+                if sig==b'DATA':value=value[:8]+value[10:]
+                elif sig==b'DNAM':value=value[:4]+value[8:]
+                parts.append((sig,value))
+            return {k:v for k,v in record.items() if k!='data'},parts
+        assert without_balanced_fields(current)==without_balanced_fields(r),edid(r)
     else:assert current==r,edid(r)
 assert set(byform)-{r['form'] for r in old}=={0x03000000|f for f in range(0xBA0,0xBAD)}
 assert not any(0xB00<=(r['form']&0xffffff)<=0xB7F for r in items)

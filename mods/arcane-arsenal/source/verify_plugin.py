@@ -27,9 +27,8 @@ for r in weapons:
     assert r['form']==expected[edid(r)]
     fields=dict(subrecords(r['data']))
     spec=next(s for s in catalog if 'AA'+s['key']==edid(r))
-    assert struct.unpack_from('<H',fields[b'DATA'],8)[0]==spec['damage']==(95 if spec.get('weapon_type')=='crossbow' else 80 if spec.get('weapon_type')=='waraxe' else 75 if spec.get('weapon_type')=='dagger' else 99 if spec.get('weapon_type') in ('warhammer','battleaxe','scythe') else 90 if spec.get('weapon_type')=='mace' else 75 if spec.get('weapon_type')=='sword' else 99 if spec.get('weapon_type')=='greatsword' else 90)
+    assert struct.unpack_from('<H',fields[b'DATA'],8)[0]==spec['damage']
     assert abs(struct.unpack_from('<f',fields[b'DNAM'],4)[0]-spec['weapon_speed'])<1e-6
-    assert spec['weapon_speed']==(1.4 if spec.get('weapon_type')=='crossbow' else 1.6 if spec.get('weapon_type')=='dagger' else 1.0 if spec.get('weapon_type')=='mace' else 1.2 if spec.get('weapon_type') in ('waraxe','warhammer','dagger','scythe','battleaxe','sword','greatsword') else 1.5)
     assert fields[b'DNAM'][0]==(9 if spec.get('weapon_type')=='crossbow' else 3 if spec.get('weapon_type')=='waraxe' else 2 if spec.get('weapon_type')=='dagger' else 6 if spec.get('weapon_type') in ('warhammer','battleaxe','scythe') else 4 if spec.get('weapon_type')=='mace' else 1 if spec.get('weapon_type')=='sword' else 5 if spec.get('weapon_type')=='greatsword' else 7)
     label=fields[b'FULL'].rstrip(b'\0').decode('utf-8')
     assert label==next(s['name'] for s in catalog if 'AA'+s['key']==edid(r))
@@ -64,6 +63,15 @@ for old in baseline:
     if old['form'] in removed_forms:continue
     current=by_form[old['form']]
     if edid(old) in ('AAAllBowsTestChest','AAHeteromorphicWaraxesChest'):assert strip(old)==strip(current)
+    elif old['sig']==b'WEAP':
+        def without_balanced_fields(record):
+            parts=[]
+            for sig,value in subrecords(record['data']):
+                if sig==b'DATA':value=value[:8]+value[10:]
+                elif sig==b'DNAM':value=value[:4]+value[8:]
+                parts.append((sig,value))
+            return {k:v for k,v in record.items() if k!='data'},parts
+        assert without_balanced_fields(current)==without_balanced_fields(old),edid(old)
     elif old['sig']!=b'TES4':assert current==old,edid(old)
 aries_chest=next(r for r in items if edid(r)=='AAAriesTestChest')
 assert aries_chest['form']==0x0300082F
@@ -267,6 +275,8 @@ for r in weapons:
 crossbows=by_form[0x03000A24]
 assert edid(crossbows)=='AAHeteromorphicCrossbowsChest'
 assert {struct.unpack('<II',v) for k,v in subrecords(crossbows['data']) if k==b'CNTO'}=={(0x03000000|f,1) for f in (0xA19,0xA1C,0xA1F,0xA22,0xB81,0xB84,0xB87,0xB8A)}|{(0x02000BB3,200)}
-report={'version':'0.55.0','passed':True,'weapons':164,'shields':4,'test_chests':25,'existing_record_identities_preserved':True,'bows':{'damage':90,'speed':1.5},'greatswords':{'damage':99,'speed':1.2},'ESL':True,'swords':{'damage':75,'speed':1.2},'maces':{'damage':90,'speed':1.0},'battleaxes':{'damage':99,'speed':1.2},'scythes':{'damage':99,'speed':1.2,'animation_type':'TwoHandAxe'},'daggers':{'damage':75,'speed':1.6},'warhammers':{'damage':99,'speed':1.2},'waraxes':{'damage':80,'speed':1.2},'new_records':13,'staff_records':0,'removed_records':0,'retired_records_absent':49,'gameplay_tested':False}
+report={'version':'0.55.0','passed':True,'weapons':164,'shields':4,'test_chests':25,
+        'existing_record_identities_preserved':True,'ESL':True,'staff_records':0,
+        'retired_records_absent':49,'gameplay_tested':False}
 (ROOT/'build/plugin-verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print(json.dumps(report))

@@ -1,0 +1,129 @@
+$TrueHUD	TrueHUD界面
+Center	居中
+Reverse	反向
+On hit	命中时
+On combat start	战斗开始时
+Target only	仅当前目标
+Hostiles	敌人
+Hostiles and teammates	敌人与队友
+Everyone	所有角色
+Enemy	敌人
+Enemy & Team	敌人与队友
+When changed from default	偏离默认值时
+Always	始终
+Changed	发生变化时
+Soul icon	灵魂图标
+Level text	等级文字
+Square difficulty icon	方形难度图标
+Move subtitles	移动字幕
+Hide compass	隐藏罗盘
+Dynamic	动态
+In combat	战斗中
+When another displayed	其他状态条显示时
+Together	同时显示
+The special bars are controlled by another plugin. The feature is enabled.	特殊条由其他插件控制，此功能已启用。
+The special bars are not controlled by any plugin. The feature is disabled. (Check mod description for more info)	没有插件接管特殊条，此功能已禁用。详情请参阅模组说明。
+<font color='#33dd33'>Taken</font>	<font color='#33dd33'>已接管</font>
+<font color='#dd3333'>Not taken</font>	<font color='#dd3333'>未接管</font>
+Enable the actor info bar module, displaying info bars above actors.	启用角色信息条模块，在角色上方显示信息条。
+Enable the boss bar module, displaying boss bars for certain actors.	启用首领血条模块，为特定角色显示首领血条。
+Enable the player widget module, displaying bars for the player's health, magicka and stamina as well as an optional shout cooldown indicator.	启用玩家状态控件，显示玩家的生命、魔法和耐力条，以及可选的龙吼冷却指示器。
+Enable the recent loot module, displaying messages for a short while for each item you acquire.	启用最近获得物品模块，每次获得物品时短暂显示提示。
+Hide Vanilla Target Bar	隐藏原版目标血条
+Enable to hide the vanilla target bar.	隐藏原版目标血条。
+Select the criteria for displaying info bars for hostiles.	选择对敌人显示信息条的条件。
+Select the criteria for displaying info bars for teammates.	选择对队友显示信息条的条件。
+Select the criteria for displaying info bars for others.	选择对其他角色显示信息条的条件。
+Enable to display "lazy" bars (representing recent change) beneath progress bars.	在进度条下方显示滞后的变化残影，用来表现近期数值变化。
+Select the criteria for displaying names on info bars.	选择信息条显示名称的条件。
+Select the criteria for displaying a recent damage counter on info bars.	选择信息条显示近期伤害计数的条件。
+Select the criteria for displaying a soul/level/difficulty indicator on info bars.	选择信息条显示灵魂、等级或难度指示器的条件。
+Select the criteria for displaying the resource bars (magicka/stamina) for the current target.	选择对当前目标显示魔法、耐力资源条的条件。
+Select the criteria for displaying the resource bars (magicka/stamina) for hostiles.	选择对敌人显示魔法、耐力资源条的条件。
+Select the criteria for displaying the resource bars (magicka/stamina) for teammates.	选择对队友显示魔法、耐力资源条的条件。
+Select the criteria for displaying the resource bars (magicka/stamina) for others.	选择对其他角色显示魔法、耐力资源条的条件。
+Enable to display a "lazy" bar (representing recent change) beneath the special bar.	在特殊条下方显示滞后的变化残影，用来表现近期数值变化。
+Select the criteria for displaying the special bar for the current target. The special bar will only show up when another plugin is using the feature.	选择对当前目标显示特殊条的条件。只有其他插件使用此功能时才会显示特殊条。
+Select the criteria for displaying the special bar for hostiles. The special bar will only show up when another plugin is using the feature.	选择对敌人显示特殊条的条件。只有其他插件使用此功能时才会显示特殊条。
+Select the criteria for displaying the special bar for teammates. The special bar will only show up when another plugin is using the feature.	选择对队友显示特殊条的条件。只有其他插件使用此功能时才会显示特殊条。
+Select the criteria for displaying the special bar for others. The special bar will only show up when another plugin is using the feature.	选择对其他角色显示特殊条的条件。只有其他插件使用此功能时才会显示特殊条。
+The direction in which the bar will fill up.	状态条填充的方向。
+Select the alignment of the damage counter.	选择伤害计数的对齐方式。
+Enable to change the bar outline color based on the target's difficulty (level difference relative to the player).	按目标相对玩家的难度（等级差）改变状态条边框颜色。
+The level difference between an actor and the player for them to be considered stronger or weaker.	将角色判定为较强或较弱目标所需的玩家等级差。
+Select the mode of the soul/level/difficulty indicator.	选择灵魂、等级或难度指示器的模式。
+The duration in seconds that the phantom bars will lag behind the progress bars.	变化残影条滞后于实际进度条的时间，单位为秒。
+The duration in seconds since last damage taken before the damage counter is reset.	最后一次受到伤害后，重置伤害计数前的等待时间，单位为秒。
+Select the body part to which the actor info bar should be attached.	选择角色信息条附着的身体部位。
+Tweak the offset (on the Z axis) of the info bar from the anchor point.	设置信息条相对锚点的Z轴偏移。
+Base scale of the entire info bar widget.	整个角色信息条控件的基础缩放比例。
+Enable to scale the info bars slightly based on their distance from the camera.	根据与镜头的距离，略微缩放信息条。
+Enable to have the widget inherit the vanilla HUD opacity setting.	让控件沿用原版界面的不透明度设置。
+Opacity of the widget.	控件的不透明度。
+Width of the health bar.	生命条的宽度。
+Width of the resource/special bars.	资源条与特殊条的宽度。
+Width of the health bar of the current target.	当前目标生命条的宽度。
+Width of the resource/special bars of the current target.	当前目标资源条与特殊条的宽度。
+Top, Replace Compass	顶部，替代罗盘
+Load a preset where the boss bars are displayed at the top of the screen, temporarily replacing the compass. A small shout cooldown indicator will be displayed.	加载顶部首领血条预设，显示时临时替代罗盘，并显示小型龙吼冷却指示器。
+Bottom of the Screen	屏幕底部
+Load a preset where the boss bars are displayed at the bottom of the screen, temporarily offsetting the subtitles upwards.	加载底部首领血条预设，显示时临时将字幕上移。
+Enable to display a recent damage counter on boss bars.	在首领血条上显示近期伤害计数。
+Enable to display a soul/level/difficulty indicator on boss bars.	在首领血条上显示灵魂、等级或难度指示器。
+Select the criteria for displaying the resource bars (magicka/stamina) on boss bars.	选择首领血条显示魔法、耐力资源条的条件。
+Select the criteria for displaying the special bar on boss bars. The special bar will only show up when another plugin is using the feature.	选择首领血条显示特殊条的条件。只有其他插件使用此功能时才会显示特殊条。
+Select the alignment of the resource/special bars.	选择资源条与特殊条的对齐方式。
+Select the alignment of the name of the boss.	选择首领名称的对齐方式。
+Enable to change the bar outline color based on the boss' difficulty (level difference relative to the player).	按首领相对玩家的难度（等级差）改变血条边框颜色。
+The level difference between a boss and the player for them to be considered stronger or weaker.	将首领判定为较强或较弱目标所需的玩家等级差。
+The maximum count of boss bars allowed to be on screen at the same time.	屏幕上同时允许显示的首领血条数量上限。
+Select the way in which the boss bars will modify the vanilla HUD.	选择显示首领血条时如何调整原版界面。
+Enable to show a small shout widget next to the boss bar when the compass is hidden.	罗盘被隐藏时，在首领血条旁显示小型龙吼控件。
+Set the X axis position of the boss bars. (0 - left edge of the screen, 1 - right edge of the screen)	设置首领血条的X轴位置。0为屏幕左侧，1为右侧。
+Set the Y axis position of the boss bars. (0 - top edge of the screen, 1 - bottom edge of the screen)	设置首领血条的Y轴位置。0为屏幕顶部，1为底部。
+Set the empty space between two boss bars.	设置两条首领血条之间的空隙。
+Select the direction in which the boss bars will stack.	选择多条首领血条的堆叠方向。
+Base scale of the entire boss bar.	整个首领血条的基础缩放比例。
+Vanilla Style	原版风格
+Load a preset where the vanilla health/magicka/stamina bars are replaced by new ones placed in the same locations. A small enchantment charge meter is also added below the health bar.	加载原版风格预设，在相同位置用新状态条替代原版生命、魔法、耐力条，并在生命条下方添加小型附魔充能条。
+Combined	合并
+Load a preset where the vanilla health/magicka/stamina bars are hidden and a new player widget is placed at the bottom left of the screen, with a visible shout cooldown indicator.	加载合并预设，隐藏原版生命、魔法、耐力条，在屏幕左下角显示新的玩家状态控件及龙吼冷却指示器。
+Select the criteria for displaying the health bar.	选择生命条的显示条件。
+Select the criteria for displaying the magicka bar.	选择魔法条的显示条件。
+Select the criteria for displaying the stamina bar.	选择耐力条的显示条件。
+Select the criteria for displaying the shout cooldown indicator.	选择龙吼冷却指示器的显示条件。
+Enable to hide the vanilla health/magicka/stamina bars.	隐藏原版生命、魔法与耐力条。
+Enable if the vanilla bars are still there even after checking the above option. This will force hide them each frame.	如果启用上一选项后原版状态条仍然存在，可启用此项，每帧强制隐藏它们。
+Enable to replace the vanilla meters with a combined one.	用一个合并的充能条替代原版充能条。
+The direction in which the health bar will fill up.	生命条的填充方向。
+The direction in which the magicka bar will fill up.	魔法条的填充方向。
+The direction in which the stamina bar will fill up.	耐力条的填充方向。
+Enable to display the mount stamina while mounted instead of the player character's stamina.	骑乘时显示坐骑耐力，替代玩家角色的耐力。
+Select the criteria for displaying the special bar above the health bar. The special bar will only show up when another plugin is using the feature.	选择在生命条上方显示特殊条的条件。只有其他插件使用此功能时才会显示特殊条。
+Enable to combine the widget elements into a single floating widget.	将各状态元素合并为一个悬浮控件。
+Base scale of the widget elements.	控件各元素的基础缩放比例。
+Base width of the bars.	状态条的基础宽度。
+Width of the special bar.	特殊条的宽度。
+Enable to change the width of the bars based on maximum health/magicka/stamina.	根据生命、魔法和耐力上限调整各状态条宽度。
+Set the minimum bar width after rescaling.	设置缩放后的最小状态条宽度。
+Set the maximum bar width after rescaling. When reached, the other bars will be scaled down proportionally.	设置缩放后的最大状态条宽度。达到上限时，其他状态条按比例缩小。
+Set the additional multiplier to the health bar scale.	设置生命条缩放的额外倍率。
+Set the additional multiplier to the magicka bar scale.	设置魔法条缩放的额外倍率。
+Set the additional multiplier to the stamina bar scale.	设置耐力条缩放的额外倍率。
+Set the X axis position of the player widget (if combined), or the shout cooldown indicator (if separated). (0 - left edge of the screen, 1 - right edge of the screen).	设置玩家状态控件（合并时）或龙吼冷却指示器（分离时）的X轴位置。0为屏幕左侧，1为右侧。
+Set the Y axis position of the player widget (if combined), or the shout cooldown indicator (if separated). (0 - top of the screen, 1 - bottom of the screen).	设置玩家状态控件（合并时）或龙吼冷却指示器（分离时）的Y轴位置。0为屏幕顶部，1为底部。
+Enable to hide the vanilla message when an item is added.	获得物品时隐藏原版提示。
+Enable to hide the recent loot log while in inventory menus. (Barter, Container, Gift)	在交易、容器和赠礼等物品菜单中隐藏最近获得物品记录。
+Enable to hide the recent loot log while in crafting menus.	在制造菜单中隐藏最近获得物品记录。
+Set the max amount of messages that will be shown at once.	设置同时显示的物品提示数量上限。
+Set the duration that a message will be shown for, in seconds.	设置每条提示的显示时长，单位为秒。
+Base scale of the entire recent loot widget.	整个最近获得物品控件的基础缩放比例。
+Select the direction in which the loot messages will stack.	选择获得物品提示的堆叠方向。
+The default color of the level text/icon.	等级文字或图标的默认颜色。
+The default color of the info/boss bar outline.	信息条与首领血条边框的默认颜色。
+The color of the level text/icon when the target is weaker.	目标较弱时，等级文字或图标的颜色。
+The color of the info/boss bar outline (if the Color By Difficulty setting is enabled) when the target is weaker.	目标较弱时信息条与首领血条边框的颜色，需启用按难度着色。
+The color of the level text/icon when the target is stronger.	目标较强时，等级文字或图标的颜色。
+The color of the info/boss bar outline (if the Color By Difficulty setting is enabled) when the target is stronger.	目标较强时信息条与首领血条边框的颜色，需启用按难度着色。
+The color of the level text/icon when the target is a teammate.	目标为队友时，等级文字或图标的颜色。
+The color of the info bar outline when the target is a teammate.	目标为队友时，信息条边框的颜色。

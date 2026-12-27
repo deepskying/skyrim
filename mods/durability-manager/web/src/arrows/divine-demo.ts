@@ -33,7 +33,7 @@ export const divineDemo: DivineBlood = {
     {
       "key": "carry_weight",
       "name": "泽尼萨尔之血",
-      "gain": "负重上限 +5",
+      "gain": "负重上限 +10",
       "absorbed": 0,
       "owned": 0,
       "soulCost": 7,

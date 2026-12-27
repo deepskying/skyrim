@@ -13,7 +13,12 @@ from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
 
+import frost
+import ice_models
+
 ROOT = Path(__file__).resolve().parents[1]
+DLL = Path("SKSE/Plugins/BingShuang.dll")
+BINARY = ROOT / "native/build/windows/x64/release/BingShuang.dll"
 CONFIG = json.loads((ROOT / "data/follower.json").read_text("utf8"))
 VERSION = CONFIG["version"]
 HAIR_RGB = tuple(CONFIG["hair_rgb"])
@@ -27,6 +32,7 @@ PLUGIN = "BingShuang.esp"
 BRIDGE = "BingShuang - PostHalloween.esp"
 MASTERS = ["Skyrim.esm", "Dawnguard.esm", "Dragonborn.esm"]
 LOCAL = 0x03000000
+NORD_RACE = 0x13746
 CELL = 0x16BDF
 KEEP = {
     0x805,
@@ -140,7 +146,9 @@ def plugin(groups, masters):
         group(t.encode(), 0, b"".join(groups[t])) for t in ORDER if groups[t]
     )
     count = sum(1 for _ in records(body)) + sum(bool(groups[t]) for t in ORDER) + 4
-    h = sub("HEDR", st.pack("<fII", 1.7, count, 0x930)) + sub("CNAM", z("BingShuang"))
+    h = sub(
+        "HEDR", st.pack("<fII", 1.7, count, max(frost.FORMS) + 1 if masters == MASTERS else 0x930)
+    ) + sub("CNAM", z("BingShuang"))
     for m in masters:
         h += sub("MAST", z(m)) + sub("DATA", bytes(8))
     return record("TES4", 0, 0x200, h) + body
@@ -349,7 +357,7 @@ def gear(assets, groups):
             if j not in mapped:
                 continue
             dest = mapped[j]
-            result = b""
+            result = []
             for k, v in fields(a):
                 if k == "EDID":
                     v = z(f"BingShuang_{ed}_{t}_{dest:X}")
@@ -371,8 +379,16 @@ def gear(assets, groups):
                     v = p(LOCAL + 0x871)
                 if t == "ARMO" and k == "FULL" and m in (0x900, 0x901):
                     v = z("星河弥光袍" if m == 0x900 else "星河弥光袍手套")
-                result += sub(k, assets.resource(k, v))
-            groups[t].append(record(t, LOCAL + dest, flags, result))
+                result.append((k, assets.resource(k, v)))
+            if t == "ARMA":
+                # Additional races follow skin textures and precede sounds/art.
+                pos = next(
+                    (i for i, (k, _) in enumerate(result) if k in ("SNDD", "ONAM")),
+                    len(result),
+                )
+                result.insert(pos, ("MODL", p(NORD_RACE)))
+            payload = b"".join(sub(k, v) for k, v in result)
+            groups[t].append(record(t, LOCAL + dest, flags, payload))
 
 
 def build(read, out):
@@ -384,6 +400,7 @@ def build(read, out):
     groups = defaultdict(list)
     bridge = defaultdict(list)
     gear(assets, groups)
+    frost.emit(groups, LOCAL, record, sub, p, z)
     cell_record = next(record(*r) for r in original if r[:2] == ("CELL", CELL))
     for t, j, flags, a in original:
         m = j - LOCAL
@@ -406,6 +423,21 @@ def build(read, out):
             continue
         data = b""
         for k, v in fields(a):
+            if m == 0x805:
+                if k == "SPLO":
+                    continue
+                if k == "SPCT":
+                    data += sub(k, p(len(frost.SKILLS))) + b"".join(
+                        sub("SPLO", p(LOCAL + i)) for i in frost.SKILLS
+                    )
+                    continue
+                if k == "ACBS":
+                    # Base magicka plus the offset can fund one complete opening rotation.
+                    v = (
+                        v[:4]
+                        + st.pack("<h", max(250, st.unpack_from("<h", v, 4)[0]))
+                        + v[6:]
+                    )
             if k == "EDID":
                 key = v[:-1]
                 value = {
@@ -465,10 +497,17 @@ def build(read, out):
     patch = plugin(bridge, MASTERS + [BASE])
     (out / PLUGIN).write_bytes(main)
     (out / BRIDGE).write_bytes(patch)
+    if not BINARY.exists():
+        raise FileNotFoundError("Compile native/BingShuang in release mode first")
+    (out / DLL).parent.mkdir(parents=True, exist_ok=True)
+    (out / DLL).write_bytes(BINARY.read_bytes())
+    for rel, blob in ice_models.resources():
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / rel).write_bytes(blob)
     verify(out)
     print(
         "Built",
-        len(assets.files),
+        sum(p.is_file() for p in out.rglob("*")),
         "resources",
         sum(p.stat().st_size for p in out.rglob("*") if p.is_file()) // 1048576,
         "MiB",
@@ -483,7 +522,12 @@ def verify(out, bridge_dir=None):
     ids = {
         j - LOCAL: (t, flags, dict(fields(a))) for t, j, flags, a in rows if j >= LOCAL
     }
-    expected = KEEP | set(GEAR) | {i + 16 for i in GEAR} | {0x920, 0x921}
+    expected = KEEP | set(GEAR) | {i + 16 for i in GEAR} | {0x920, 0x921} | frost.FORMS
+    frost.verify(rows, ids, LOCAL, fields, u)
+    assert (out / DLL).read_bytes() == BINARY.read_bytes()
+    assert not (out / "meshes/BingShuang/Magic/Eye.nif").exists()
+    for rel, blob in ice_models.resources():
+        assert (out / rel).read_bytes() == blob, rel
     assert set(ids) == expected and len(rows) == len(expected) + 2
     assert all(ids[0x805][2][k] == z(DISPLAY_NAME) for k in ("FULL", "SHRT"))
     assert ids[0x805][2]["EDID"] == z("BingShuang")
@@ -496,9 +540,14 @@ def verify(out, bridge_dir=None):
     assert u(ids[0x805][2]["DOFT"]) == LOCAL + 0x86D
     assert ids[0x898][1] == 0x400 and u(ids[0x898][2]["NAME"]) == LOCAL + 0x805
     assert ids[0x86D][2]["INAM"] == b"".join(p(LOCAL + x) for x in GEAR)
+    assert u(ids[0x805][2]["RNAM"]) == LOCAL + 0x871
+    assert u(ids[0x871][2]["RNAM"]) == NORD_RACE
     for m in GEAR:
         assert u(ids[m][2]["MODL"]) == LOCAL + m + 16
-        assert u(ids[m + 16][2]["RNAM"]) == LOCAL + 0x871
+        kind, _, addon = ids[m + 16]
+        assert kind == "ARMA" and u(addon["RNAM"]) == LOCAL + 0x871
+        assert u(addon["MODL"]) == NORD_RACE
+        assert (out / "meshes" / addon["MOD3"][:-1].decode()).is_file()
     for t, j, flags, a in rows:
         for k, v in fields(a):
             for match in re.finditer(rb"[\x00-\xff][\x08-\x09]\x00\x04", v):

@@ -1,5 +1,7 @@
 # Arcane Armory release requirements
 
+- Since 0.53.1, use the fixed per-item base damage, Speed and armor rating in `source/catalog.json` and `source/shields_catalog.json` when rebuilding existing equipment for the -std- profile. The numeric values below describe the previous releases.
+
 - Preserve Chinese names and user-approved geometric designs. Concepts first when requested; implement only after approval.
 - Keep existing reduced emission. Bows use base damage 90 and Speed 1.5; greatswords use base damage 99 and Speed 1.2.
 - Approved four-color materials: R5 绯玉霜华 (red), G7 青碧层晶 (green), B7 海蓝层晶 (blue), P3 幻紫欧泊 with the 0.51.9 anti-whitening correction (purple). Use the current greatsword3 material blocks/textures as references when applying to the next user-requested weapon group. Purple body emission is 1.3, edge 3.6 with color (0.58, 0.14, 1.0); do not restore the older pale P3. Roll out one selected weapon category at a time for in-game review.
