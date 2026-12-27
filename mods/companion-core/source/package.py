@@ -29,7 +29,7 @@ EXTRA = {
 CHAPTER_VERSIONS = ["1.2.0", "3.2.0", "1.2.0", "1.2.0"]
 VERSIONS = CHAPTER_VERSIONS.copy()
 VERSIONS[0] = "1.2.1"
-VERSIONS[1] = "3.3.5"
+VERSIONS[1] = "3.3.6"
 VERSIONS[2] = "1.2.6"
 
 
@@ -342,7 +342,7 @@ def build():
     compile_script(CS / "source/CSClawBridge.psc", NAMES[0])
     for index, src in [
         (1, ICE / "build/BingShuang-2.6.1.zip"),
-        (1, ICE / "build/BingShuang-Home-3.0.0.zip"),
+        (1, ICE / "build/BingShuang-Home-3.0.1.zip"),
         (1, CS / "build/BingShuangReturn-0.4.1.zip"),
         (2, SN / "build/SeranaNocturne-1.1.7.zip"),
         (3, CS / "build/CompanionStories-0.4.1.zip"),

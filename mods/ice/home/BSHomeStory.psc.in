@@ -35,7 +35,7 @@ Bool hasSample
 Bool lateLead
 Float sleepStart
 BSHSignal glow
-Bool offerSeen
+Bool offerSeen ; retained for existing saves
 Bool visited
 Bool invited
 Bool wardIntro
@@ -57,6 +57,8 @@ Bool ritualBroken
 Int visitPlan
 Bool soloWait
 Float soloBefore
+Int offerSeconds
+Bool offerArmed
 
 Form Function local(Int id)
     return Game.GetFormFromFile(id,"BSHome.esp")
@@ -1131,6 +1133,49 @@ Function goodbye()
     RegisterForSingleUpdate(20)
 EndFunction
 
+; The native choice listener clears question and sets answer on topic begin.
+; Keep the branch available while the player is talking to Ice, but start the
+; voiced scene only once the dialogue menu has closed.
+Bool Function invitationReady()
+    Bool eligible=sample.GetValue()>0 && (escort.IsCompleted() || escort.GetStage()>=200) && ice.IsPlayerTeammate() && !player.IsInInterior()
+    If !eligible && !offerArmed && offerSeconds==0
+        return false
+    EndIf
+    GlobalVariable question=local(0x1500) as GlobalVariable
+    GlobalVariable answer=local(0x1501) as GlobalVariable
+    If !eligible
+        If question.GetValue()==58
+            question.SetValue(0)
+        EndIf
+        offerArmed=false
+        offerSeconds=0
+        return false
+    EndIf
+    If !offerArmed && (near(ice) || ice.IsInDialogueWithPlayer()) && bindCast()
+        answer.SetValue(0)
+        offerArmed=true
+        question.SetValue(58)
+    EndIf
+    If !calm() || !near(ice)
+        return false
+    EndIf
+    Bool chosen=offerArmed && answer.GetValue()==1
+    If !chosen
+        If player.GetWorldSpace()!=(Game.GetForm(60) as WorldSpace) || (near(serana) && reunion.GetStage()<20)
+            return false
+        EndIf
+        If offerSeconds<25
+            offerSeconds+=1
+            return false
+        EndIf
+    EndIf
+    question.SetValue(0)
+    answer.SetValue(0)
+    offerArmed=false
+    Debug.Trace("BSHome invitation manual="+chosen)
+    return true
+EndFunction
+
 Event OnUpdate()
     GlobalVariable bridge=local(0x1503) as GlobalVariable
     If !bridge || bridge.GetValue()!=1
@@ -1139,7 +1184,7 @@ Event OnUpdate()
         return
     EndIf
     Float delay=2.0
-    If calm()
+    If phase==0 || calm()
         If phase==12
             If inside() && !visited && near(mother) && near(ice)
                 visited=true
@@ -1148,20 +1193,16 @@ Event OnUpdate()
                 visited=false
             EndIf
             delay=15
-        ElseIf phase==0 && sample.GetValue()>0 && (escort.IsCompleted() || escort.GetStage()>=200) && near(ice) && ice.IsPlayerTeammate() && (!near(serana) || reunion.GetStage()>=20) && player.GetWorldSpace()==(Game.GetForm(60) as WorldSpace)
-            If mode.GetValue()==0 && !offerSeen
-                offerSeen=true
-                RegisterForSingleUpdate(25)
-                return
+        ElseIf phase==0
+            If sample.GetValue()>0
+                delay=1.0
             EndIf
-            If ask(58)==0
-                hasSample=sample.GetValue()>0
+            If invitationReady()
+                hasSample=true
                 @101-103
                 ref(0x825).AddToMap(false)
                 objective(10)
                 phase=1
-            Else
-                delay=90.0
             EndIf
         ElseIf phase==1 && !inside() && !wardIntro && near(ice) && player.GetDistance(ref(0x819))<1050
             threshold(false)

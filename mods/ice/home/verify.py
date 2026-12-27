@@ -142,6 +142,10 @@ def verify():
         assert ".Say(" not in source and "Utility.Wait(duration)" not in source
         assert "While heard.GetValue()!=1" in source
         assert set(MENUS) <= answers
+        assert 58 not in answers and 58 not in MENUS
+        assert [o for o in options() if o[0] == 58] == [(58, 0, "你接下来有什么打算？", 0)]
+        assert source.count("speak(ice, 101,") == 1
+        assert "question.SetValue(58)" in source and "If invitationReady()" in source
         assert len(byid) == len(all_records)
         item(0x1502, "QUST")
         expected_entries = []

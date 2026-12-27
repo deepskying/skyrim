@@ -121,6 +121,8 @@ def scene(index, ids, rows):
 
 
 def options():
+    # Persistent player-initiated branch, independent of ask() and its message fallback.
+    yield 58, 0, "你接下来有什么打算？", ROLES.index("I")
     for line in (HERE / "choices.txt").read_text("utf-8-sig").splitlines():
         if not line:
             continue
