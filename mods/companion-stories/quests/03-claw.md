@@ -28,6 +28,8 @@
 
 ## 构建、安装与回退
 
+下文保留第一章原始发行说明。0.6.0 起两章一起安装，构建和备份位置见[第二章说明](03-rising.md)。
+
 这是独立的 ESL 标记附加组件，不挤占旧版 592 句的编号。0.4.1 的归途 DLL 和两份旧 ESP 保持不动。本章试听编号在 Claw 目录内独立。三人版 CCG 77 句、冰霜 CCI 21 句、瑟拉娜 CCS 21 句，共 46 个玩家话题入口。
 
 1. 在 companion-stories 下用 VoiceStudio Python 执行 `source/takes.py --claw` 和 `source/claw_pack.py --preview`。输出在 build/Claw。改稿重录前先移出相应 take。

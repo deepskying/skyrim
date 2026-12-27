@@ -1,22 +1,39 @@
 #pragma once
 #include "claw.h"
 
-struct Chronicle
+constexpr int firstRising=int(Beat::Notes);
+static_assert(firstRising==28);
+struct Chronicle050
 {
     // Bit 0 Ice, bit 1 Serana. Never fill a witness mask from today's party.
     int job{}, door{}, wall{}, returned{}, shout{};
     bool leftShop{}, opened{}, learned{};
-    int owner[int(Beat::Count)]{}, heard[int(Beat::Count)]{};
-    int done(Beat b) const { return heard[int(b)]; }
-    int started(Beat b) const { return owner[int(b)]; }
+    int owner[firstRising]{}, heard[firstRising]{};
     int team{}, next{}, last{};
     Beat current{};
+};
+static_assert(sizeof(Chronicle050)==264);
+
+struct RisingMemory
+{
+    int court{}, alarm{}, saw{}, death{}, absorbed{}, guards{}, call{}, title{}, order{}, fus{}, demo{};
+    int slept{}, blood{}, tower{}, warnings{};
+    bool left{}, nextSoul{};
+};
+
+struct Chronicle : Chronicle050
+{
+    RisingMemory r{};
+    int newOwner[int(Beat::Count)-firstRising]{}, newHeard[int(Beat::Count)-firstRising]{};
+    int done(Beat b) const { return int(b)<firstRising ? heard[int(b)] : newHeard[int(b)-firstRising]; }
+    int started(Beat b) const { return int(b)<firstRising ? owner[int(b)] : newOwner[int(b)-firstRising]; }
     void finish(const Block &b, int n)
     {
-        owner[int(b.beat)] = b.team;
+        int idx=int(b.beat);
+        (idx<firstRising ? owner[idx] : newOwner[idx-firstRising]) = b.team;
         if (n == b.last)
         {
-            heard[int(b.beat)] = b.team;
+            (idx<firstRising ? heard[idx] : newHeard[idx-firstRising]) = b.team;
             next = last = team = 0;
         }
         else

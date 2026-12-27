@@ -10,6 +10,8 @@ filename,first="lines.txt",1
 if __name__=="__main__":
     if "--magic" in sys.argv:
         OUT,filename,first=OUT/"Batch04","magic.txt",273
+    if "--rising" in sys.argv:
+        OUT,filename,first=OUT/"Rising","rising.txt",120
     if "--claw" in sys.argv:
         OUT,filename,first=OUT/"Claw","claw.txt",1
     if "--word" in sys.argv:
@@ -17,6 +19,8 @@ if __name__=="__main__":
     if "--lessons" in sys.argv:
         OUT,filename,first=OUT/"Batch05","lessons.txt",347
 scripts=[ROOT/"source"/filename]
+if filename=="rising.txt":
+    scripts.extend(ROOT.parent/m/"story/Rising.txt" for m in ("bing-shuang","serana-enhancement"))
 if filename=="claw.txt":
     scripts.extend(ROOT.parent/m/"story/Claw.txt" for m in ("bing-shuang","serana-enhancement"))
 for line in "\n".join(p.read_text("utf-8-sig") for p in scripts).splitlines():

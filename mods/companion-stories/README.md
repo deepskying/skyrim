@@ -1,6 +1,6 @@
 # 冰霜与瑟拉娜 · 同行剧情
 
-0.5.0 配音试玩版 · Skyrim SE 1.5.97、SKSE、Dawnguard、冰霜（含 BS00Bridge 和求血事件）与归途组件。见[安装、触发和验收](PLAYTEST.md)、[首批配音表](source/lines.txt)与[战后魔法中英台词](source/magic.txt)。
+0.6.0 配音试玩版 · Skyrim SE 1.5.97、SKSE、Dawnguard、冰霜（含 BS00Bridge 和求血事件）与归途组件。见[安装、触发和验收](PLAYTEST.md)、[首批配音表](source/lines.txt)与[战后魔法中英台词](source/magic.txt)。
 
 ## 范围
 
@@ -9,6 +9,8 @@
 人物档案、声音基准和已确认的创作约定统一维护在[剧情和配音设定](../../docs/companion-dialogue/README.md)。
 
 ## 创作进度
+
+[奥杜因主线第二章 · 龙之崛起](quests/03-rising.md) 从龙霄宫的笔记谈到下一次吸收龙魂。新增 269 句，复用第一章的站位回访。两章合包，安装和回退以第二章说明为准。
 
 [奥杜因主线第一章 · 黄金龙爪与荒瀑古坟](quests/03-claw.md) 从河木镇延伸到不卸之力的首次有效回访。三人版 77 句，两位随从各有 21 句独立对白。本章以附加插件发布，安装和验收见章节说明。
 

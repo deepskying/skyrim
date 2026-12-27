@@ -1,0 +1,106 @@
+# INotes|法仁加的研究，你感兴趣吗？
+E2|他只解释了龙石上的一部分记号。我想看看剩下的。|He only explained some of the marks on the stone. I'd like to see the rest.
+# IPromise|下次有空再来找他吧。
+E2|嗯。那我先把想问的记下来。|Good. I'll write down my questions.
+# ILibrary
+E2|你说过有空就来。今天有空吗？|You said we'd come back. Is today a good day?
+# IAlarm|西部哨塔有龙。你怕吗？
+E2|有一点。你呢？见过龙吗？|A little. Have you ever seen a dragon?
+# IHelgen|海尔根被龙摧毁的时候，我也在。
+E2|你离它有多近？|How close were you?
+# IExecution|我正要被砍头。那条龙救了我。
+E2|……是谁要杀你？|Who was going to kill you?
+# IDifferent|见过。希望今天不是同一条。
+E2|嗯。那我听你的，先保持距离。|Then I'll take your word for it and keep my distance.
+# ITower|到了哨塔再说。
+E2|好。到时候我走你旁边。|All right. I'll stay beside you.
+# IWings|打算怎么对付一条会飞的龙？
+E2|我想看看霜能不能在它翅膀上结住。|I'd like to see if frost will cling to its wings.
+# IOdds|有把握吗？
+E2|没有。我还不知道它的翅膀有多大。|No. I haven't seen how big its wings are.
+# ICare|答应我，别为了研究魔法冒险。
+E2|好。我先看你在哪儿。|All right. I'll check where you are first.
+# ISize
+E2|……比我想的大。|Bigger than I thought.
+# IAbove
+E2|看上面！|Look up!
+# IGrounded
+E2|它落下来了！|It's down!
+# IWounded
+E2|到我身后来！|Get behind me!
+# IAsh
+E2|……等等。|Wait...
+# IPulse
+E2|先别动。你有没有哪里疼？|Hold still. Does anything hurt?
+# IStrong|我感觉比以前更有力量了。
+E2|你能感觉到那股力量在哪儿吗？|Can you tell where that strength is coming from?
+# ITaken|我好像吸收了什么。
+E2|嗯。我看见有什么东西从它身上到了你这里。|Yes. I saw something pass from it into you.
+# IAfraid|我有点害怕。
+E2|那我们坐会儿。让领主再等一等。|Then let's sit for a while. The Jarl can wait.
+# IScales|怕我长出翅膀？
+E2|……要真长了，得给你改盔甲了。|If you do, we'll need to alter your armor.
+# ISpace|让我自己待一会儿。
+E2|好。叫我就行。|All right. Just call me.
+# IResume|现在可以谈谈那条龙了。
+E2|嗯。我听着。|I'm listening.
+# ISafe
+E2|我还记得答应你的事。没有冒险。|I remembered my promise. No taking chances.
+# ILegend|守卫叫我龙裔。你怎么看？
+E2|要是他们把做了那件事的人叫龙裔，那你就是。|If Dragonborn is what they call someone who can do that, then you are.
+# ITitle|多了个称呼，真不习惯。
+E2|龙裔……嗯。还是原来那样吧。|Dragonborn... I liked it better before.
+# IAgain
+E2|能再来一次吗？我想看你怎么换气。|Once more? I'd like to see how you breathe.
+# IShow|下回我再演示一次。站远点。
+E2|嗯。我站在侧面。|I'll stand to one side.
+# IRefuse|我不想拿这种力量做实验。
+E2|知道了。我不会再请你试了。|I understand. I won't ask you to try it again.
+# IObserved
+E2|看清了。你开口前，肩膀动了一下。|I saw your shoulders move before you spoke.
+# ICalled
+E2|你也听见了吧？好远的声音。|Did you hear that too? From so far away...
+# IMountain|声音是从山上传来的。
+E2|那座山？你看得见山顶吗？|That mountain? Can you see the top?
+# IClimb|我想上去看看。
+E2|嗯。我和你一起去。|I'll go with you.
+# IThane
+E2|男爵……我还是觉得，原来的称呼顺口。|My Thane... The old way was easier to say.
+# IUsual|像以前一样叫我吧。
+E2|嗯。这样好。|Good. I like that.
+# IDragonTale|我在西部哨塔杀了一条龙，还吸收了它的力量。
+E2|你还记得最先感觉到变化的地方吗？|Do you remember where you felt it first?
+# IMemoryFear|当时只顾着害怕。
+E2|我知道了。先说到这儿吧。|I understand. Let's leave it there for now.
+# IMemoryPride|只记得他们叫我龙裔。
+E2|第一声就知道是在叫你吗？|Did you know they meant you the first time?
+# IIcePrivate|冰霜，哨塔那天，你好像有很多问题想问我。
+E2|嗯。有些关于龙魂。还有一件……|Yes. Some about the dragon's soul. And one other thing...
+E2|那条龙死的时候，我想叫你。可你一直看着前面。|When the dragon died, I wanted to call out to you. You kept looking straight ahead.
+E2|我想知道，要是我叫你，你还听得见吗？|I wondered... if I called your name, could you still hear me?
+# IComeNear|那就走到我身边来。
+E2|好。那你到时候别嫌我碍事。|I will. Just don't tell me I'm in the way.
+# IAnswer|下次我会尽量回答你。
+E2|嗯。应一声就够了。|All right. One word will do.
+# IDontKnow|我也不知道。
+E2|……我知道了。下回我会等一等。|I see. I'll give you a moment next time.
+# IHearMe
+E2|……听得见吗？|Can you hear me?
+# IHeard|听得见。
+E2|嗯。|Good.
+# IYouOkay
+E2|你还好吗？|Are you all right?
+# IIAnswered|我说过会回答你的。
+E2|……嗯。你说过。|Yes. You did.
+# IStudyVoice|你想学龙吼？
+E2|想。你刚才有没有调动魔力？|Yes. Did you use any magicka just then?
+# IPractice
+E2|我小声念过那个字了。什么都没发生。|I whispered the word. Nothing happened.
+# IFeeling|试了几次？
+E2|好几次了。学一道寒霜咒，有时我只用试一次。|Several times. With frost spells, sometimes I only need one try.
+# ITeach|也许我可以教你。
+E2|真的？那我明天一早来找你。|Really? I'll come find you first thing tomorrow.
+# IStillMe|我怕自己变成别人。
+E2|……我认得你的声音。还是你。|I know your voice. It's still you.
+# IFireWarn
+E2|躲开龙火！|Watch the flames!

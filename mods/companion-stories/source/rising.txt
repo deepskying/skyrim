@@ -1,0 +1,230 @@
+# Notes|冰霜，还在看法仁加的桌子？
+E2|他还没说完。|He wasn't finished.
+plain|我倒觉得他说了不少。|I thought he said quite a bit.
+E2|龙石上的记号，他只解释了一部分。我想看看他的笔记。|He only explained a few of the marks on the stone. I'd like to see his notes.
+plain|我猜他更愿意让你去另一座古坟。|I suspect he'd rather send you into another barrow.
+# Breath|你对龙这么感兴趣？
+E2|我想知道，它们开口以前要做什么。|I want to know what they do before they open their mouths.
+plain|吸一口气？|Breathe in?
+E2|对。那一口气里，到底做了什么？|Exactly. What happens in that one breath?
+# Promise|有空我们再回来找他。
+E2|嗯。我记住了。|All right. I'll remember.
+plain|你最好也记下来。她可真会记得。|You'd better write that down. She means it.
+# Pay|龙石交了，咱们走吧。
+E2|……好。|All right.
+plain|至少等她把头转回来再走。|At least wait until she's facing the right way.
+# Library
+E2|你说过，有空就回来。现在有空吗？|You said we'd come back when we had time. Do we have time now?
+plain|看。我说什么来着？|See? What did I tell you?
+# Alarm|西部哨塔有龙。你们怕吗？
+E2|有一点。|A little.
+plain|就一点？|Just a little?
+E2|我还没见到它呢。|I haven't seen it yet.
+plain|……这理由不错。|Fair enough.
+E2|你呢？你见过龙吗？|What about you? Have you seen a dragon?
+# Helgen|海尔根就是被一条龙摧毁的。我当时也在。
+E2|你当时离它多近？|How close were you?
+# Execution|我头都搁在砧板上了。那条龙倒救了我一命。
+plain|等等。你能不能从头讲一遍？|Wait. Could you start at the beginning?
+E2|……有人要杀你？|Someone was going to kill you?
+plain|我正想问，怎么就轮到一条龙来救你了。|I was about to ask how a dragon ended up coming to your rescue.
+# Different|见过。希望今天遇见的不是同一条。
+E2|为什么？|Why?
+plain|你知道吗，我已经不太想见它了。|You know, I'm already having second thoughts about meeting this one.
+# Tower|到了那里再说。
+plain|那就先把盾拿出来吧。|Then let's get the shields out.
+# BloodPlan|冰霜，你想问瑟拉娜的血魔法能不能对付龙？
+E2|嗯。龙也有血吧？|Yes. Dragons have blood, don't they?
+plain|应该有。我还没机会试。|I'd imagine so. I haven't had the chance to try.
+E2|今天有了。|You do today.
+plain|你听起来比我还期待。|You sound more excited about it than I am.
+# Wings|冰霜，要怎么冻住一条会飞的龙？
+E2|我没打算冻住它。|I wasn't planning to freeze it.
+plain|那你打算冻住什么？|What were you planning to freeze?
+E2|它的翅膀。|Its wings.
+plain|……现在我也有点期待了。|Now I'm looking forward to this too.
+# Odds|有把握吗？
+E2|没有。我连它的翅膀有多大都不知道。|No. I don't even know how big the wings are.
+plain|至少她还记得这一点。|At least she remembers that part.
+# Frost|万一它也会用寒霜魔法呢？
+E2|那就更好了。|Even better.
+plain|哪里好了？|How is that better?
+E2|我想看它是怎么做的。|I want to see how it does it.
+plain|我还以为你多少会发点愁。|I thought that might worry you a little.
+# Care|答应我，你们俩都别为了研究魔法冒险。
+E2|……好。|All right.
+plain|听见了吧？|You heard that?
+E2|我已经答应了。|I already said yes.
+plain|我说给咱俩听的。|That was for both of us.
+# Size
+E2|……原来这么大。|So that's how big they are.
+plain|现在知道它的翅膀有多大了？|Got a good look at those wings?
+E2|嗯。比我想的大。|Yes. Bigger than I thought.
+# FireWarn
+E2|别站在它正前面！|Get out of its way!
+# Above
+plain|当心头顶！|Look up!
+# Grounded
+E2|现在！|Now!
+# Wounded
+E2|回来！我来挡！|Get back! I'll cover you!
+# SaveIce
+plain|冰霜！退后！|Ice! Get back!
+# SaveSerana
+E2|瑟拉娜！|Serana!
+# Ash
+E2|等等。它身上有东西……|Wait. There's something coming off it...
+# Pulse
+E2|别动。让我看看你。|Hold still. Let me look at you.
+plain|你感觉怎么样？|How do you feel?
+# Strong|我感觉很好。好像比以前更有力量了。
+E2|哪里？手上？胸口？你知道那股力量在哪儿吗？|Where? Your hands? Your chest? Can you tell where it is?
+plain|冰霜。先问问有没有哪里疼。|Ice. Ask if anything hurts first.
+E2|……对不起。你有没有哪里疼？|I'm sorry. Does anything hurt?
+# Taken|我刚才好像吸收了什么。
+plain|我也看见了。|I saw it too.
+E2|它的身体还在。可有什么东西离开了它……然后到了你这里。|Its body is still there. But something left it... and came to you.
+# Afraid|我不知道。我有点害怕。
+plain|嗯。换了我，我也会怕。|Yes. I'd be frightened too.
+E2|我们可以先不回去。|We don't have to go back just yet.
+# JarlWait|领主还等着消息呢。
+E2|他可以再等一会儿。|He can wait a little longer.
+plain|难得我们两个意见这么一致。|It's rare we agree this quickly.
+# Scales|怎么，你们担心我变成一条龙？
+plain|我比较担心你突然长出一对翅膀。|I'm more worried you'll sprout wings.
+E2|嗯……|Hmm.
+plain|你又在想什么？|What are you thinking now?
+E2|如果真长出来了，盔甲怎么办？|If that happens, what do we do about the armor?
+plain|我就知道不该问。|I knew I shouldn't have asked.
+# Space|让我自己待一会儿。
+plain|好。我们就在附近。|Of course. We'll be close by.
+# Resume|我缓过来了。现在可以谈谈那条龙了。
+E2|嗯。你想从哪里说起？|All right. Where would you like to start?
+# Safe
+plain|我们俩可都好好地回来了。|We both made it back in one piece.
+E2|说好不冒险的。我记得。|I remembered. No taking chances.
+plain|该轮到你答应我们了。|Your turn to make us a promise.
+# Legend|守卫叫我龙裔。你们听过这个称呼吗？
+plain|听过。很久以前了。|I have. A long time ago.
+E2|多久？|How long?
+plain|久到我都记不清，是从书里读到的，还是别人讲给我听的。|Long enough that I can't remember whether I read it or someone told me.
+# Lore|瑟拉娜，你知道些什么？
+plain|一些传说。龙的力量，龙的语言。|Stories. The power of dragons. Their language.
+plain|至于刚才那种事……我也是头一回亲眼看见。|As for what happened back there... that was a first for me too.
+# Trust|冰霜，你信他们说的吗？
+E2|我相信刚才看见的。如果他们管做了那件事的人叫龙裔……|I believe what I saw. If they call the person who did that Dragonborn...
+E2|那你就是。|Then you are.
+# Title|突然多了个称呼，我还真不习惯。
+plain|要我们也这么叫你吗？|Would you like us to call you that?
+E2|龙裔。|Dragonborn.
+E2|……嗯。还是原来那样吧。|Hmm. I liked it better before.
+# Again
+E2|能再来一次吗？|Could you do that again?
+plain|就不能等到下次打起来再看？|Can't you wait until the next fight?
+E2|那时候我通常也在忙。|I'm usually busy then too.
+# StudyVoice|你想学龙吼？
+E2|想。我还想知道，你用它的时候，有没有调动魔力。|Yes. And I'd like to know if you used any magicka.
+plain|她想了一路了。|She's been thinking about it the whole way.
+E2|你怎么知道？|How do you know?
+plain|你盯着人家的喉咙看了一路。|You've been staring at our friend's throat.
+# Show|可以。你们站远点。
+E2|好。|All right.
+plain|侧面？|To one side?
+E2|……侧面。|To one side.
+# Together|我也没弄明白。一起研究吧。
+E2|好。我们一起弄清楚。|Let's find out together.
+plain|我负责提醒你们别对着人。|I'll remind you not to aim at anyone.
+# Refuse|我不想拿这种力量做实验。
+E2|……好。我明白了。|All right. I understand.
+plain|等你自己想谈的时候再说吧。|We'll leave it until you want to talk.
+# Observed
+E2|我看清了。你开口以前，肩膀先动了一下。|I saw it. Just before you spoke, your shoulders moved.
+plain|我试试。看，我的也会。|Let me try. Look, mine do that too.
+# Practice
+E2|我试过了。|I tried it.
+plain|试过什么？|Tried what?
+E2|那个字。|The word.
+plain|什么时候？我怎么没听见？|When? How did I miss it?
+E2|刚才。我念得很小声。|Just now. I said it very quietly.
+# Feeling|有什么感觉？
+E2|没有。发音，呼吸，魔力流动的方式，我都换过了。|Nothing. I changed the sound, my breathing, even the way I moved my magicka.
+plain|你才试了几次？|How many times did you try?
+E2|已经好几次了。|Several times already.
+plain|那你平常学一道寒霜咒，要试几次？|How many tries does a frost spell usually take you?
+plain|……一次？|Once?
+E2|有时候。|Sometimes.
+plain|好吧。现在我知道你为什么这么在意了。|Well. Now I see why it bothers you.
+# Difficult|原来也有你学不会的东西。
+E2|是啊。|Yes.
+plain|你倒挺高兴。|You sound pleased.
+E2|这样才有意思。|That's what makes it interesting.
+# Teach|也许我可以教你。
+E2|真的？|Really?
+plain|你看见她刚才的表情了吗？|Did you see her face just then?
+E2|瑟拉娜。|Serana.
+plain|好。我不说了。|All right. I'll stop.
+# Drain|瑟拉娜，你汲取生命的时候，和我吸收龙魂一样吗？
+plain|不一样。|No.
+E2|我也想问。你能把一条龙的灵魂吸走吗？|I wanted to ask that too. Could you draw out a dragon's soul?
+plain|我能取走一些血，一些力气。及时停下，对方还能活。|I can take some blood, some strength. If I stop in time, they live.
+plain|那条龙……我连离开它身体的东西有多少都看不出来。|That dragon... I couldn't even tell how much of it went into you.
+E2|连你也看不出来？|Even you couldn't tell?
+plain|嗯。|No.
+# Inside|你们觉得，那条龙还活在我身体里吗？
+plain|你听见它说话了吗？|Have you heard it speak?
+# Silent|没有。
+E2|那就先别急着替它找住处。|Then let's not find it a home just yet.
+plain|尤其别挑你的脑袋。|Especially not inside your head.
+# StillMe|我怕自己以后会变成别人。
+plain|从刚才到现在，你说话的样子一点也没变。|You still sound exactly like yourself.
+E2|……嗯。还是你。|Yes. It's still you.
+# Called
+plain|刚才那声音，你也听见了吧？|You heard that too, didn't you?
+E2|嗯。|Yes.
+plain|那就好。我还以为只有我一个人的脑袋里突然有人说话。|Good. For a moment I thought I was the only one hearing voices.
+# NameCall|他们好像在叫我。
+E2|龙裔。那些守卫也这么叫你。|Dragonborn. That's what the guards called you.
+plain|只不过这一回，整个天际省大概都听见了。|Only this time I think all of Skyrim heard.
+# Mountain|那声音是从山上传来的。
+E2|那座山？|That mountain?
+plain|你最好告诉我，我们不用爬上去。|Please tell me we don't have to climb it.
+# Climb|恐怕得去看看。
+plain|我就知道。|I knew it.
+# Thane
+plain|男爵大人。|My Thane.
+plain|冰霜，你不试试？|Ice, won't you try it?
+E2|不。|No.
+# TwoNames
+E2|刚才才试过另一个。一天换两个称呼，太麻烦了。|I just tried the other one. Two new titles in a day is too much.
+plain|龙裔男爵大人？|My Thane, the Dragonborn?
+E2|更麻烦了。|That's even worse.
+# Keep|以后就这么叫我。
+plain|遵命，男爵大人。下回背行李也这么叫吗？|Of course, my Thane. Even when you're carrying the bags?
+# Usual|还是像以前一样吧。
+E2|嗯。这样我一开口，你就知道是在叫你。|Good. Then you'll know it's you I'm calling.
+# Offices|我是不是也该给你们封个头衔？比如首席宫廷法师。
+plain|哪一位？|Which one of us?
+E2|嗯？|Hmm?
+plain|怎么不说话了？|Gone quiet all of a sudden?
+# IceCourt|冰霜来当。
+E2|那瑟拉娜呢？|What about Serana?
+plain|我负责监督首席宫廷法师。|I'll supervise the court wizard.
+E2|为什么？|Why?
+plain|免得她把整个宫廷冻起来。|To keep her from freezing the entire court.
+# NightCourt|瑟拉娜来当。
+plain|这个职位有薪水吗？|Does the position pay?
+E2|……我也觉得还是先问清楚比较好。|I think we'd better settle that first too.
+# BothCourt|两位都是首席。
+plain|两个首席？|Two chief wizards?
+E2|可以分开。我负责寒霜魔法。|We'll divide the work. I'll take frost magic.
+plain|剩下的全归我？|And I get everything else?
+E2|……你不愿意？|Would you rather have frost?
+# DragonTale|在西部哨塔，我杀了一条龙。它的力量进了我身体里。
+plain|你那时候身边有人吗？|Was anyone with you?
+E2|你还记得，那股力量是一下子涌进来，还是一点一点的？|Do you remember if it came all at once, or a little at a time?
+# MemoryFear|我当时只顾着害怕，记不清了。
+E2|……对不起。我又问得太快了。|I'm sorry. I was too quick to ask.
+plain|你现在还会怕吗？|Does it still frighten you?
+# MemoryPride|只记得守卫们叫我龙裔。
+plain|他们叫第一声的时候，你回头了吗？|Did you turn around the first time they said it?
+E2|换作是我，大概要等第二声。|I think I'd have waited for the second.

@@ -88,7 +88,7 @@ def magic_audio(batch=4):
 def cond(fn,arg):
     return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
 
-def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra):
+def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra,forms=forms):
     if chapter:
         name,tag,master,version,caption=chapter
     else:

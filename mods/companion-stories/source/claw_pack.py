@@ -1,31 +1,36 @@
-"""Additive 0.5.0 chapter. The order of lines is also the cosave and ESP numbering."""
+"""Additive 0.6.0 chapter. The order of lines is also the cosave and ESP numbering."""
 import io
 import subprocess
 import sys
 import wave
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from pack import ROOT, OUT, BASE, QUEST, forms, records, make, lips, p
+from pack import ROOT, OUT, BASE, QUEST, forms as legacy_forms, records, make, lips, p
 from build import fields
 from verify import MO, mods
 
-VERSION="0.5.0"
+VERSION="0.6.0"
 folder=OUT/"Claw"
 parts=[
     ("CompanionStoriesClaw","CCG","BingShuang.esp",3,ROOT/"source/claw.txt",mods["CompanionStories"]),
     ("BingShuangClaw","CCI","BingShuang.esp",1,ROOT.parent/"bing-shuang/story/Claw.txt",mods["BingShuangReturn"]),
     ("SeranaNocturneClaw","CCS","SeranaNocturne.esp",2,ROOT.parent/"serana-enhancement/story/Claw.txt","随从增强-瑟拉娜-SeranaNocturne"),
 ]
+def forms(n):
+    if n<256:
+        return legacy_forms(n)
+    assert n<=510
+    return tuple(BASE+x+n-256 for x in (0xd00,0xe00,0xf00,0x801))
+
 rows,groups,choices,owners,beats={},{},{},{},{}
-for name,tag,master,team,path,mod in parts:
+def read(path,team):
     for line in path.read_text("utf-8-sig").splitlines():
         if line.startswith("# "):
             scene,_,prompt=line[2:].partition("|")
             assert scene not in groups and scene.isidentifier()
             beat=scene if team==3 else scene[1:]
-            if team==3:
+            if beat not in beats:
                 beats[beat]=len(beats)
-            assert beat in beats
             owners[scene]=(team,beat)
             groups[scene]=[]
             if prompt:
@@ -36,7 +41,13 @@ for name,tag,master,team,path,mod in parts:
             assert cn and en.isascii() and (team==3 or (style=="E2")==(team==1))
             rows[key]=(cn,en,style)
             groups[scene].append(key)
+for _,_,_,team,path,_ in parts:
+    read(path,team)
 assert len(rows)==119 and groups["IJob"]==["CS078"] and groups["SJob"]==["CS099"]
+
+for _,_,_,team,path,_ in parts:
+    read(path.with_name("rising.txt" if team==3 else "Rising.txt"),team)
+assert len(rows)==388 and beats["Notes"]==28
 
 def header():
     folder.mkdir(exist_ok=True)
@@ -47,6 +58,8 @@ def header():
         team,beat=owners[k]
         lines.append(f"    {{Beat::{beat},{team},{int(keys[0][2:])},{int(keys[-1][2:])},{int(k in choices)}}},")
     lines+=["};","constexpr int speaker[]={0,"+",".join("1" if v[2]=="E2" else "2" for v in rows.values())+"};"]
+    for idx,label in enumerate(("dialIDs","infoIDs","gateIDs")):
+        lines.append(f"constexpr unsigned {label}[]={{0,"+",".join(hex(forms(n)[idx]-BASE) for n in range(1,len(rows)+1))+"};")
     (OUT/"claw.h").write_text("\n".join(lines)+"\n","utf8")
 
 def compile_bridge():
@@ -56,17 +69,19 @@ def compile_bridge():
     subprocess.run([ck/"Papyrus Compiler/PapyrusCompiler.exe","CSClawBridge","-i="+inc,
                     "-o="+str(folder),"-f="+str(ck/"Data/Source/Scripts/TESV_Papyrus_Flags.flg")],check=True)
 
-def audio():
-    lips.BUILD=folder
-    lips.CACHE=folder/"lips"
-    lips.TAKES=folder/"takes"
+def audio(second=False):
+    root=OUT/"Rising" if second else folder
+    keys=[k for k in rows if (int(k[2:])>=120)==second]
+    lips.BUILD=root
+    lips.CACHE=root/"lips"
+    lips.TAKES=root/"takes"
     def generate(k):
         try:
             return lips.generate(k,rows[k][1])
         except Exception as exc:
             raise RuntimeError(k) from exc
     with ThreadPoolExecutor(4) as pool:
-        return dict(zip(rows,pool.map(generate,rows),strict=True))
+        return dict(zip(keys,pool.map(generate,keys),strict=True))
 
 def runtime():
     return {"Scripts/CSClawBridge.pex":(folder/"CSClawBridge.pex").read_bytes(),
@@ -79,8 +94,8 @@ def build(files):
     compile_bridge()
     for name,tag,master,team,path,mod in parts:
         selected={k:v for k,v in groups.items() if owners[k][0]==team}
-        assets=make(False,files,chapter=(name,tag,master,VERSION,"黄金龙爪 · 荒瀑古坟"),
-                    rows=rows,groups=selected,choices=choices,extra={})
+        assets=make(False,files,chapter=(name,tag,master,VERSION,"黄金龙爪 · 龙之崛起"),
+                    rows=rows,groups=selected,choices=choices,extra={},forms=forms)
         assets.update(runtime())
         with zipfile.ZipFile(archive(name),"w",zipfile.ZIP_DEFLATED) as z:
             for k,v in assets.items():
@@ -137,12 +152,13 @@ if __name__=="__main__":
     header()
     if "--preview" in sys.argv:
         from preview_magic import preview
-        files=audio()
+        second="--rising" in sys.argv
+        files=audio(second)
         for name,tag,master,team,path,mod in parts:
-            subset={k:v for k,v in groups.items() if owners[k][0]==team}
-            preview({k:files[k] for keys in subset.values() for k in keys},tag,folder,
+            subset={k:v for k,v in groups.items() if owners[k][0]==team and v[0] in files}
+            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Rising" if second else folder,
                     groups=subset,rows=rows,choices=choices)
     elif "--header" not in sys.argv:
         if "--installed" not in sys.argv:
-            build(audio())
+            build(audio() | audio(True))
         verify("--installed" in sys.argv)
