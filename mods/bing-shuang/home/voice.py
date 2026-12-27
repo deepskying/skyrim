@@ -31,7 +31,7 @@ def take(row):
     return WORK / "takes" / ("SN01-" + ident(row) + ".wav")
 
 
-if __name__ == "__main__":
+def generate(source=read):
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["PATH"] = (
         str(ST / "environment/sox/sox-14.4.2") + os.pathsep + os.environ["PATH"]
@@ -88,10 +88,28 @@ if __name__ == "__main__":
     v.PROFILES.update(
         I=(1 / (1.05 * 1.04 * 1.03), 185, 874), M=(0.88, 158, 922), S=v.PROFILES["soft"]
     )
+    if any(r[0] == "U" for r in source().values()):
+        scholar = WORK / "scholar.wav"
+        sample = "You're welcome to read the manuscripts here. Just make sure every page finds its way back to my desk."
+        if not scholar.exists():
+            model = load("VoiceDesign")
+            torch.manual_seed(357)
+            ws, sr = model.generate_voice_design(
+                text=sample,
+                language="English",
+                instruct="Very deep mature male fantasy orc librarian with gravelly bass, precise diction, dry wit and stern but patient delivery. Natural English, close studio microphone, calm clear speech.",
+                max_new_tokens=170,
+            )
+            sf.write(scholar, ws[0], sr)
+            del model
+            gc.collect()
+            torch.cuda.empty_cache()
+        voices["U"] = (scholar, sample)
+        v.PROFILES["U"] = (0.94, 168, 357)
     model = load("Base")
     prompts = {}
     while True:
-        rows = read()
+        rows = source()
         todo = {ident(r): r for r in rows.values() if not take(r).exists()}
         if not todo:
             break
@@ -116,3 +134,7 @@ if __name__ == "__main__":
             sf.write(WORK / "raw" / f"SN01-{k}.wav", w, sr, subtype="PCM_24")
             v.finish(ST, WORK, k, (cn, en, role))
         print(role, len(todo) - len(batch), "pending", flush=True)
+
+
+if __name__ == "__main__":
+    generate()

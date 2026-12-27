@@ -1,0 +1,282 @@
+1|I|瑟拉娜，我一直有个问题想问你。|Serana, there's something I've always wanted to ask you.
+2|S|关于我的血？|About my blood?
+3|I|这次不是。|Not this time.
+4|S|哦？那还真是难得。|Oh? That's a first.
+5|I|活了那么久……是什么感觉？如果是我的话，应该会有很多时间学习魔法吧。可以读完学院里所有的书，研究那些一辈子都弄不明白的魔法。还可以去很多很多地方。|What's it like to live so long? I'd have time to study every book in the College, solve mysteries a lifetime couldn't unravel, and travel everywhere.
+6|S|听起来确实不错。那等你读完那些书，去过所有想去的地方之后呢？|Sounds lovely. And once you've read every book and seen every place you wanted to see?
+7|I|嗯……回家？|Well, go home?
+8|S|回去找谁？|Home to whom?
+9|S|假如你花了一百年的时间完成一项研究，兴高采烈地想把成果分享给某个人。可当你终于回到家的时候，却发现那个人已经离开了几十年。甚至连那间屋子都已经不在了。|Imagine spending a century on a discovery. You hurry home to share it, only to find the person you wanted to tell died decades ago. Even the house is gone.
+10|S|抱歉。我好像把气氛弄得有些糟糕了。|Sorry. I've rather spoiled the mood.
+11|I|不……我只是以前从来没有想过这些。|No, I just never thought of it that way.
+12|I|那你现在……还有想要回去的地方吗？|Is there still somewhere you'd like to go home to?
+13|S|……最近好像有了一个。|Lately, I think there is.
+14|U|如果你们是来找书的，欢迎。如果是来做实验的，出去，左转，下楼。|Here for books? Welcome. Here to experiment? Out the door, turn left, down the stairs.
+15|I|您好，乌拉格先生。我想请教您一个问题。学院里有没有关于吸血鬼维持永恒生命的研究？|Excuse me, Master Urag. Has anyone at the College studied how vampires live forever?
+16|U|吸血鬼？|Vampires?
+17|I|是的。准确地说，是关于他们的血液如何维持生命形态，以及这种状态是否能够被单独提取出来。|Yes. How their blood sustains them, and whether that property can be isolated.
+18|U|你叫什么名字，姑娘？|What's your name, girl?
+19|I|冰霜。|Ice.
+20|U|那么，冰霜。你给自己挑了一个相当麻烦的研究课题。|Well, Ice, you've picked a devil of a subject.
+21|I|您的意思是……这里没有相关的资料吗？|You mean there's nothing here about it?
+22|U|恰恰相反。在你出生之前很久，就已经有无数法师试图解开这个秘密了。恢复系的大师，精通死灵术的疯子，炼金术士，甚至还有吸血鬼自己。他们中的许多人，将一生都耗费在了这项研究上。|Quite the contrary. Long before you were born, healers, mad necromancers, alchemists, even vampires themselves tried to crack that secret. Many spent a lifetime on it.
+23|I|那么……有人成功过吗？|Did anyone succeed?
+24|U|没有。至少据我所知，还没有任何人能够从那棵树上摘下你想要的果实。|No. As far as I know, no one has plucked the fruit you're after from that tree.
+25|U|不过，你倒是有一个他们当中许多人都不曾拥有的优势。|You do have one advantage many of them lacked.
+26|I|什么？|What's that?
+27|U|他们留下来的东西。|What they left behind.
+28|U|那边靠墙的书架，倒数第二排。吸血鬼、血液魔法以及生命延续方面的研究都在那里。右手边还有一个柜子，里面是一些没有正式出版的研究手稿。这批书和手稿只许在馆里看。|Second shelf from the bottom, against the wall. Vampires, blood magic, extending life. Unpublished notes in the cabinet on the right. None of it leaves this room.
+29|I|我可以阅读那些手稿吗？|May I read the manuscripts too?
+30|U|当然。只要你能保证它们回到我手里的时候，和交给你时一模一样。还有一件事。|Of course. Just see that they come back to me exactly as you found them. One more thing.
+31|I|您说。|Yes, sir?
+32|U|别因为那些人失败了，就觉得自己也一定会失败。否则，我们也没有必要费这么大的力气把这些书保存下来了。|Their failure doesn't mean you'll fail too. Otherwise, why would we take such pains to preserve their books?
+33|I|……谢谢您，乌拉格先生。|Thank you, Master Urag.
+34|U|去吧。还有，别在我的图书馆里使用寒霜魔法。|Off you go. And no frost magic in my library.
+35|S|……又错了。|Wrong again.
+36|I|哪里？|Where?
+37|S|这里。他说吸血鬼无法在流动的水中行走。|Here. He claims vampires can't cross running water.
+38|I|嗯？可是我们昨天才一起渡过一条河。|But we crossed a river together just yesterday.
+39|S|所以我说他写错了。大蒜……银器……必须睡在棺材里……这些人到底有没有真正见过吸血鬼？|Exactly. Garlic, silverware, sleeping in coffins. Have these people ever actually met a vampire?
+40|U|如果你对里面的内容有意见，可以另外找张纸写下来。要是让我发现你在书上乱涂乱画，我就把你扔出去。|Write your objections on a separate sheet. If I catch you scribbling in my books, I'll throw you out.
+41|S|……我知道了。|Understood.
+42|S|你笑什么？|What's so funny?
+43|I|没什么。我只是突然觉得，带你来这里真是个明智的决定。|Nothing. I'm just glad we brought you along.
+44|S|能够成为一本会说话的参考书，我深感荣幸。|I'm honored to serve as a talking reference book.
+45|I|瑟拉娜，我发现了一件很奇怪的事情。|Serana, I've found something odd.
+46|S|又怎么了？|What is it now?
+47|I|这是一位炼金术士留下的研究记录。他曾经收集过来自不同吸血鬼的血液，记录了其中残留的魔力。这里还有另外三位法师的研究成果。虽然他们使用的方法各不相同，但最后得到的结果却十分接近。|An alchemist measured the magic lingering in blood from different vampires. Three other mages used different methods, yet all four got remarkably similar results.
+48|S|所以呢？|And?
+49|I|你的血和他们记录的那些完全不同。无论是魔力的强度、稳定程度，还是离开身体之后能够维持活性的时间，都远远超过了他们的记录。有些记录甚至连你的十分之一都不到。|Your blood is stronger, steadier, and stays active far longer outside the body. Some of their readings barely reach a tenth of yours.
+50|S|那倒没什么好奇怪的。因为我是纯血吸血鬼。|That's hardly surprising. I'm a pureblood.
+51|I|纯血……？|A pureblood?
+52|S|我们家族的力量直接来自莫拉格·巴尔。而你在外面见到的大多数吸血鬼，他们的力量来自其他吸血鬼的传染或者转化。经过一次又一次的传承之后，有些东西自然也就淡薄了。|Our family received its power directly from Molag Bal. Most vampires are infected or turned by others. Something gets diluted with each generation.
+53|I|那么，纯血吸血鬼通常也会比普通吸血鬼更加强大？|So purebloods are usually stronger?
+54|S|一般来说，是的。至少在血液魔法和某些天赋上是这样。|Generally, yes. At least in blood magic and certain gifts.
+55|I|恢复能力呢？|And healing?
+56|S|也会更强一些。|A little faster, too.
+57|I|那寿命呢？|And lifespan?
+58|S|……寿命？|Lifespan?
+59|I|纯血吸血鬼的寿命，会不会也比普通吸血鬼长得多？|Do purebloods live much longer than ordinary vampires?
+60|S|我想……应该不会。|I don't think so.
+61|I|应该？|You don't think so?
+62|S|我认识一些远没有我父亲强大的吸血鬼，他们在我出生之前就已经活了很久。我也从来没有听说过哪个吸血鬼是因为年纪太大而死的。怎么？这个答案让你失望了？|I've known vampires far weaker than Father who were old before I was born. I've never heard of one dying of old age. Disappointed?
+63|I|不，恰恰相反。如果纯血种的力量远远超过普通吸血鬼，但是两者都拥有永恒的寿命……那么，或许血液中存在着某种特殊的魔法物质。它的含量越高，吸血鬼能够获得的力量就越强。但是想要维持永生，或许只需要很少的一部分就足够了。|Quite the opposite! Both live forever. Perhaps there's a magical substance in the blood. More of it means greater power, but a trace might be enough to live forever.
+64|S|你的意思是，只要跨过某个界限，就不会继续衰老？|You mean once you cross a certain threshold, you stop aging?
+65|I|对！就像点燃一盏油灯。无论灯里装了多少油，只要灯芯被点燃了，它就能够发光。|Yes! Like an oil lamp. However much oil you put in, once the wick catches, it gives light.
+66|S|可油总有烧完的时候。|But oil runs out eventually.
+67|I|所以我还需要弄明白，它为什么能够一直燃烧下去。|Then I need to find out what keeps it burning.
+68|S|我母亲的书房里可能还有。她连做错了的那几页都舍不得扔。|There might be records in Mother's study. She couldn't bear to throw away even her mistakes.
+69|I|因为有些痕迹在普通吸血鬼的血里几乎看不见。在瑟拉娜的那张记录上，我连它们的纹路都能描下来。|Some traces are nearly invisible in ordinary vampire blood. On Serana's chart, I could draw every line.
+70|I|这正是我想知道的。如果能够将维持生命的那部分力量单独保留下来……或许我们根本就不需要承受吸血鬼的诅咒。|That's what I want to know. If we could keep just the part that sustains life, perhaps we could do without the curse altogether.
+71|S|……如果真有这么简单就好了。|If only it were that simple.
+72|S|不过，冰霜。你有没有考虑过另外一种可能？或许你从一开始就把我们当成了某种还活着的生物。|Ice, have you considered another possibility? You've been treating us as some kind of living creature all along.
+73|I|……难道不是吗？|Aren't you?
+74|S|从死灵魔法的角度来看，我们早就已经死了。你应该见过死灵法师唤醒尸体吧？|As far as necromancy goes, we're already dead. You've seen a necromancer raise a corpse, haven't you?
+75|I|当然。你自己就经常这么做。|Of course. You do it all the time.
+76|S|那么，你觉得那些尸体和我之间，最大的区别是什么？|Then what's the greatest difference between those bodies and me?
+77|I|这还用问吗？你能够思考，能够学习，有自己的记忆和感情，还会……|Isn't it obvious? You think, you learn, you have memories and feelings. And you can...
+78|I|……对一本写错了内容的书抱怨上整整半个小时。|Complain for half an hour about a book that got its facts wrong.
+79|S|那本书确实写得很糟糕。|It really is a terrible book.
+80|U|我听得见。|I can hear you.
+81|S|……好吧。|Fair enough.
+82|I|总之，那些被唤醒的尸体做不到这些事情。它们甚至连一句完整的话都说不出来。|Anyway, a reanimated corpse can't do those things. They can't even put a sentence together.
+83|S|谁告诉你它们不会说话的？|Who told you they can't speak?
+84|I|嗯？|Hmm?
+85|S|仔细回想一下。当那些尸体重新站起来的时候，你有没有听见过什么？|Think back. When those bodies rose again, did you hear anything?
+86|I|……呻吟声？|Groaning?
+87|S|除了呻吟声呢？|Apart from the groans.
+88|I|……好像有时候，确实能听见几句话。|Now that I think about it, sometimes I could make out a few words.
+89|S|有些会呼唤亲人的名字，有些会请求你结束它们的痛苦。还有一些，直到最后一刻都在重复自己死前没能说完的话。|Some call out for family. Some beg you to end their pain. Others keep repeating the last words they never got to finish.
+90|I|那是……它们的记忆？|Are those memories?
+91|S|我母亲说过，有些死者被唤醒的时候，还保留着一点微小的意识。|Mother said that some of the dead retain a tiny flicker of awareness when they're raised.
+92|I|你是说，当他求我们停下来的时候，他知道自己正在经历什么？|So when one of them begs us to stop, he knows what's happening to him?
+93|S|有时候，我想他是知道的。至于他还能记得多少，认不认得眼前的人……我不知道。|Sometimes I think he does. How much he remembers, whether he recognizes the person standing there, I don't know.
+94|I|可是，你的意识显然比那些尸体完整得多。|But your awareness is so much more complete than theirs.
+95|S|因为我们的灵魂仍然存在。|Because our souls still exist.
+96|I|你刚才不是说……|Didn't you just say...
+97|S|我是说，我们的身体已经死了。至于灵魂……那是另一回事。|I said our bodies were dead. Our souls are another matter.
+98|S|在成为纯血吸血鬼的时候，我们将自己的灵魂献给了莫拉格·巴尔。按照我母亲的理解，我们的灵魂被束缚在他的湮灭领域之中，却仍然与留在这里的肉体保持着某种联系。|We offered our souls to Molag Bal to become purebloods. Mother believed our souls were bound in his realm of Oblivion, yet somehow linked to our bodies here.
+99|I|你的意思是……灵魂与肉体是分离的？但是你依然能够通过这具身体看见、听见、感受到周围的一切？|Your soul and body are separate? And through that body you can still see, hear, and feel everything around you?
+100|S|否则我现在是怎么和你说话的？|How else would I be talking to you?
+101|I|太不可思议了……|That's incredible.
+102|I|……抱歉，瑟拉娜。我好像总是在问一些会让你想起不愉快经历的问题。|I'm sorry, Serana. I keep bringing up things you'd rather forget.
+103|S|没关系。这些事情，我本来就打算告诉你的。|It's all right. I meant to tell you these things anyway.
+104|S|对于一名真正精通死灵魔法的法师来说，想要长久地保存一个灵魂，并不是什么特别困难的事情。|For a skilled necromancer, preserving a soul for a long time isn't particularly difficult.
+105|I|灵魂石？|Soul gems?
+106|S|对。你上回还用掉了整整三十块。|Exactly. You used thirty of them last time.
+107|I|……那是我们两个一起用掉的。|We used them together.
+108|S|好吧，我们两个。|All right, we did.
+109|S|至于保存一具肉体，办法就更多了。看看那些在古墓里躺了几千年，依然能够爬起来追着你跑的尸鬼。|There are even more ways to preserve a body. Look at the draugr. Thousands of years in a tomb and they'll still get up and chase you.
+110|I|所以，吸血鬼需要摄取鲜血，也有可能是为了维持肉体的状态？|So drinking blood might be how vampires maintain their bodies?
+111|S|我一直这么怀疑。或许真正困难的地方，是让一个完整的灵魂能够长久地支配一具已经死去的身体。|I've always suspected so. Perhaps the hard part is keeping a whole soul in command of a dead body for so long.
+112|I|如果能够在不献祭灵魂的情况下，建立这样的联系……|If we could form that bond without sacrificing a soul...
+113|S|那你恐怕得找一位相当厉害的死灵法师。|Then you'd need a very good necromancer.
+114|I|你不就是吗？|Like you?
+115|S|和我的母亲相比，我懂的那些东西可算不上什么。|Compared to my mother, I barely know a thing.
+116|I|你的母亲？|Your mother?
+117|S|瓦蕾莉卡。她曾经花了很多时间研究灵魂的秘密。多到有时候连我父亲都不知道她究竟在忙些什么。|Valerica. She spent so much time studying souls, even Father sometimes had no idea what she was up to.
+118|I|那我们以后有机会见到她吗？|Do you think we'll ever meet her?
+119|S|……但愿吧。|I hope so.
+120|S|怎么了？|What's wrong?
+121|I|还是有些地方说不通。就算灵魂能够永远保存下来，肉体也能够通过某种魔法维持很长的时间……可是，为什么偏偏是你成为吸血鬼时的模样呢？|Something still doesn't fit. Even if a soul lasts forever and magic can preserve a body, why do you look exactly as you did when you were turned?
+122|S|……什么意思？|What do you mean?
+123|I|如果一个人在二十岁的时候成为吸血鬼，那么几百年之后，他依然保持着二十岁的模样。可如果一个人在六十岁的时候成为吸血鬼，他也不会因此重新变得年轻，对吗？|Someone turned at twenty still looks twenty centuries later. But if someone was turned at sixty, they wouldn't get any younger, would they?
+124|S|据我所知，是这样。|Not as far as I know.
+125|I|那么，究竟是什么东西决定了你们应该保持什么样的年龄？恢复魔法能够修复伤势，死灵魔法能够保存灵魂，炼金术也能够让一具尸体保存很久。可这些魔法都不需要知道一个人究竟多少岁。|What decides how old you should look? Restoration heals wounds, necromancy preserves souls, alchemy preserves bodies. None of those spells needs to know your age.
+126|S|我还真没想过这个问题。|I never really thought about that.
+127|U|那你们或许应该看看这个。|Then perhaps you should read this.
+128|I|乌拉格先生？|Master Urag?
+129|U|别这么看着我。你们已经在这里讨论了整整一个下午。我想听不见都难。|Don't look at me like that. You've been arguing all afternoon. I couldn't help overhearing.
+130|S|《不会老去的囚徒》？|The Prisoner Who Never Aged?
+131|I|头发依然会生长……伤口也能够愈合……可是已经过去了一百多年，他却连一条新的皱纹都没有。|His hair still grew, his wounds still healed, yet after more than a hundred years he hadn't gained a single wrinkle.
+132|S|这有什么奇怪的？我也是这样。|What's so strange about that? I'm the same.
+133|I|等等……|Wait a moment.
+134|U|姑娘，我记得我警告过你什么。|Girl, what did I warn you about?
+135|I|我保证不会弄坏任何东西！|I promise I won't break anything!
+136|S|她上一次这么说的时候，我们差点烧掉了半张桌子。|Last time she said that, we nearly burned half a table.
+137|U|……当心点。|Careful, now.
+138|I|瑟拉娜！|Serana!
+139|I|小时候，我经常用这种办法保存母亲种的花。只要我愿意，这朵花可以在冰里面保存很多年。|As a child I used to keep Mother's flowers this way. I could keep this one in ice for years.
+140|S|嗯，然后呢？|Go on.
+141|I|可在这段时间里，它不会继续生长，也不会开花，更不会结出种子。想要让它继续生长，我就必须让冰融化。而一旦它重新开始生长，总有一天，它就一定会枯萎。|But it won't grow, blossom or go to seed. For that I'd have to melt the ice. And once it starts growing again, someday it has to wilt.
+142|I|可你不一样。你就像一朵能够在冰里继续盛开，却永远不会凋谢的花。|You're different. You're like a flower that could keep blooming inside the ice and never fade.
+143|S|……我应该把这句话当成一种赞美吗？|Should I take that as a compliment?
+144|I|啊？我只是想举个例子……|Oh! I was just giving an example.
+145|S|真可惜。我还挺喜欢这个比喻的。|What a shame. I rather liked that one.
+146|I|如果……如果我们一直都弄错了方向呢？|What if we've been looking in the wrong direction all along?
+147|S|什么方向？|How so?
+148|I|我们一直在寻找一种能够让肉体永远保持活力的力量。可如果它根本就没有在阻止肉体衰老呢？|We've been searching for something that keeps the body alive forever. What if it doesn't prevent aging at all?
+149|U|继续说。|Go on, then.
+150|I|假如一个人成为吸血鬼的那一刻，他的身体就被某种魔法记住了当时的状态。无论之后经历多少变化，这种魔法都会让他的生命状态不断回到那个时刻。|Suppose a spell remembers the body at the moment someone becomes a vampire. Whatever changes afterward, the spell keeps bringing them back to that moment.
+151|I|伤口可以愈合，头发可以生长，记忆也可以增加……可他的生命永远无法越过那一天。|Wounds heal, hair grows, new memories form. Yet their life can never move past that day.
+152|S|你是说……我被困在了成为吸血鬼的那一天？|Are you saying I'm trapped in the day I became a vampire?
+153|I|也许只是你的一部分。|Maybe just a part of you.
+154|I|这会不会……是一种时间魔法？|Could this be a kind of time magic?
+155|U|……有意思。|Interesting.
+156|I|您觉得有可能吗？|You think it's possible?
+157|U|我觉得你刚刚给自己找了一个比永生还要麻烦的研究课题。|I think you've just found yourself a subject even more troublesome than immortality.
+158|U|绝大多数法师研究的是如何改变这个世界上的事物。而你现在想要研究的，是这些事物所经历的时间。这已经超出了学院大多数法师能够理解的范围。|Most mages study how to change things in this world. You want to study the time those things experience. That's beyond most of the mages here.
+159|I|那么……有没有什么书籍记载过类似的魔法？|Are there any books on magic like that?
+160|U|有一些零散的记载。关于古代诺德人，关于锻莫，还有那些喜欢打破常识的龙。不过，如果你真的想知道，有什么东西能够让过去与未来发生联系……|Scattered accounts of ancient Nords, the Dwemer, and dragons with no regard for common sense. But if you want something that connects past and future...
+161|U|你们身边倒是正好有一样。|You've brought one with you.
+162|I|……上古卷轴？|An Elder Scroll?
+163|U|至于它究竟能不能解答你的问题，别问我。我还想留着自己的眼睛继续看书。|Don't ask me if it'll answer your question. I still need my eyes to read.
+164|U|好了，今天到此为止。我要关门了。|That's enough for today. I'm closing up.
+165|I|可是我还有几本书没有看完……|But I still have a few books to finish.
+166|U|它们在这里待了几百年，不差这一个晚上。|They've been here for centuries. They can wait another night.
+167|S|我赞同。|I agree.
+168|I|你刚才明明也看得很认真。|You were reading just as intently as I was.
+169|S|可我不需要睡觉。你需要。|I don't need sleep. You do.
+170|I|血液……灵魂……时间……明明今天早上，我还以为自己只需要弄明白其中一样东西就够了。|Blood, soul, time. This morning I thought I'd only have to figure out one of them.
+171|I|现在我觉得，就算再给我三个脑袋，恐怕也不够用了。|Now I don't think even three more heads would be enough.
+172|I|……啊？|What?
+173|S|噗……|Oh, dear.
+174|I|我不是这个意思！|That's not what I meant!
+175|S|不过这话也没错。你负责血液，我负责灵魂。|There's a point there. You take blood. I'll take souls.
+176|I|那时间呢？|What about time?
+177|S|交给我们伟大的龙裔吧。毕竟龙裔和龙的关系比较密切。|Leave that to our great Dragonborn. There's a family connection with dragons, after all.
+178|I|……我好像已经欠了你们很多东西了。|I already owe you both so much.
+179|S|那就先欠着吧。反正我有的是时间。|Put it on my account. I've got all the time in the world.
+180|I|嗯。我想找到更多关于纯血种的记录，还需要请教真正精通灵魂魔法的人。|Yes. I'll need more records on purebloods, and someone who really understands soul magic.
+181|S|还得找个看得懂上古卷轴的人。|And someone who can actually read an Elder Scroll.
+182|I|……听起来好像确实不太容易。|That does sound rather difficult.
+183|I|乌拉格先生，最后一个问题。就算找到了上古卷轴，谁能告诉我里面写了什么呢？|One last question, Master Urag. Even if we find a Scroll, who could tell us what it says?
+184|U|帝国的先祖祭司。他们一生都在学习怎么读这些东西。|The Empire's Moth Priests. They spend their lives learning to read them.
+185|I|先祖祭司？等等……瑟拉娜，你来冬堡就是为了找……|A Moth Priest? Wait, Serana. You came to Winterhold to find...
+186|S|一位先祖祭司。看来你终于想起来了。|A Moth Priest. You finally remembered.
+187|I|那我能不能也问他几个问题？|Could I ask him a few questions too?
+188|S|带上那张写着「时间」的纸。其他两张先收好，免得把人吓跑了。|Bring the sheet marked time. Leave the other two tucked away. We don't want to scare him off.
+189|S|乌拉格，听说最近有位先祖祭司到了天际。您知道他往哪儿去了吗？|Urag, we heard a Moth Priest came to Skyrim recently. Do you know where he went?
+190|U|姑娘，祭司擅长读卷轴，未必对你那些关于永生的想法感兴趣。要是你还想研究卷轴本身，回来再找我。|Girl, priests can read Scrolls. They might not share your interest in immortality. Come back if you want to study the Scrolls themselves.
+191|I|您还认识别的学者？|You know another scholar?
+192|U|有个家伙，对上古卷轴的了解，整个学院恐怕也没几个人比得上他。先去见见祭司。等你弄清楚自己还缺什么答案，我们再谈。|There's a man who knows more about the Scrolls than almost anyone here. See the priest first. Once you know what answers you're missing, we'll talk.
+193|I|龙裔，你现在有空吗？关于接下来的事情……我想和你商量一下。|Dragonborn, do you have a moment? I'd like to talk about what comes next.
+194|I|原本我以为，只要来到学院，找到那些研究吸血鬼的资料，我就可以回家继续研究了。母亲还在等着我。|I thought once I'd found the books on vampires, I could go home and finish my research. Mother's waiting for me.
+195|I|可现在看来，我要找的答案，恐怕并不在这些书里。|But I don't think the answers I need are in those books.
+196|I|我想看看其他纯血种的记录，还得找一位精通灵魂魔法的学者。至于时间……连该从哪里问起，我都没想好。|I need records on other purebloods and a scholar of soul magic. As for time, I don't even know what to ask first.
+197|I|不过，你们要找的那位祭司，或许能给我一点启发。所以……如果可以的话，我想继续跟着你们。|That priest you're looking for might give me a place to start. So, if that's all right, I'd like to stay with you both.
+198|I|……真的？|Really?
+199|I|因为我们最初的约定，只是陪我来冬堡寻找资料。而且，你们还有那么重要的事情要做。|We only agreed you'd bring me to Winterhold to find those records. And you've got such important things to do.
+200|I|……谢谢你。能够遇到你，真是太好了。|Thank you. I'm so glad I met you.
+201|I|那我……应该就可以回家了吧。|Then I suppose I could go home.
+202|I|……我不知道。明明下山的时候，每天都在想着什么时候才能回家。|I don't know. When I first came down the mountain, all I could think about was getting home.
+203|I|可刚才坐在图书馆里的时候，我忽然想到，如果今天真的找到了答案……那明天早上，我是不是就要和你们分别了？|But sitting in the library, I wondered, if I'd really found all my answers today, would I have to say goodbye to you both tomorrow morning?
+204|I|我发现自己好像并没有想象中那么高兴。……是不是很奇怪？|I wasn't nearly as happy about it as I'd expected. Is that strange?
+205|I|……嗯。大概是吧。|Yes. I suppose so.
+206|I|你偶尔……也稍微考虑一下，说这种话会让别人有多为难啊。|You know, sometimes you could spare a thought for how awkward that makes things for me.
+207|I|因为我现在不知道应该说些什么了……|Because now I haven't the faintest idea what to say.
+208|I|……好！|I'd like that!
+209|I|当然担心。离开之前，我又仔细检查了一遍家里的结界。瑟拉娜改良过的生命魔法，比我原本预想的还要稳定。母亲现在的状态也比之前好多了。|Of course I worry. I checked the ward before we left. Serana's healing spell is even steadier than I expected. Mother feels so much better.
+210|I|而且，还有这个。要是家里的结界出了什么事，我会知道的。|And I've got this. If anything happens to the ward, I'll know.
+211|I|其实，我也想每天陪在她身边。可要是现在回去，今天好不容易找到的这些线索，或许就只能一直留在这几张纸上了。|I wish I could spend every day with her. But if I go home now, everything we've learned might stay on these scraps of paper forever.
+212|I|我想趁现在还有时间，多为她做一些事情。|While there's still time, I'd like to do a little more for her.
+213|S|你们两个商量完了吗？|Have you two finished talking?
+214|I|嗯！我打算继续和你们一起旅行！|Yes! I'm coming with you!
+215|S|……等等。你的意思是，你之前还考虑过不跟我们走？|Wait. You actually considered leaving us here?
+216|I|毕竟我们已经到冬堡了，而且……|Well, we've reached Winterhold, and...
+217|S|那我刚才岂不是白费了一番功夫？|Then I might have gone to all that trouble for nothing.
+218|S|你刚才一直盯着的那本书。我替你向那个兽人借出来了。|That book you kept looking at. I persuaded the Orc to lend it to you.
+219|I|《灵魂的锚点》？！|The Anchor of the Soul?
+220|S|他说，如果你敢弄坏其中任何一页，就让我亲自把你带回来。|If you damage a single page, I'm to bring you back in person.
+221|I|可是……他刚刚明明说这些书不能带出藏书馆。|But he just said those books couldn't leave the library.
+222|S|花了我不少口舌。|It took some persuading.
+223|I|……瑟拉娜，谢谢你。|Serana, thank you.
+224|S|别急着谢我。我还有个条件。在找到那位祭司之前，你每天晚上最多只能看两个小时。|Don't thank me yet. One condition. Until we find that priest, two hours of reading a night. No more.
+225|I|什么？！|What?!
+226|S|三个小时也不行。|No, not even three.
+227|I|……你们两个什么时候商量好的？|When did you two agree on this?
+228|S|冰霜。有件事，我从刚才开始就一直想问你。|Ice. I've been wanting to ask you something.
+229|I|关于那三个假设？|About the three theories?
+230|S|不是。如果有一天，你真的找到了永生的秘密……你会成为一名吸血鬼吗？|No. If you really did discover the secret of immortality someday, would you become a vampire?
+231|I|……我还真没有认真考虑过这个问题。|I've never really given that much thought.
+232|S|那现在呢？|And now?
+233|I|为什么突然问这个？|Why do you ask?
+234|S|只是好奇。你知道，成为我们这样的人，需要付出什么样的代价吗？|Just curious. Do you know what becoming one of us can cost you?
+235|I|害怕阳光、渴望鲜血，还有……|Fear of sunlight, the thirst for blood, and...
+236|S|那些只是最容易被看见的部分。真正让我害怕的，是有一天你会发现，自己开始用完全不同的方式看待身边的人。|Those are just the obvious things. What frightens me is waking up one day and finding you look at the people around you quite differently.
+237|S|他们会衰老，会死去。而你始终留在那里。到最后，你甚至可能为了让自己好受一些，慢慢学会不再关心他们。|They grow old and die. You stay. And eventually, just to make things a little easier, you might teach yourself to stop caring.
+238|S|你可能会为此付出自己的人性，冰霜。我不希望你变成那样。|It could cost you your humanity, Ice. I don't want that for you.
+239|I|那你呢？你希望我成为你的同类吗？|And you? Would you like me to be one of your kind?
+240|S|……不知道。如果我说，我从来没有想过这件事，那一定是在骗你。|I don't know. I'd be lying if I said the thought had never crossed my mind.
+241|S|有时候，我也会想……如果过了一百年、两百年，还有人愿意坐在我身边，和我争论一本书里的某个符文究竟画错了没有。那或许……会是一件很不错的事情。|Sometimes I think, a hundred years from now, maybe two hundred, someone might still sit beside me and argue about a rune in a book. That would be rather nice.
+242|I|瑟拉娜……|Serana...
+243|S|很自私，对吧？|Selfish, isn't it?
+244|I|不。我倒是觉得，如果两百年之后，你还是坚持那个符文应该反过来画，我大概真的会很生气。|No. Although if you're still insisting that rune goes the other way round in two hundred years, I might get quite cross.
+245|S|……你这个人。|Oh, you.
+246|I|放心吧。在我真正弄明白这一切之前，我不会拿自己冒险的。|Don't worry. I won't risk my life until I understand exactly what I'm doing.
+247|S|你最好记得自己说过的话。|You'd better remember that promise.
+248|S|你觉得我很自私吗？|Do you think I'm selfish?
+249|S|可如果代价是让她也承受我经历过的那些事情呢？|Even if it means putting her through everything I went through?
+250|S|……是啊。比我最初想象的还要在意。|Yes. More than I ever thought I would.
+251|S|……你一定要我亲口说出来吗？|Do I really have to say it out loud?
+252|S|……希望。当然希望。|Yes. Of course I do.
+253|S|有时候，我甚至有些害怕。|Sometimes it scares me.
+254|S|害怕自己已经开始习惯你们两个陪在身边了。|How used to having both of you around I've already become.
+255|S|……我只是想再看一眼。还有那间屋子。|I just wanted one last look. At the house, too.
+256|I|等我们从冬堡回来，你想看多久都可以。|When we get back from Winterhold, you can look as long as you like.
+257|S|那我可得回来。你母亲还欠我几个你小时候的故事呢。|Then I'd better come back. Your mother owes me a few stories about you as a child.
+258|I|……那倒也不用急着回来。|On second thought, there's no hurry.
+259|S|这里是冬堡？可那些街道、商铺……都去哪儿了？|This is Winterhold? Where are the streets, the shops? Where did they all go?
+260|I|瑟拉娜，你没听说过大塌陷吗？|Serana, have you never heard of the Great Collapse?
+261|S|我以为总有机会回到熟悉的地方。原来连一座城也不会等我。|I thought I could always come back to familiar places. Even a city won't wait for me.
+262|S|好啊。等我们过了桥，我告诉你以前那家面包铺在哪儿。|All right. Once we cross the bridge, I'll show you where the bakery used to be.
+263|I|瑟拉娜，快看！这本书说这段血魔法已经失传了！|Serana, look! This book says this blood spell was lost ages ago!
+264|S|我小时候就学过。还有，他第三页写错了。|I learned it as a child. And he's got page three wrong.
+265|I|龙裔，看来不用借那么多书了。|Dragonborn, we may not need quite so many books after all.
+266|S|你想都别想。|Don't even think about it.
+267|I|那位祭司已经安全了。回堡垒时，我想亲自请教他。我能继续跟着你们吗？|The priest is safe. I'd like to speak to him at the fort. May I stay with you both?
+268|S|先别谢我。回学院之前，每晚最多看两个小时。|Don't thank me yet. Until we come back here, two hours of reading a night.
+269|I|当然担心。下山前，我把家里的六块石头又检查了一遍。|Of course I worry. I checked all six stones before we left.
+270|S|你听见我和冰霜说的话了？|Did you hear what I said to Ice?
+271|S|我本想劝她别成为吸血鬼。可问出口的时候，我发现自己也在等她点头。|I meant to talk her out of becoming a vampire. Then I caught myself hoping she'd say yes.
+272|S|有时候，我也会想有个能回去的地方。|Sometimes I wish I had somewhere to go back to.
+273|S|我们已经知道去哪里找祭司了。路上你还有时间想想要问他什么。|We know where to find the priest. You'll have time on the road to think of your questions.
+274|S|那就一起回来。说定了。|Then we'll come back together. It's a promise.
+275|S|那两块石头亮起来的时候，我就开始想家了。|I started missing home the moment those two stones lit up.
+276|I|你也想听？那我得先和母亲谈谈了。|You want to hear them too? I'd better talk to Mother first.
+277|S|嗯。新回忆……那就从我们三个过这座桥开始吧。|New memories? Let's start with the three of us crossing this bridge.
+278|S|是啊。好在学院还在。|Yes. At least the College is still here.
+279|I|上次我们走过水，一点事也没有呀。|But you've walked through water without any trouble.
+280|I|我想先弄明白这些记录为什么对不上。能帮我把那四份资料找来吗？|I'd like to see why these records disagree. Could you find those four volumes for me?
+281|I|给我一小时，好吗？我得把它们和自己的笔记对一遍。|Give me an hour, would you? I need to compare these with my notes.
+282|U|等你知道自己还缺什么答案，再回来找我。|Come back when you know which answers you're missing.

@@ -1,0 +1,655 @@
+Scriptname BSCStory extends Quest
+Actor player
+Actor ice
+Actor serana
+Actor urag
+Quest prophecy
+Quest home
+Quest journal
+Quest castQuest
+Cell library
+Scene activeScene
+Actor looking
+GlobalVariable bridge
+Int phase
+Int goal
+Int delay
+Bool ward
+Bool readShelf
+Bool readCase
+Bool heardBridge
+Bool lent
+Bool returned
+Bool evening
+Int lastSwim=-10
+Float studyEnd
+Int lastRead=-1
+ObjectReference[] props
+
+Form Function local(Int localID)
+    return Game.GetFormFromFile(localID,"BSCollege.esp")
+EndFunction
+
+Event OnInit()
+    player=Game.GetPlayer()
+    ice=Game.GetFormFromFile(0x898,"BingShuang.esp") as Actor
+    serana=Game.GetFormFromFile(0x2B74,"Dawnguard.esm") as Actor
+    urag=Game.GetForm(0x1C1B4) as Actor
+    library=Game.GetForm(0x13810) as Cell
+    prophecy=Game.GetFormFromFile(0x98CB,"Dawnguard.esm") as Quest
+    home=Game.GetFormFromFile(0x801,"BSHome.esp") as Quest
+    journal=Game.GetFormFromFile(0x803,"SeranaNocturne.esp") as Quest
+    bridge=local(0x1503) as GlobalVariable
+    props=new ObjectReference[6]
+    RegisterForSingleUpdate(5)
+EndEvent
+
+Bool Function inside()
+    return player.GetParentCell()==library
+EndFunction
+
+Bool Function outside()
+    return player.GetWorldSpace()==(Game.GetForm(60) as WorldSpace)
+EndFunction
+
+Bool Function calm()
+    return !Utility.IsInMenuMode() && !player.IsInCombat() && !player.IsSneaking() && !player.GetCurrentScene() && !player.IsOnMount() && !player.IsDead()
+EndFunction
+
+Bool Function inRoom()
+    If phase>=3 && phase<=8
+        return inside()
+    EndIf
+    return true
+EndFunction
+
+Bool Function near(Actor who)
+    If !who || (player.GetParentCell()!=who.GetParentCell() && (!outside() || who.GetWorldSpace()!=player.GetWorldSpace()))
+        return false
+    EndIf
+    return who.Is3DLoaded() && !who.IsDead() && !who.IsInCombat() && !who.IsDisabled() && !who.IsInDialogueWithPlayer() && (!who.GetCurrentScene() || who.GetCurrentScene()==activeScene) && player.GetDistance(who)<1500
+EndFunction
+
+Bool Function bindCast()
+    If !castQuest
+        castQuest=local(0x1502) as Quest
+    EndIf
+    If !castQuest.IsRunning() && !castQuest.Start()
+        return false
+    EndIf
+    return bindActor(0,ice) && bindActor(1,serana) && bindActor(2,urag)
+EndFunction
+
+Bool Function bindActor(Int slot,Actor who)
+    ReferenceAlias part=castQuest.GetAlias(slot) as ReferenceAlias
+    If part && part.GetReference()!=who
+        part.ForceRefTo(who)
+    EndIf
+    return part && part.GetReference()==who
+EndFunction
+
+Function closeBlock()
+    If activeScene && activeScene.IsPlaying()
+        activeScene.Stop()
+    EndIf
+    activeScene=None
+    If looking
+        looking.ClearLookAt()
+        looking=None
+    EndIf
+EndFunction
+
+Function resetLine(Int id)
+    (local(0x1600+id) as GlobalVariable).SetValue(0)
+EndFunction
+
+Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needSerana,Bool needUrag)
+    GlobalVariable heard=local(0x1600+id) as GlobalVariable
+    Float elapsed=0.0
+    Int attempts=0
+    While heard.GetValue()!=1
+        If !calm() || !inRoom() || (needIce && !near(ice)) || (needSerana && !near(serana)) || (needUrag && !near(urag))
+            heard.SetValue(-1)
+            closeBlock()
+            Utility.Wait(1)
+            heard.SetValue(0)
+            elapsed=0
+        ElseIf elapsed>duration+8
+            closeBlock()
+            elapsed=0
+        ElseIf !activeScene || !activeScene.IsPlaying()
+            If activeScene
+                Utility.Wait(0.45)
+            EndIf
+            If heard.GetValue()!=1 && bindCast()
+                If bridge.GetValue()==0 || attempts>=3
+                    closeBlock()
+                    who.Say(local(0x1000+id) as Topic)
+                    Utility.Wait(duration)
+                    heard.SetValue(1)
+                Else
+                    activeScene=local(0x2000+entry) as Scene
+                    If !(needIce && needSerana) && !needUrag
+                        looking=who
+                        who.SetLookAt(player)
+                    EndIf
+                    activeScene.Start()
+                    attempts+=1
+                    elapsed=0
+                    Utility.Wait(0.4)
+                EndIf
+            Else
+                Utility.Wait(0.25)
+            EndIf
+        Else
+            Utility.Wait(0.12)
+            elapsed+=0.12
+        EndIf
+    EndWhile
+EndFunction
+
+Actor Function interlocutor(Int id)
+    ;ACTORS
+    return None
+EndFunction
+
+Int Function ask(Int id)
+    Message choice=local(0x1400+id) as Message
+    Actor partner=interlocutor(id)
+    While !calm() || !inRoom() || (partner && !near(partner))
+        Utility.Wait(0.5)
+    EndWhile
+    If partner && bridge.GetValue()>0 && bindCast()
+        GlobalVariable question=local(0x1500) as GlobalVariable
+        GlobalVariable answer=local(0x1501) as GlobalVariable
+        answer.SetValue(0)
+        question.SetValue(id)
+        partner.Activate(player)
+        Int ticks=0
+        While ticks<25 && !partner.IsInDialogueWithPlayer() && answer.GetValue()==0 && !player.IsInCombat()
+            Utility.Wait(0.1)
+            ticks+=1
+        EndWhile
+        While partner.IsInDialogueWithPlayer()
+            Utility.Wait(0.2)
+        EndWhile
+        question.SetValue(0)
+        If answer.GetValue()>0
+            return (answer.GetValue() as Int) - 1
+        EndIf
+        While !calm() || !inRoom() || !near(partner)
+            Utility.Wait(0.5)
+        EndWhile
+    EndIf
+    return choice.Show()
+EndFunction
+
+Function step(Int nextGoal)
+    If goal>0
+        SetObjectiveCompleted(goal)
+    EndIf
+    goal=nextGoal
+    If goal>0
+        SetObjectiveDisplayed(goal)
+        SetActive()
+    EndIf
+EndFunction
+
+Bool Function atPoint(Float x,Float y,Float radius)
+    Float dx=player.X - x
+    Float dy=player.Y - y
+    return dx*dx+dy*dy<radius*radius
+EndFunction
+
+Function road()
+    If ward && outside() && atPoint(179584,-121984,3400)
+        @255-258
+        Int choice=ask(1)
+        If choice==0
+            @276
+        ElseIf choice==1
+            @275
+        Else
+            @274
+        EndIf
+    EndIf
+    @1-12
+    If ward
+        @13
+    Else
+        @272
+    EndIf
+    phase=2
+EndFunction
+
+Function ruins()
+    @259-261
+    Int choice=ask(2)
+    If choice==0
+        @278
+    ElseIf choice==1
+        @262
+    Else
+        @277
+    EndIf
+    phase=3
+    step(20)
+EndFunction
+
+Function seek()
+    @14-21
+    @22-28
+    @29-34
+    @280
+    step(30)
+    phase=4
+EndFunction
+
+Function giveBook(Int id)
+    If player.GetItemCount(local(id))==0
+        player.AddItem(local(id),1)
+    EndIf
+EndFunction
+
+Function reading()
+    If near(ice) && ice.GetSitState()==0 && !ice.IsWeaponDrawn() && ice.PlayIdle(Game.GetForm(0xBB052) as Idle)
+        Utility.Wait(4)
+        If near(ice)
+            ice.PlayIdle(Game.GetForm(0xBB053) as Idle)
+            Utility.Wait(3)
+        EndIf
+        If ice.Is3DLoaded() && !ice.GetCurrentScene() && !ice.IsInCombat()
+            Debug.SendAnimationEvent(ice,"IdleForceDefaultState")
+        EndIf
+    EndIf
+EndFunction
+
+Function books()
+    If !readShelf && atPoint(-706,-406,245) && ask(19)==0
+        giveBook(0x900)
+        giveBook(0x901)
+        giveBook(0x902)
+        readShelf=true
+        step(31)
+    ElseIf readShelf && !readCase && atPoint(-660,474,250) && ask(20)==0
+        giveBook(0x903)
+        readCase=true
+        step(32)
+    ElseIf readCase && near(ice) && player.GetDistance(ice)<330
+        Int i=0
+        While i<4
+            giveBook(0x900+i)
+            i+=1
+        EndWhile
+        If ask(21)==0
+            While i>0
+                i-=1
+                player.RemoveItem(local(0x900+i),1,true,ice)
+            EndWhile
+            @281
+            studyEnd=Utility.GetCurrentGameTime()+1.0/24.0
+            step(40)
+            phase=5
+            reading()
+            return
+        EndIf
+    Else
+        return
+    EndIf
+    delay=6
+EndFunction
+
+Function desk(Int index,Float x,Float y,Float height)
+    While !inside()
+        Utility.Wait(1)
+    EndWhile
+    If !props[index]
+        props[index]=player.PlaceAtMe(local(0x920+index),1,true,true)
+    EndIf
+    props[index].SetPosition(x,y,height)
+    props[index].SetAngle(0,0,0)
+    props[index].EnableNoWait()
+EndFunction
+
+Function tidy()
+    Int i=0
+    While i<6
+        If props[i]
+            props[i].DisableNoWait()
+            props[i].Delete()
+            props[i]=None
+        EndIf
+        i+=1
+    EndWhile
+EndFunction
+
+Function blood()
+    @263-266
+    @35-37
+    If lastSwim+1==(Utility.GetCurrentGameTime() as Int)
+        @38
+    Else
+        @279
+    EndIf
+    @39-44
+    @45-52
+    @53-62
+    @63-67
+    desk(0,-215,7,16.6)
+    Int reply=ask(3)
+    If reply==0
+        @68
+    ElseIf reply==1
+        @69
+    Else
+        @70 71
+    EndIf
+    phase=6
+EndFunction
+
+Function soul()
+    @72-81
+    @82-89
+    @90-97
+    @98-105
+    If ward
+        @106-108
+    EndIf
+    @109-119
+    desk(1,-190,10,16.7)
+    phase=7
+EndFunction
+
+Function timeStudy()
+    @120-130
+    urag.PlayIdle(Game.GetForm(0xB5E20) as Idle)
+    giveBook(0x904)
+    ask(22)
+    (local(0x14A0) as Message).Show()
+    @131-135
+    If ward
+        @136-138
+    EndIf
+    desk(3,178,-9,16.5)
+    desk(4,203,2,16.5)
+    @139
+    desk(5,203,2,16.5)
+    (Game.GetForm(0x1C858) as EffectShader).Play(ice,1.5)
+    @140-145
+    @146-154
+    desk(2,-231,-12,16.8)
+    @155-163
+    giveBook(0x905)
+    @164-170
+    ask(4)
+    @171
+    Int pick=ask(5)
+    If pick==0
+        @172-177
+    ElseIf pick==1
+        @178 179
+    Else
+        @180-182
+    EndIf
+    @183-188
+    If prophecy.GetStage()<40 && !prophecy.IsCompleted()
+        @189
+        step(50)
+    ElseIf prophecy.GetStage()<80 && !prophecy.IsCompleted()
+        @273
+    EndIf
+    phase=8
+EndFunction
+
+Function leaveLibrary()
+    @190 191
+    If prophecy.GetStage()<80 && !prophecy.IsCompleted()
+        @192
+    Else
+        @282
+    EndIf
+    tidy()
+    player.RemoveItem(local(0x904),1,true)
+    Int i=0
+    While i<4
+        If ice.GetItemCount(local(0x900+i))>0
+            ice.RemoveItem(local(0x900+i),1,true)
+        EndIf
+        i+=1
+    EndWhile
+    step(60)
+    phase=9
+EndFunction
+
+Function courtyard()
+    @193-196
+    If prophecy.GetStage()>=80 || prophecy.IsCompleted()
+        @267
+    Else
+        @197
+    EndIf
+    Int reply=ask(6)
+    If reply==0
+        @198
+        ask(7)
+        @199
+        ask(8)
+        @200
+        (local(0x810) as GlobalVariable).SetValue(1)
+    ElseIf reply==1
+        ask(9)
+        @201
+        ask(10)
+        @202-204
+        reply=ask(11)
+        If reply==0
+            @205
+        ElseIf reply==1
+            @206
+            ask(12)
+            @207
+            (local(0x810) as GlobalVariable).SetValue(2)
+            If ask(25)==0
+                ice.SetLookAt(player)
+                ice.PlayIdle(Game.GetForm(0xB5E20) as Idle)
+                (local(0x810) as GlobalVariable).SetValue(3)
+                Utility.Wait(2)
+                ice.ClearLookAt()
+            EndIf
+        Else
+            @208
+        EndIf
+    Else
+        If ward
+            @209
+        Else
+            @269
+        EndIf
+        @210-212
+    EndIf
+    @213-218
+    serana.SetLookAt(ice)
+    serana.PlayIdle(Game.GetForm(0xB5E20) as Idle)
+    ice.AddItem(local(0x902),1,true)
+    serana.ClearLookAt()
+    giveBook(0x906)
+    lent=true
+    @219-223
+    If prophecy.GetStage()>=80 || prophecy.IsCompleted()
+        @268
+    Else
+        @224
+    EndIf
+    @225 226
+    ask(13)
+    @227
+    step(70)
+    phase=10
+EndFunction
+
+Function endChapter()
+    ; Restore the current Dawnguard objective before retiring only the custom journal.
+    If journal && journal.IsRunning() && !journal.IsCompleted()
+        Int n=105
+        While n<=160
+            If journal.IsObjectiveDisplayed(n) && !journal.IsObjectiveCompleted(n) && prophecy.IsRunning() && !prophecy.IsCompleted()
+                prophecy.SetObjectiveDisplayed(n - 100)
+                prophecy.SetActive()
+            EndIf
+            n+=1
+        EndWhile
+        journal.CompleteAllObjectives()
+        journal.CompleteQuest()
+        journal.Stop()
+    EndIf
+EndFunction
+
+Function crossing()
+    heardBridge=ask(14)==0
+    If heardBridge
+        @228-235
+        @236-241
+        @242-247
+    EndIf
+    If prophecy.GetStage()<80 && !prophecy.IsCompleted()
+        ask(26)
+    EndIf
+    endChapter()
+    step(0)
+    SetObjectiveDisplayed(90)
+    SetObjectiveDisplayed(91)
+    SetObjectiveDisplayed(92)
+    If prophecy.GetStage()<80 && !prophecy.IsCompleted()
+        step(80)
+    Else
+        step(81)
+    EndIf
+    phase=11
+EndFunction
+
+Function night()
+    evening=true
+    If ask(15)!=0
+        return
+    EndIf
+    If heardBridge
+        @270
+    Else
+        @271
+    EndIf
+    @248
+    Int response=ask(16)
+    If response==0
+        @249
+    ElseIf response==1
+        @250
+    Else
+        @251
+        ask(17)
+        @252
+        (local(0x811) as GlobalVariable).SetValue(1)
+    EndIf
+    @253
+    ask(18)
+    @254
+EndFunction
+
+Event OnUpdate()
+    If !serana || !urag || !prophecy
+        return
+    EndIf
+    If !ice || !home
+        If prophecy.GetStage()>=40 || prophecy.IsCompleted()
+            endChapter()
+        Else
+            RegisterForSingleUpdate(12)
+        EndIf
+        return
+    EndIf
+    If !bridge
+        Debug.Trace("BSCollege: Missing global")
+        return
+    EndIf
+    If calm()
+        Bool both=near(ice) && near(serana)
+        If both && outside() && player.GetAnimationVariableBool("IsSwimming") && serana.GetAnimationVariableBool("IsSwimming")
+            lastSwim=Utility.GetCurrentGameTime() as Int
+        EndIf
+        Bool town=outside() && atPoint(109207,102864,4300)
+        Bool college=outside() && atPoint(116258,111530,3600)
+        Bool span=outside() && atPoint(112100,107000,3400)
+        If phase==0 && !home.IsCompleted() && !near(ice) && near(serana) && (inside() || college) && prophecy.GetStage()>=40 && journal && journal.IsRunning()
+            endChapter()
+        EndIf
+        If delay>0
+            delay-=1
+        ElseIf phase==0 && home.IsCompleted() && both && prophecy.GetStage()>=20
+            ward=!(Game.GetFormFromFile(0xA20,"BSHome.esp") as ObjectReference).IsDisabled()
+            step(10)
+            phase=1
+        ElseIf phase==1 && both && (outside() || inside())
+            road()
+        ElseIf phase==2 && both && (town || college || span || inside())
+            If inside()
+                phase=3
+                step(20)
+            Else
+                ruins()
+            EndIf
+        ElseIf phase==3 && inside() && both && near(urag) && player.GetDistance(urag)<500
+            seek()
+        ElseIf phase==4 && inside()
+            books()
+        ElseIf phase==5 && inside() && both && near(urag) && Utility.GetCurrentGameTime()>=studyEnd && atPoint(0,0,430)
+            If ask(23)==0
+                blood()
+            Else
+                delay=12
+            EndIf
+        ElseIf phase==6 && inside() && both && near(urag)
+            soul()
+        ElseIf phase==7 && inside() && both && near(urag)
+            timeStudy()
+        ElseIf phase==8 && inside() && both && near(urag) && (prophecy.GetStage()>=40 || prophecy.IsCompleted())
+            leaveLibrary()
+        ElseIf phase==9 && both && (college || span || town)
+            courtyard()
+        ElseIf phase==10 && both && (span || town || (outside() && !college))
+            crossing()
+        ElseIf phase==11
+            If goal==80 && (prophecy.GetStage()>=80 || prophecy.IsCompleted())
+                step(81)
+            EndIf
+            Float now=Utility.GetCurrentGameTime()
+            Float hour=(now - Math.Floor(now))*24
+            If !evening && near(serana) && (hour>=20 || hour<5) && !inside()
+                night()
+            ElseIf lent && !returned && !outside() && !inside() && hour>=18 && lastRead!=(now as Int) && near(ice) && ice.GetItemCount(local(0x902))>0
+                lastRead=now as Int
+                reading()
+            ElseIf !returned && lent && inside() && near(urag) && near(ice) && prophecy.IsCompleted() && (ice.GetItemCount(local(0x902))>0 || player.GetItemCount(local(0x902))>0)
+                If ask(24)==0
+                    If ice.GetItemCount(local(0x902))>0
+                        ice.RemoveItem(local(0x902),1,true)
+                    ElseIf player.GetItemCount(local(0x902))>0
+                        player.RemoveItem(local(0x902),1,true)
+                    EndIf
+                    ice.PlayIdle(Game.GetForm(0xB5E20) as Idle)
+                    If player.GetItemCount(local(0x906))>0
+                        player.RemoveItem(local(0x906),1,true)
+                    EndIf
+                    returned=true
+                Else
+                    delay=20
+                EndIf
+            EndIf
+        EndIf
+    EndIf
+    If phase==11 && evening && returned && goal==81
+        return
+    ElseIf phase==11
+        RegisterForSingleUpdate(12)
+    Else
+        RegisterForSingleUpdate(2)
+    EndIf
+EndEvent
