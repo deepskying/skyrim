@@ -1,6 +1,7 @@
 #include "bs_choices.h"
 #include "bs_probe.h"
 #include "bs_family.h"
+#include "bs_chatter.h"
 #include "bs_gaze.h"
 namespace bs00 {
 using Serial = SKSE::SerializationInterface;
@@ -65,7 +66,13 @@ float exchangeRetry{};
 Daily daily;
 bool friendlyHit{};
 void resetProbe();
+Chatter chatter;
+void scheduleChatter() {
+    static std::minstd_rand rng(std::random_device{}());
+    chatter.schedule(now, std::uniform_int_distribution<unsigned>(45, 90)(rng));
+}
 void clearExchange() {
+    chatter = {};
     resetProbe();
     pact = {};
     accord = {};
@@ -346,8 +353,8 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             journal(70);
             travelQuestion = now + 14;
         }
-        if (i >= 90 && i <= 112 && i != 91 && i != 94)
-            m.travel = 0;
+        if ((i >= 90 && i <= 112 && i != 91 && i != 94) || (i >= 73 && i <= 77))
+            scheduleChatter();
         if (i == 12) {
             m.joined = true;
             m.owned = !a->IsPlayerTeammate();
@@ -594,13 +601,14 @@ void tick(A *p, float delta) {
         journal(60);
     if (fight || m.waiting || RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
         talkUntil = 0;
-    if (fight || p->IsSneaking() || p->AsActorState()->IsWeaponDrawn() || dist > 570 ||
-        RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+    if (!Chatter::safe(fight, p->IsSneaking(), RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME), dist)) {
+        chatter.attempted = std::max(chatter.attempted, now + 3.f);
         idle = 0;
         return;
     }
-    idle += .45f;
-    if (talkUntil > now && now >= quiet && dist <= 300 && !a->GetCurrentScene() && !p->GetCurrentScene() &&
+    const bool formal = dist <= 570 && !p->AsActorState()->IsWeaponDrawn();
+    idle = formal ? idle + .45f : 0.f;
+    if (formal && talkUntil > now && now >= quiet && dist <= 300 && !a->GetCurrentScene() && !p->GetCurrentScene() &&
         !p->IsOnMount() && !p->AsActorState()->IsSwimming() && !p->AsActorState()->IsSprinting()) {
         talkUntil = 0;
         dispatch("FamilyTalk", a);
@@ -612,7 +620,15 @@ void tick(A *p, float delta) {
         exchangeTick(p, a, c);
         return;
     }
-    if (now < quiet || now < retry || idle < 3 || m.waiting)
+    if (now < quiet || now < retry || m.waiting)
+        return;
+    const bool casual = m.joined && c.outside && !c.awake && !gift.next && talkUntil <= now &&
+                        !a->GetCurrentScene() && !p->GetCurrentScene() && !p->IsDead() &&
+                        !a->AsActorState()->IsBleedingOut() && !p->IsOnMount() && !p->AsActorState()->IsSwimming();
+    if (casual && !chatter.due)
+        scheduleChatter();
+    const bool chatReady = casual && chatter.ready(now);
+    if (idle < 3 && !chatReady)
         return;
     int i = 0;
     auto beat = road(m, c);
@@ -648,7 +664,10 @@ void tick(A *p, float delta) {
                     i = 39;
                 else if (!probe.coffin && m.deep && !h[42] && !h[115] && vq1->GetCurrentStageID() >= 18)
                     i = 115;
-            } else if (!p->GetParentCell()->IsInteriorCell() && m.travel >= 180) {
+            }
+            if (!i && chatReady && !probe.coffin && (c.crypt || p->GetParentCell()->IsInteriorCell())) {
+                i = Chatter::indoors(h, c.crypt, !p->IsMoving(), RE::Calendar::GetSingleton()->GetHour());
+            } else if (!i && chatReady && !c.crypt && !p->GetParentCell()->IsInteriorCell()) {
                 float hour = RE::Calendar::GetSingleton()->GetHour();
                 auto sky = RE::Sky::GetSingleton();
                 bool bread = false;
@@ -683,15 +702,18 @@ void tick(A *p, float delta) {
                     i = 90;
             }
             auto cell = p->GetParentCell()->GetFormID();
-            if (!i && !c.crypt && h[73] && !h[111] && (cell == 0x8ff1 || cell == 0x904c))
+            if (!i && chatReady && !c.crypt && h[73] && !h[111] && (cell == 0x8ff1 || cell == 0x904c))
                 i = 111;
         }
     } else if (m.witness && c.awake && !h[46] && !h[116] && gates[46]->value > 0)
         i = 116;
     if (!i || !topics[i])
         return;
+    const bool ambient = i >= 90 && i <= 112 && i != 94;
+    if (!ambient && idle < 3)
+        return;
     bool ignored = false;
-    if (!a->HasLineOfSight(p, ignored))
+    if (!a->HasLineOfSight(p, ignored) && (!ambient || !clearPath(a, chest(a), chest(p))))
         return;
     if (i == 113 || i == 114 || i == 116) {
         // These have real player questions (15, 1 and 46). Never consume them as barks.
@@ -706,9 +728,11 @@ void tick(A *p, float delta) {
             accord.greetings |= flag;
         return;
     }
-    if (i >= 90 && i <= 112 && i != 94) {
+    if (ambient) {
+        // A failed Say must not hold up the next story scene or consume the line.
+        chatter.attempted = now + 8;
         if (dispatch("Invite", a, topics[i]))
-            retry = now + 25;
+            spdlog::info("BS00 chatter queued {} crypt={} distance={:.0f}", i, c.crypt, dist);
         return;
     }
     auto sequence = RE::TESForm::LookupByID<RE::BGSScene>(sceneBase + i);

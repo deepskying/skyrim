@@ -1,5 +1,36 @@
 #include "bs_choices.h"
 #include "bs_damage.h"
+#include "bs_chatter.h"
+
+static_assert([] {
+    using bs00::Chatter;
+    Chatter timer;
+    if (timer.ready(100) || !Chatter::safe(false, false, false, 1050) ||
+        Chatter::safe(false, false, false, 1051) || Chatter::safe(true, false, false, 200) ||
+        Chatter::safe(false, true, false, 200) || Chatter::safe(false, false, true, 200))
+        return false;
+    timer.schedule(10, 45);
+    if (timer.ready(54) || !timer.ready(55))
+        return false;
+    timer.attempted = 63;
+    if (timer.ready(62) || !timer.ready(63))
+        return false;
+    timer.schedule(63, 90);
+    if (timer.ready(152) || !timer.ready(153))
+        return false;
+    bs00::Flags h{};
+    h[73] = 1;
+    if (Chatter::indoors(h, true, false, 12) != 111 || Chatter::indoors(h, false, false, 12))
+        return false;
+    h[111] = 1;
+    if (Chatter::indoors(h, true, true, 12) != 92 || Chatter::indoors(h, true, false, 12))
+        return false;
+    h[28] = h[92] = 1;
+    if (Chatter::indoors(h, true, true, 18) != 101 || Chatter::indoors(h, true, false, 12) != 105)
+        return false;
+    h[101] = h[105] = 1;
+    return Chatter::indoors(h, true, true, 18) == 0;
+}());
 
 static_assert([] {
     using namespace ice_damage;
