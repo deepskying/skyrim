@@ -542,7 +542,8 @@ namespace
     [[nodiscard]] bool IsCompanionHeirloom(RE::TESBoundObject* item)
     {
         if (!item || !item->As<RE::TESObjectARMO>()) return false;
-        if (item->HasKeywordByEditorID("BSHeirloom") || item->HasKeywordByEditorID("SNHeirloom")) return true;
+        if (item->HasKeywordByEditorID("BSHeirloom") || item->HasKeywordByEditorID("SNHeirloom") ||
+            item->HasKeywordByEditorID("AtelierHeirloom")) return true;
         const auto* file = item->GetFile(0);
         if (!file) return false;
         const auto id = item->GetLocalFormID();
