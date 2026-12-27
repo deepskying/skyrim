@@ -547,7 +547,7 @@ namespace
         if (!file) return false;
         const auto id = item->GetLocalFormID();
         const auto name = file->GetFilename();
-        return (name == "BingShuang.esp" && id >= 0x900 && id <= 0x904) ||
+        return ((name == "Ice.esp" || name == "BingShuang.esp") && id >= 0x900 && id <= 0x904) ||
                (name == "SeranaNocturne.esp" && id >= 0x820 && id <= 0x825);
     }
 

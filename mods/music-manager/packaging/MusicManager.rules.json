@@ -3,7 +3,7 @@
   "storyEditorIDs": [],
   "dialogueCues": [
     {
-      "plugin": "BingShuang.esp",
+      "plugin": "Ice.esp",
       "infos": ["C01", "C45", "C72", "C8B", "C96"],
       "track": "通用/DJ祁运-midsummer (melody Beat).mp3"
     }

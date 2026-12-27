@@ -58,10 +58,10 @@ def main():
         Path(__file__).parent.parent
         / "workshop/packaging/release/AdventureWorkshop-2.17.1"
     )
-    dst = OUT / "CompanionHeirlooms-1.0.0-Workshop-2.17.1.zip"
+    dst = OUT / "CompanionHeirlooms-1.0.1-Workshop-2.17.1.zip"
     sources = {}
-    for prefix, parent in [("BS", "BingShuang"), ("SN", "SeranaNocturne")]:
-        folder = OUT / (prefix + "Heirlooms-1.0.0")
+    for prefix, parent in [("BS", "Ice"), ("SN", "SeranaNocturne")]:
+        folder = OUT / (prefix + "Heirlooms-1.0.1")
         verify(folder, parent, prefix, mods)
         for path in folder.rglob("*"):
             if path.is_file() and path.suffix in (".esp", ".nif", ".dds"):

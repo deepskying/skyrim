@@ -1,6 +1,6 @@
-# 冰霜与瑟拉娜专属服装 1.0.0
+# 冰霜与瑟拉娜专属服装 1.0.1
 
-在 MO2 中保留冒险工坊 2.17.0、冰霜、瑟拉娜与 Faster HDT-SMP，安装 build/CompanionHeirlooms-1.0.0-Workshop-2.17.1.zip，左侧排在三个原模组之后。右侧启用 BSHeirlooms.esp 和 SNHeirlooms.esp，分别排在 BingShuang.esp 和 SeranaNocturne.esp 之后。两个插件带 ESL 标记。合并包只覆盖工坊 DLL 和两种界面的入口及脚本样式，沿用原配置。单角色 ZIP 只有服装，需要另外更新工坊才能获得保护。
+在 MO2 中保留冒险工坊 2.17.0、冰霜、瑟拉娜与 Faster HDT-SMP，安装 build/CompanionHeirlooms-1.0.1-Workshop-2.17.1.zip，左侧排在三个原模组之后。右侧启用 BSHeirlooms.esp 和 SNHeirlooms.esp，分别排在 Ice.esp 和 SeranaNocturne.esp 之后。两个插件带 ESL 标记。合并包只覆盖工坊 DLL 和两种界面的入口及脚本样式，沿用原配置。单角色 ZIP 只有服装，需要另外更新工坊才能获得保护。
 
 在铁匠锻炉制作主衣（皮革 3、皮革条 2）和对应配件（皮革 1、皮革条 2），通过随从换装功能装备。保留默认穿搭，不自动分发或切换。唯一表示工坊保护，可以重复制作。新套装借用原套装的鞋饰，保留蒙皮和物理绑定，修改漫反射贴图，未新增毛领、长靴或立体花饰。
 

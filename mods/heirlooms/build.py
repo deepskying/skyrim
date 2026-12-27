@@ -41,8 +41,8 @@ def records(data):
 
 
 OUT = Path(__file__).parent / "build"
-LOCAL = 0x4000000
-PARENT = 0x3000000
+LOCAL = 0x5000000
+PARENT = 0x4000000
 
 
 def p(i):
@@ -239,9 +239,9 @@ def build(prefix, parent, sets):
     plugin = parent + ".esp"
     original = {i: (t, f, a) for t, i, f, a in records((root / plugin).read_bytes())}
     masters = [v for k, v in original[0][2] if k == b"MAST"]
-    assert len(masters) == 3
+    assert len(masters) == 4 and masters[-1] == z("CompanionCore.esm")
     title = prefix + "Heirlooms"
-    folder = OUT / (title + "-1.0.0")
+    folder = OUT / (title + "-1.0.1")
     folder.mkdir(parents=True, exist_ok=True)
     generated = set()
     groups = defaultdict(list)
@@ -339,7 +339,7 @@ if __name__ == "__main__":
         BASE = Path(sys.argv[1])
     build(
         "BS",
-        "BingShuang",
+        "Ice",
         [
             ("is", "霜华圣歌", 0x900, 0x86D, "流霜袖"),
             ("iw", "凛冬行者", 0x900, 0x86D, "冬夜袖"),
