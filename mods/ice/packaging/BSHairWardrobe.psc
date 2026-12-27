@@ -16,8 +16,8 @@ EndEvent
 
 Event OnUpdate()
     If !frost || !style || !choices || !original
-        original = Game.GetFormFromFile(0x904, "BingShuang.esp") as Armor
-        frost = Game.GetFormFromFile(0x898, "BingShuang.esp") as Actor
+        original = Game.GetFormFromFile(0x904, "Ice.esp") as Armor
+        frost = Game.GetFormFromFile(0x898, "Ice.esp") as Actor
         style = Game.GetFormFromFile(0x801, "BSHairWardrobe.esp") as GlobalVariable
         choices = Game.GetFormFromFile(0x802, "BSHairWardrobe.esp") as FormList
     EndIf

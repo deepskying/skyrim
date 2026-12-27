@@ -1,5 +1,6 @@
 #include "chapter.h"
 #include "pch.h"
+#include "../../../companion-core/native/client.h"
 namespace {
 using A = RE::Actor;
 using V = RE::NiPoint3;

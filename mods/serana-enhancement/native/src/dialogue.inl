@@ -490,7 +490,7 @@ void init(RE::TESDataHandler *d) {
         quest = nullptr;
         return;
     }
-    frostRef = d->LookupLoadedModByName("BingShuang.esp") ? d->LookupFormID(0x898, "BingShuang.esp") : 0;
+    frostRef = d->LookupLoadedModByName("Ice.esp") ? d->LookupFormID(0x898, "Ice.esp") : 0;
     merged = d->LookupForm<RE::TESQuest>(0x803, file);
     prophet = d->LookupForm<RE::TESQuest>(0x98cb, "Dawnguard.esm");
     awakening = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
@@ -703,6 +703,7 @@ void tick(A *p, A *a) {
     s.last = now;
     syncJournal();
     laterOptions();
+    if (cc::busy()) return;
     auto stage = quest->GetCurrentStageID();
     auto &h = m.seen;
     if (stage >= 20 || h[Hall] || quest->IsCompleted()) {

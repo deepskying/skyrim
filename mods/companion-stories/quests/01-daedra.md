@@ -34,7 +34,7 @@
 
 ## 第一轮 · 三个试点
 
-[三人分场与回访](01-pilot.md) · [冰霜单人稿](../../bing-shuang/story/DA-pilot.md) · [瑟拉娜单人稿](../../serana-enhancement/story/DA-pilot.md)。中文初稿，未接入或验收。
+[三人分场与回访](01-pilot.md) · [冰霜单人稿](../../ice/story/DA-pilot.md) · [瑟拉娜单人稿](../../serana-enhancement/story/DA-pilot.md)。中文初稿，未接入或验收。
 
 先把这三条从触发到回访走通，再把验证过的做法用于其他任务。以下为创作提案，具体触发条件还要对照原版记录。
 
@@ -61,7 +61,7 @@
 
 ## 第二轮 · 其余十二个正篇
 
-[从祭柱到博物馆 DA02–07](01-road.md) · [从低语之门到晨星的夜晚 DA08–16](01-night.md) · [冰霜单人稿](../../bing-shuang/story/DA-road.md) · [瑟拉娜单人稿](../../serana-enhancement/story/DA-road.md)
+[从祭柱到博物馆 DA02–07](01-road.md) · [从低语之门到晨星的夜晚 DA08–16](01-night.md) · [冰霜单人稿](../../ice/story/DA-road.md) · [瑟拉娜单人稿](../../serana-enhancement/story/DA-road.md)
 
 中文创作稿。下表保留创作起点。场景还需对照原版记录、现有个人线和实机表现，未计入验收。
 

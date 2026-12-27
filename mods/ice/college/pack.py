@@ -1,7 +1,6 @@
 """Build a separate incremental Winterhold plugin without editing base masters."""
 
 import re
-import shutil
 import subprocess
 import zipfile
 from collections import defaultdict
@@ -19,7 +18,7 @@ from speech import lips, pair
 
 from performance import reaction_script
 
-VERSION = "1.1.0"
+VERSION = "2.0.0"
 ROOT = HERE.parent / "build/college"
 OUT = ROOT / ("package-" + VERSION)
 NAME = "BSCollege.esp"
@@ -97,7 +96,7 @@ def compile_script(rows, draft=False):
     src.write_text(code, encoding="utf8")
     ck = GAME / "TOOLS/+creation kit"
     inc = ";".join(
-        map(str, [ROOT, GAME / "SkyrimSE/Data/Scripts", ck / "Data/Source/Scripts"])
+        map(str, [ROOT, HERE.parents[1] / "companion-core/scripts", GAME / "SkyrimSE/Data/Scripts", ck / "Data/Source/Scripts"])
     )
     subprocess.run(
         [
@@ -190,17 +189,11 @@ def build():
     head = sub("HEDR", st.pack("<fII", 1.7, count(body), 0x3C00)) + sub(
         "CNAM", z("BingShuang College " + VERSION)
     )
-    for master in ("Skyrim.esm", "Dawnguard.esm"):
+    for master in ("Skyrim.esm", "Dawnguard.esm", "Ice.esp", "SeranaNocturne.esp"):
         head += sub("MAST", z(master)) + sub("DATA", bytes(8))
     (OUT / NAME).write_bytes(record("TES4", 0, 0, head) + body)
     (OUT / "SEQ").mkdir(exist_ok=True)
     (OUT / "SEQ/BSCollege.seq").write_bytes(p(H + 0x80F))
-    native = OUT / "SKSE/Plugins"
-    native.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(
-        HERE.parent / "native/build/windows/x64/release/BSCollege.dll",
-        native / "BSCollege.dll",
-    )
     with zipfile.ZipFile(ARCHIVE, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as a:
         for f in sorted(OUT.rglob("*")):
             if f.is_file():

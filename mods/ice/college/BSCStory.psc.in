@@ -37,8 +37,8 @@ EndFunction
 
 Event OnInit()
     player=Game.GetPlayer()
-    ice=Game.GetFormFromFile(0x898,"BingShuang.esp") as Actor
-    serana=Game.GetFormFromFile(0x2B74,"Dawnguard.esm") as Actor
+    ice=CompanionCore.Resolve("Ice")
+    serana=CompanionCore.Resolve("Serana")
     urag=Game.GetForm(0x1C1B4) as Actor
     library=Game.GetForm(0x13810) as Cell
     prophecy=Game.GetFormFromFile(0x98CB,"Dawnguard.esm") as Quest
@@ -94,36 +94,24 @@ Bool Function bindActor(Int slot,Actor who)
 EndFunction
 
 Function resetPerformance()
-    If reacting
-        reacting.ClearExpressionOverride()
-        reacting=None
-    EndIf
-    If glancing
-        glancing.ClearLookAt()
-        glancing=None
-    EndIf
-    If focusMark
-        focusMark.Delete()
-        focusMark=None
-    EndIf
+    CompanionCore.Reset(reacting,glancing,focusMark)
+    reacting=None
+    glancing=None
+    focusMark=None
     cue=0
 EndFunction
 
 Function react(Actor listener,Int expression,Int strength)
     If near(listener) && speaking.GetValue()==cue
         reacting=listener
-        listener.SetExpressionOverride(expression,strength)
+        CompanionCore.React(listener,expression,strength)
     EndIf
 EndFunction
 
 Function glance(Actor who,Float angle,Float distance,Float height)
-    Float yaw=who.GetAngleZ()+angle
-    focusMark=who.PlaceAtMe(Game.GetForm(0x3B) as Form,1,false,true)
+    focusMark=CompanionCore.Glance(who,angle,distance,height)
     If focusMark
-        focusMark.MoveTo(who,Math.Sin(yaw)*distance,Math.Cos(yaw)*distance,height,false)
-        focusMark.EnableNoWait()
         glancing=who
-        who.SetLookAt(focusMark)
     EndIf
 EndFunction
 
@@ -156,6 +144,7 @@ Function closeBlock()
         activeScene.Stop()
     EndIf
     activeScene=None
+    CompanionCore.Release(2)
     If looking
         looking.ClearLookAt()
         looking=None
@@ -188,7 +177,7 @@ Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needS
             If activeScene
                 Utility.Wait(0.45)
             EndIf
-            If heard.GetValue()!=1 && bindCast()
+            If heard.GetValue()!=1 && bindCast() && CompanionCore.Acquire(2,1)
                 If bridge.GetValue()==0 || attempts>=3
                     closeBlock()
                     who.Say(local(0x1000+id) as Topic)
@@ -211,6 +200,7 @@ Function speak(Actor who,Int id,Float duration,Int entry,Bool needIce,Bool needS
         Else
             perform(speaking.GetValue() as Int)
             Utility.Wait(0.12)
+            CompanionCore.Acquire(2,1)
             elapsed+=0.12
         EndIf
     EndWhile
@@ -507,6 +497,7 @@ Function courtyard()
         ask(8)
         @200
         (local(0x810) as GlobalVariable).SetValue(1)
+        CompanionCore.Remember(3,1)
     ElseIf reply==1
         ask(9)
         @201
@@ -520,10 +511,12 @@ Function courtyard()
             ask(12)
             @207
             (local(0x810) as GlobalVariable).SetValue(2)
+            CompanionCore.Remember(3,2)
             If ask(25)==0
                 ice.SetLookAt(player)
                 ice.PlayIdle(Game.GetForm(0xB5E20) as Idle)
                 (local(0x810) as GlobalVariable).SetValue(3)
+                CompanionCore.Remember(3,3)
                 Utility.Wait(2)
                 ice.ClearLookAt()
             EndIf
@@ -619,6 +612,7 @@ Function night()
         ask(17)
         @252
         (local(0x811) as GlobalVariable).SetValue(1)
+        CompanionCore.Remember(4,1)
     EndIf
     @253
     ask(18)

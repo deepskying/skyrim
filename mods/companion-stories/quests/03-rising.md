@@ -1,6 +1,6 @@
 # 龙之崛起 · 0.6.0
 
-[主线清单](03-main.md) · [黄金龙爪与荒瀑古坟](03-claw.md) · [三人对白](../source/rising.txt) · [冰霜个人对白](../../bing-shuang/story/Rising.txt) · [瑟拉娜个人对白](../../serana-enhancement/story/Rising.txt)
+[主线清单](03-main.md) · [黄金龙爪与荒瀑古坟](03-claw.md) · [三人对白](../source/rising.txt) · [冰霜个人对白](../../ice/story/Rising.txt) · [瑟拉娜个人对白](../../serana-enhancement/story/Rising.txt)
 
 本章将哨塔的共同经历、龙魂吸收者自己的感受、同伴获准知道的事分开记录。每段只由一个版本开场。正文竖线后的标题是玩家选项，向第一位回答的随从提问。不同版本和互斥分支会在试听文件中连续出现。三人版 165 句、冰霜 54 句、瑟拉娜 50 句。三份脚本共 120 个选项入口，含两人单独同行时的同题版本。
 

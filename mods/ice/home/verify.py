@@ -72,7 +72,6 @@ def verify():
         assert len(bundle.read("SEQ/BSHome.seq")) == 12
         for script in ("BSHomeStory", "BSHSignal"):
             assert len(bundle.read("Scripts/" + script + ".pex")) > 300
-        assert bundle.read("SKSE/Plugins/BingShuang.dll")[:2] == b"MZ"
         assert set(re.findall(r"@([0-9]+)", source)) == set()
         assert len([n for n in names if n.endswith(".wav")]) == len(lines)
         expected = {k for k in lines}
@@ -108,7 +107,6 @@ def verify():
         assert not expected
         assert set(range(51, 101)) | set(range(135, 144)) <= set(map(int, lines))
         assert set(range(70, 81)) | {82} <= answers
-        assert bundle.read("SKSE/Plugins/BSWatch.dll")[:2] == b"MZ"
         item(0xA00, "GLOB")
         for k in range(0xA01, 0xA09):
             mesh = item(k, "STAT")["MODL"][:-1].decode().replace(chr(92), "/")

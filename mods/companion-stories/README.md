@@ -1,6 +1,8 @@
 # 冰霜与瑟拉娜 · 同行剧情
 
-0.7.0 配音试玩版 · Skyrim SE 1.5.97、SKSE、Dawnguard、冰霜（含 BS00Bridge 和求血事件）与归途组件。见[安装、触发和验收](PLAYTEST.md)、[首批配音表](source/lines.txt)与[战后魔法中英台词](source/magic.txt)。
+1.0.0 安装请使用[同行框架构建入口](../companion-core/README.md)，共同剧情需要 Ice 和 SeranaNocturne。以下为各章创作记录。
+
+0.7.0 配音试玩版 · Skyrim SE 1.5.97、SKSE、Dawnguard、冰霜（含 IceBridge 和求血事件）与归途组件。见[安装、触发和验收](PLAYTEST.md)、[首批配音表](source/lines.txt)与[战后魔法中英台词](source/magic.txt)。
 
 ## 范围
 
@@ -59,13 +61,13 @@
 
 ### 与个人剧情的交接
 
-- [冰霜序章](../bing-shuang/story/Prologue.md)保留独立短版求血。公共长谈与短版二选一。城堡门前第六场《那几滴血》全归冰霜本体，包括瑟拉娜的回应、配音、延期与实际交付。公共扩展不再发放样本。出堡私谈结束或跳过，接本体的回家邀请。
+- [冰霜序章](../ice/story/Prologue.md)保留独立短版求血。公共长谈与短版二选一。城堡门前第六场《那几滴血》全归冰霜本体，包括瑟拉娜的回应、配音、延期与实际交付。公共扩展不再发放样本。出堡私谈结束或跳过，接本体的回家邀请。
 - [瑟拉娜个人线《鲜血之请》](../serana-enhancement/story/01F-鲜血长谈.md)处理龙裔是否给瑟拉娜补血。三人版共用同一次选择。龙裔拒绝供血，仍可答应护送，冰霜仍有机会取得研究血样。
 - 若只走冰霜独立短版，后续不引用没说过的话。未约定站位仍可一起入堡。未亲历会面不播放出堡私谈。
 
 ## 依赖与边界
 
-- 依赖 [BingShuang.esp](../bing-shuang/README.md) 和 Dawnguard.esm，复用现有冰霜与瑟拉娜。冰霜的持久引用为 BingShuangRef，插件局部 ID 为 0x898。
+- 依赖 [Ice.esp](../ice/README.md) 和 Dawnguard.esm，复用现有冰霜与瑟拉娜。冰霜的持久引用为 BingShuangRef，插件局部 ID 为 0x898。
 - 与[瑟拉娜模组](../serana-enhancement/README.md)对接个人剧情进度，无硬依赖，未安装时不推断龙裔供血。扩展不修改两位随从的战斗能力。
 - 使用原版黎明守卫剧情作为基础。目标配置不安装其他瑟拉娜剧情扩展，不为这些扩展维护兼容补丁。
 - 不接管招募、跟随与装备管理。新增语音按角色和台词独立归档，避免替换共享声线资源。

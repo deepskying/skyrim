@@ -8,7 +8,7 @@ from voice import HERE, WORK, read
 
 from home_dialogue import expand, MENUS, ROLES
 
-VERSION = "2.6.1"
+VERSION = "3.0.0"
 OUT = WORK / f"data-{VERSION}"
 
 
@@ -59,7 +59,7 @@ def compile_story():
     src.write_text(code, encoding="utf8")
     shutil.copyfile(HERE / "BSHSignal.psc", WORK / "BSHSignal.psc")
     inc = ";".join(
-        map(str, [WORK, GAME / "SkyrimSE/Data/Scripts", ck / "Data/Source/Scripts"])
+        map(str, [WORK, HERE.parents[1] / "companion-core/scripts", GAME / "SkyrimSE/Data/Scripts", ck / "Data/Source/Scripts"])
     )
     for name in ("BSHSignal", "BSHomeStory"):
         subprocess.run(

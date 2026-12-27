@@ -37,8 +37,7 @@ def verify():
     with zipfile.ZipFile(ARCHIVE) as bundle:
         names = set(bundle.namelist())
         assert len(names) == len(bundle.namelist()) and not bundle.testzip()
-        assert len(names) == len(rows) * 2 + 9
-        assert bundle.read("SKSE/Plugins/BSCollege.dll")[:2] == b"MZ"
+        assert len(names) == len(rows) * 2 + 8
         assert bundle.read("SEQ/BSCollege.seq") == p(H + 0x80F)
         assert len(bundle.read("Scripts/BSCStory.pex")) > 6000
         check_scene_audio(bundle, NAME, lines)

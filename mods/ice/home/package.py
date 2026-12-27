@@ -177,22 +177,12 @@ def build():
     head = sub("HEDR", st.pack("<fII", 1.7, count(body), 0x3C00)) + sub(
         "CNAM", z("BingShuang Home " + VERSION)
     )
-    for master in ("Skyrim.esm", "Dawnguard.esm"):
+    for master in ("Skyrim.esm", "Dawnguard.esm", "CompanionCore.esm", "Ice.esp"):
         head += sub("MAST", z(master)) + sub("DATA", bytes(8))
     (OUT / "BSHome.esp").write_bytes(record("TES4", 0, 0, head) + body)
     (OUT / "SEQ").mkdir(exist_ok=True)
     (OUT / "SEQ/BSHome.seq").write_bytes(
         b"".join(p(H + i) for i in [0x800, 0x801, 0x80F])
-    )
-    native = OUT / "SKSE/Plugins"
-    native.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(
-        HERE.parent / "native/build/windows/x64/release/BS00Native.dll",
-        native / "BingShuang.dll",
-    )
-    shutil.copyfile(
-        HERE.parent / "native/build/windows/x64/release/BSWatch.dll",
-        native / "BSWatch.dll",
     )
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as a:
         for f in sorted(OUT.rglob("*")):

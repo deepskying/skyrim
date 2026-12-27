@@ -8,7 +8,7 @@
 
 ## 第一组中文稿
 
-[矿坑、马场与独孤城](04-west.md) · [白漫、风舵城与墨索尔](04-east.md) · [神殿、黑降与黎明](04-faith.md) · [冰霜独白](../../bing-shuang/story/Local-01.md) · [瑟拉娜独白](../../serana-enhancement/story/Local-01.md)
+[矿坑、马场与独孤城](04-west.md) · [白漫、风舵城与墨索尔](04-east.md) · [神殿、黑降与黎明](04-faith.md) · [冰霜独白](../../ice/story/Local-01.md) · [瑟拉娜独白](../../serana-enhancement/story/Local-01.md)
 
 本组按 MS01 至 MS14、NN01、T01 至 T03、VC01 编排。传闻和前置仅提供入口。调查续篇、修复与回访各留独立节点。下列清单仍按原版记录列出，中文稿不代表实机验收。
 

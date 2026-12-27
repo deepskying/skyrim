@@ -1,6 +1,6 @@
 # 黄金龙爪与荒瀑古坟 · 0.5.0
 
-[原版主线](03-main.md) · [三人版](../source/claw.txt) · [冰霜单人版](../../bing-shuang/story/Claw.txt) · [瑟拉娜单人版](../../serana-enhancement/story/Claw.txt)
+[原版主线](03-main.md) · [三人版](../source/claw.txt) · [冰霜单人版](../../ice/story/Claw.txt) · [瑟拉娜单人版](../../serana-enhancement/story/Claw.txt)
 
 《黄金龙爪》MS13 和《荒瀑古坟》MQ103 共用一座墓。各自保留独立条件。回访只用到《龙之崛起》MQ104 的开场和玩家实际使用不卸之力的事件。未接入其余主线。以下为试玩验收路线，尚未实机确认。
 

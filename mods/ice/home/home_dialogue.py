@@ -77,7 +77,7 @@ def scene(index, ids, rows):
     body += phase * len(ids)
     roles = [actor(rows, n) for n in ids]
     for slot in sorted(set(roles)):
-        body += sub("ALID", p(slot)) + sub("LNAM", p(5)) + sub("DNAM", p(0x1A))
+        body += sub("ALID", p(slot)) + sub("LNAM", p(1)) + sub("DNAM", p(0x1A))
     for i, n in enumerate(ids):
         who = roles[i]
         others = roles[i + 1 :] + roles[:i][::-1]
@@ -116,7 +116,7 @@ def scene(index, ids, rows):
             + sub("ANAM", b"")
         )
     return (
-        body + sub("PNAM", p(OWNER)) + sub("INAM", p(len(ids))) + sub("VNAM", p(3) * 4)
+        body + sub("NEXT", b"") + sub("PNAM", p(OWNER)) + sub("INAM", p(len(ids))) + sub("VNAM", p(3) * 4)
     )
 
 
@@ -155,7 +155,7 @@ def add_dialogue(groups, rows):
             + sub("ALED", b"")
         )
     add("QUST", 0x1502, owner)
-    for n in [0x1500, 0x1501, 0x1503, *(0x1600 + int(k) for k in rows)]:
+    for n in [0x1500, 0x1501, 0x1503, 0x1504, *(0x1600 + int(k) for k in rows)]:
         add("GLOB", n, ed(f"BSHState{n}") + sub("FNAM", b"f") + sub("FLTV", p(0)))
     index = 0
     for ids in blocks():

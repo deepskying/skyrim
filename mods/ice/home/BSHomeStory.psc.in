@@ -68,8 +68,11 @@ EndFunction
 
 Event OnInit()
     player = Game.GetPlayer()
-    ice = Game.GetFormFromFile(0x898,"BingShuang.esp") as Actor
-    serana = Game.GetFormFromFile(0x2B74,"Dawnguard.esm") as Actor
+    ice = CompanionCore.Resolve("Ice")
+    serana = CompanionCore.Resolve("Serana")
+    If !serana
+        serana=Game.GetFormFromFile(0x2B74,"Dawnguard.esm") as Actor
+    EndIf
     mother = ref(0x806) as Actor
     house = local(0x804) as Cell
     first = local(0x800) as Quest
@@ -79,7 +82,7 @@ Event OnInit()
     escort = Game.GetFormFromFile(0x2F65,"Dawnguard.esm") as Quest
     reunion = Game.GetFormFromFile(0x98CB,"Dawnguard.esm") as Quest
     If !ice || !serana || !mother || !house || !first || !second || !escort || !reunion || !mode || !sample
-        Debug.Trace("BSHome initialization failed. Verify BingShuang and Dawnguard.")
+        Debug.Trace("BSHome initialization failed. Verify Ice and Dawnguard.")
         return
     EndIf
     RegisterForSleep()
@@ -134,6 +137,7 @@ Function closeBlock()
         activeScene.Stop()
     EndIf
     activeScene=None
+    CompanionCore.Release(1)
     If looking
         looking.ClearLookAt()
         looking=None
@@ -187,7 +191,7 @@ Function speak(Actor who, Int id, Float duration, Int entry, Bool needIce, Bool 
                 EndIf
                 Utility.Wait(0.5)
             EndIf
-            If heard.GetValue()!=1 && bindCast()
+            If heard.GetValue()!=1 && bindCast() && CompanionCore.Acquire(1,1)
                 activeScene=local(0x2000+entry) as Scene
                 If !ritual && !(needIce && needMother) && !(needIce && needSerana) && !(needMother && needSerana)
                     looking=who
@@ -201,6 +205,7 @@ Function speak(Actor who, Int id, Float duration, Int entry, Bool needIce, Bool 
             EndIf
         Else
             Utility.Wait(0.1)
+            CompanionCore.Acquire(1,1)
             elapsed+=0.1
         EndIf
     EndWhile
@@ -682,6 +687,7 @@ Function beds()
             ask(45)
             @415
             affectionIce=ask(46)+1
+            CompanionCore.Remember(1,affectionIce)
             If affectionIce==1
                 closeToIce=true
                 @416
@@ -698,6 +704,7 @@ Function beds()
             ask(48)
             @421 422
             affectionSerana=ask(49)+1
+            CompanionCore.Remember(2,affectionSerana)
             If affectionSerana==1
                 closeToSerana=true
                 @423
@@ -1127,7 +1134,7 @@ EndFunction
 Event OnUpdate()
     GlobalVariable bridge=local(0x1503) as GlobalVariable
     If !bridge || bridge.GetValue()!=1
-        Debug.Trace("BSHome paused: BSWatch 2.6 event bridge unavailable")
+        Debug.Trace("BSHome paused: CompanionCore event bridge unavailable")
         RegisterForSingleUpdate(10)
         return
     EndIf

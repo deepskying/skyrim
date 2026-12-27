@@ -1,17 +1,17 @@
-# 冰霜的家 · 2.6.0 开发测试包
+# 冰霜的家 · 3.0.0
 
 [蓝图与逐场对白](../story/Chapter-02.md) · [灯下留客](../story/Chapter-01.md) · [母亲与后续剧情](../story/Long-Night.md)
 
-本包在冰霜 2.5.0 上增加 BSHome.esp 和配套运行库。它是开发期增量包，缺少本体角色时无法独立使用。以 dev 的黎明守卫路线为测试目标。未在游戏中完成通关验证。
+本章随 Ice 3.0.0 安装，由 [CompanionCore](../../companion-core/README.md) 处理对白事件与守护魔法阵镜头。请重新开档。
 
 ## 2.6.0 · 灯下留客与共鸣冰晶对白
 
-- 保持 BingShuang.dll 2.5.0。BSWatch.dll 2.6.0 负责对白回执和镜头，必须正常加载。建议使用尚未载入 BSHome.esp 的独立手动存档。不要在旧版正在执行的 Papyrus 对话栈中换版。
+
 - 194 组对白使用 SCEN，含 423 个可续接位置，复用原有 420 条录音和口型。脚本按 INFO 结束事件确认进度。超时只作重试。多人按当句交流对象转头，单人对玩家说话时使用视线目标。
 - 64 处人物问答提供 108 条菜单选项。菜单未能打开或退出时，原选项会用消息框再次确认。睡眠、动作、交付与镜头等保留消息框。
 - 独行时不主动把瑟拉娜带进小屋。已经跟进屋的同行瑟拉娜会在屋外等候，送别时恢复原等待值。推迟后在回屋时重新选择。
 - 施法中遇到战斗、离场等意外，清理临时特效并回到目标 143。已经交付的材料无需再次收集。主动跳过或完整看完才进入 144。
-- 在 native 目录执行 `xmake build -F bs00.lua BSWatch`，再在 home 目录执行 `python -X utf8 package.py` 和 `python -X utf8 verify.py`。检查场景后缀、演员、菜单门槛、语音字幕口型、扣料与中断分支。结构校验不覆盖引擎实际触发。
+
 
 ### 实机验收
 
@@ -22,7 +22,7 @@
 
 ## 2.5.1 · [临行守望](../story/Watch.md)
 
-与 2.5.0 本体配套，包含 BingShuang.dll 2.5.0 与可选镜头插件 BSWatch.dll 2.5.1。仅针对 SE 1.5.97。使用从未加载 BSHome.esp 的独立存档验证，优先选择出堡前。仅需一个小屋增量包。新旧包不得叠加。
+
 
 1. 首次进院随冰霜认印。重返时带上瑟拉娜。未在屋外触发时进屋补对白。若选择独行则照常送别，结界保持冰蓝色。
 2. 三人过夜后自动进入提议，无需选择恋爱选项。目标 141 收集三十颗原版已充能的大灵魂石（SoulGemGreaterFilled，0002E4FB），仅计这个物品记录。允许提前持有。空石、带额外灵魂数据的空石记录、特大灵魂石和黑灵魂石不计。开发测试可在独立存档中使用 `player.additem 0002E4FB 30`。
@@ -45,7 +45,7 @@
 
 ## 包与存档
 
-- 成品位于 `mods/bing-shuang/build/BingShuang-Home-2.6.0.zip`。用作 MO2 覆盖层时需保持原有 BingShuang.esp、BingShuangReturn.esp 及 BSReturn.dll 生效，并让测试包中的 SKSE/Plugins/BingShuang.dll 最终胜出。BSHome.esp 排在冰霜本体与同行故事之后。无需叠加其他瑟拉娜剧情模组。
+
 - 有效组合是 Skyrim SE 1.5.97、SKSE、Address Library、Dawnguard 及本地冰霜开发版。BSHome.esp 使用一个普通插件位。更新不改动插件顺序或存档文件。
 - 推荐使用出城堡前的独立手动存档。移除测试包时返回安装前存档。不要在已启动脚本的存档上反复拔插 ESP。
 - `build/home/Cottage.png` 为 Blender 模型检查图，场地、门板和照明是预览布景。游戏里的门、灯、床与家具使用本地游戏记录。Supper.wav、Mother.wav 和 Reunion.wav 是从最终对白拼接的试听，不包含配乐。
@@ -76,7 +76,7 @@ D:/-dev-/VoiceStudio/environment/venv/Scripts/python.exe voice.py
 python speech.py
 python ../source/bs_native.py
 Push-Location ../native
-xmake build -F bs00.lua -y BSWatch
+
 Pop-Location
 python package.py
 python verify.py
@@ -85,4 +85,4 @@ python verify.py
 
 `*.lines` 各行依次是编号、演员、中文、英文。I 为冰霜 E2，S 为瑟拉娜 R3，M 为母亲。母亲使用本地 VoiceDesign 生成的原创参考音，随后与两位主角一样用 Base 分批合成。相同演员和英文的语句可复用音频。语音模型和参数改变时使用新的构建缓存。BSHomeStory.psc.in 中以 @ 加行号或范围描述连续对白，papyrus.py 根据实际音长生成并编译脚本。choices.txt 提供选项。
 
-`package.py` 只生成测试增量包。原来的 bs_install.py 只处理角色本体，不能替代本章部署。verify.py 检查记录编号、脚本和主题覆盖、传送门、选项、字幕、全部语音及口型、运行库与压缩包。构建后另用本机 SSEDump64 -check 检查 ESP，并在 Blender 中读回十四个 NIF。未以静态检查替代实机验证。
+`package.py` 生成中间包。执行 `python verify.py` 后使用同行框架的统一打包入口。

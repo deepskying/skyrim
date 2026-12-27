@@ -1,3 +1,4 @@
+#pragma once
 #include "pch.h"
 #include "topic_events.h"
 #include <chrono>
@@ -108,39 +109,4 @@ struct Director final : RE::BSTEventSink<RE::InputEvent*> {
     }
 } director;
 
-// Only acknowledge home INFO records. Menu choices are silent carriers and
-// commit on selection; voiced scenes commit only when their line ends.
-StoryTopics dialogue;
-
-void message(SKSE::MessagingInterface::Message *msg) {
-    using M = SKSE::MessagingInterface;
-    if (msg->type == M::kDataLoaded) {
-        auto *data = RE::TESDataHandler::GetSingleton();
-        if (!data->LookupModByName("BSHome.esp"))
-            return;
-        dialogue.question = data->LookupForm<RE::TESGlobal>(0x1500, "BSHome.esp");
-        dialogue.answer = data->LookupForm<RE::TESGlobal>(0x1501, "BSHome.esp");
-        dialogue.ready = data->LookupForm<RE::TESGlobal>(0x1503, "BSHome.esp");
-        if (dialogue.question && dialogue.answer && dialogue.ready) {
-            dialogue.ready->value = 1;
-            dialogue.base = dialogue.question->GetFormID() - 0x1500;
-            RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&dialogue);
-        }
-        director.tamriel = RE::TESForm::LookupByID<RE::TESWorldSpace>(0x3C);
-        director.hall = data->LookupForm<RE::TESObjectCELL>(0x804, "BSHome.esp");
-        director.cue = data->LookupForm<RE::TESGlobal>(0xA00, "BSHome.esp");
-        if (director.cue && director.hall)
-            RE::BSInputDeviceManager::GetSingleton()->AddEventSink(&director);
-    } else if (msg->type == M::kPreLoadGame || msg->type == M::kNewGame || msg->type == M::kPostLoadGame) {
-        if(dialogue.ready && msg->type!=M::kPreLoadGame) dialogue.ready->value=1;
-        director.release();
-        if (director.cue) director.cue->value=0;
-    }
-}
-}
-extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* skse) {
-    REL::Module::reset();
-    SKSE::Init(skse);
-    if (REL::Module::get().version()!=REL::Version(1,5,97,0)) return false;
-    return SKSE::GetMessagingInterface()->RegisterListener("SKSE",message);
 }

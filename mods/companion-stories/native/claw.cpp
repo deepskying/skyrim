@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "../../companion-core/native/client.h"
 #include "rising_rules.h"
 #include "ascent_rules.h"
 
@@ -282,7 +283,7 @@ void tick(RE::PlayerCharacter *p)
         }
         return;
     }
-    bool safe=!p->IsInCombat() && !p->GetCurrentScene() && !p->IsSneaking() && !p->IsOnMount() &&
+    bool safe=!cc::busy() && !p->IsInCombat() && !p->GetCurrentScene() && !p->IsSneaking() && !p->IsOnMount() &&
               !p->AsActorState()->IsSwimming() && !p->AsActorState()->IsWeaponDrawn();
     for (int i:{1,2})
         if (team&i)
@@ -404,11 +405,11 @@ void message(SKSE::MessagingInterface::Message *e)
     gold=form<RE::TESBoundObject>(0x39647);
     tablet=form<RE::TESBoundObject>(0xdf202);
     if (!ms || !gold || !tablet) return;
-    if (d->LookupModByName("BingShuang.esp"))
+    if (d->LookupModByName("Ice.esp"))
     {
-        frostDamage=d->LookupFormID(0x933,"BingShuang.esp");
-        actors[1]=d->LookupFormID(0x898,"BingShuang.esp");
-        promise=d->LookupForm<RE::TESGlobal>(0xa03,"BingShuang.esp");
+        frostDamage=d->LookupFormID(0x933,"Ice.esp");
+        actors[1]=d->LookupFormID(0x898,"Ice.esp");
+        promise=d->LookupForm<RE::TESGlobal>(0xa03,"Ice.esp");
     }
     if (d->LookupModByName("SeranaNocturne.esp"))
     {
@@ -421,7 +422,7 @@ void message(SKSE::MessagingInterface::Message *e)
         motherRef=d->LookupFormID(0x806,"BSHome.esp");
     }
     actors[2]=d->LookupFormID(0x2b74,"Dawnguard.esm");
-    constexpr const char *files[]={"","BingShuangClaw.esp","SeranaNocturneClaw.esp","CompanionStoriesClaw.esp"};
+    constexpr const char *files[]={"","IceClaw.esp","SeranaNocturneClaw.esp","CompanionStoriesClaw.esp"};
     for (int team:{1,2,3})
     {
         auto name=files[team];

@@ -99,7 +99,7 @@ def follow():
         F,
         0,
         b"".join(
-            sub(k, z("BS00Follow") if k == "EDID" else v)
+            sub(k, z("BS00Follow") if k == "EDID" else b"\x01" if k=="CNAM" and v==b"?" else v)
             + (cond(74, G) if k == "PSDT" else b"")
             for k, v in fields(a)
         ),
@@ -219,10 +219,9 @@ def scene(start, route):
     )
     for actor in range(2 if duo else 1):
         # Prevent activation during the exchange. End on combat or death.
-        stationary = duo and not 204 <= route[0] <= 208
         body += (
             sub("ALID", p(actor))
-            + sub("LNAM", p(5 if stationary else 1))
+            + sub("LNAM", p(1))
             + sub("DNAM", p(0x1A))
         )
     for pos, n in enumerate(route):
@@ -245,6 +244,7 @@ def scene(start, route):
         )
     return (
         body
+        + sub("NEXT", b"")
         + sub("PNAM", p(Q + 4))
         + sub("INAM", p(len(route)))
         + sub("VNAM", p(3) * 4)
@@ -452,7 +452,7 @@ def build():
     subprocess.run(
         [
             str(ck / "Papyrus Compiler/PapyrusCompiler.exe"),
-            "BS00Bridge",
+            "IceBridge",
             "-i=" + inc,
             "-o=" + str(WORK),
             "-f=" + str(ck / "Data/Source/Scripts/TESV_Papyrus_Flags.flg"),
@@ -471,7 +471,7 @@ def build():
                 dest.writestr(name, base.read(name))
         dest.writestr(PLUGIN, esp)
         dest.write(ROOT / "native/build/windows/x64/release/BS00Native.dll", DLL)
-        dest.write(WORK / "BS00Bridge.pex", "Scripts/BS00Bridge.pex")
+        dest.write(WORK / "IceBridge.pex", "Scripts/IceBridge.pex")
         dest.writestr("SEQ/BingShuang.seq", p(Q))
         files = {i: pair(i) for i in LINES}
         for n, (_, ids) in graph.items():

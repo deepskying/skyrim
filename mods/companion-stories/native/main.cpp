@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "../../companion-core/native/client.h"
 #include "magic_state.h"
 
 namespace
@@ -14,8 +15,8 @@ struct Span
 };
 #include "lines.h"
 
-constexpr auto base = "BingShuang.esp";
-constexpr auto home = "BingShuangReturn.esp";
+constexpr auto base = "Ice.esp";
+constexpr auto home = "IceReturn.esp";
 constexpr auto shared = "CompanionStories.esp";
 struct Progress
 {
@@ -260,7 +261,7 @@ void speak(A *b, A *s)
     play.pending = n;
     play.timeout = 8;
     if (!vm->DispatchStaticCall(
-            "BS00Bridge", "Invite",
+            "IceBridge", "Invite",
             RE::MakeFunctionArguments(static_cast<A *>(speaker), static_cast<RE::TESTopic *>(topics[n])), cb))
         cancel();
 }
@@ -349,7 +350,7 @@ void tick(RE::PlayerCharacter *p)
         if (phase == 4) m.gift = m.delivered = true;
     }
     options((!promiseState || phase == 4) && finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
-    if (promiseState && phase != 2 && phase != 4) {
+    if (cc::busy() || (promiseState && phase != 2 && phase != 4)) {
         closeLessons();
         context = {};
         if (play.next) cancel();

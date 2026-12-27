@@ -2,7 +2,7 @@
 from takes import OUT, ROOT, rows, groups
 import sys, struct as st, zipfile
 from concurrent.futures import ThreadPoolExecutor
-sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
+sys.path.insert(0,str(ROOT.parent/"ice/source"))
 from build import sub, z, p, record, records, group
 import lips, csv
 

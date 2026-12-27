@@ -84,7 +84,7 @@ template <class... Args> bool dispatch(const char *name, Args... args) {
     if (!vm)
         return false;
     RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
-    return vm->DispatchStaticCall("BS00Bridge", name, RE::MakeFunctionArguments(static_cast<Args>(args)...),
+    return vm->DispatchStaticCall("IceBridge", name, RE::MakeFunctionArguments(static_cast<Args>(args)...),
                                   cb);
 }
 void saveHooks() {
@@ -379,9 +379,9 @@ void init(RE::TESDataHandler *d) {
     if (d->LookupModByName("BSHome.esp")) {
         homeMode = d->LookupForm<RE::TESGlobal>(0x802, "BSHome.esp");
         homeSample = d->LookupForm<RE::TESGlobal>(0x803, "BSHome.esp");
-        if (d->LookupModByName("BingShuangReturn.esp")) {
-            returnLast = d->LookupFormID(0xa0c, "BingShuangReturn.esp");
-            returnShort = d->LookupFormID(0xa6b, "BingShuangReturn.esp");
+        if (d->LookupModByName("IceReturn.esp")) {
+            returnLast = d->LookupFormID(0xa0c, "IceReturn.esp");
+            returnShort = d->LookupFormID(0xa6b, "IceReturn.esp");
         }
     }
     story = d->LookupForm<RE::TESQuest>(0xa00, file);
@@ -526,6 +526,7 @@ void tick(A *p, float delta) {
             dispatch("EndScene", a->GetCurrentScene());
         return;
     }
+    if (cc::busy()) return;
     const bool struck = friendlyHit;
     friendlyHit = false;
     if (!a->Is3DLoaded() || !a->GetParentCell() ||

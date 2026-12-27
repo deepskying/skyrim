@@ -13,7 +13,7 @@ VERSION="0.7.0"
 folder=OUT/"Claw"
 parts=[
     ("CompanionStoriesClaw","CCG","BingShuang.esp",3,ROOT/"source/claw.txt",mods["CompanionStories"]),
-    ("BingShuangClaw","CCI","BingShuang.esp",1,ROOT.parent/"bing-shuang/story/Claw.txt",mods["BingShuangReturn"]),
+    ("BingShuangClaw","CCI","BingShuang.esp",1,ROOT.parent/"ice/story/Claw.txt",mods["BingShuangReturn"]),
     ("SeranaNocturneClaw","CCS","SeranaNocturne.esp",2,ROOT.parent/"serana-enhancement/story/Claw.txt","随从增强-瑟拉娜-SeranaNocturne"),
 ]
 added={}

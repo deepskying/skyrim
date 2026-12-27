@@ -6,7 +6,7 @@
 
 ## 中文初稿
 
-[从第一课到院长室](02-eye.md) · [同窗、仪式与委托](02-study.md) · [冰霜独白](../../bing-shuang/story/MG-college.md) · [瑟拉娜独白](../../serana-enhancement/story/MG-college.md)
+[从第一课到院长室](02-eye.md) · [同窗、仪式与委托](02-study.md) · [冰霜独白](../../ice/story/MG-college.md) · [瑟拉娜独白](../../serana-enhancement/story/MG-college.md)
 
 四稿共用事件编号。A、B 等后缀代表不同谈话。相同编号、相同结果优先使用两人均在场且知情的同行版，成功开场才抑制相应个人短评。未说完的约定和笑话不写成共同经历。两份独白各自可在单装时成立。
 

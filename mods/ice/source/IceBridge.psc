@@ -1,4 +1,4 @@
-Scriptname BS00Bridge Hidden
+Scriptname IceBridge Hidden
 
 Function Trade(Actor speaker) Global
     If speaker && !speaker.IsInCombat()

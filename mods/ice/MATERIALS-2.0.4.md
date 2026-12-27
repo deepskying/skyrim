@@ -1,6 +1,6 @@
 # 冰霜 2.0.4 材质更新
 
-以现有 2.0.3 完整包为输入，在仓库根目录运行 `python mods/bing-shuang/source/material_update.py`。依赖 Python 3.12+、NumPy 与 Pillow。产物为 `mods/bing-shuang/build/BingShuang-2.0.4.zip`，可作为完整 MO2 模组安装，无需额外启用材质补丁。版本仅对应资源包，原有 ESP 和 DLL 保持不变，日志仍会显示 2.0.3。
+以现有 2.0.3 完整包为输入，在仓库根目录运行 `python mods/ice/source/material_update.py`。依赖 Python 3.12+、NumPy 与 Pillow。产物为 `mods/ice/build/BingShuang-2.0.4.zip`，可作为完整 MO2 模组安装，无需额外启用材质补丁。版本仅对应资源包，原有 ESP 和 DLL 保持不变，日志仍会显示 2.0.3。
 
 四个模型不再使用 16×16 四色色板。血月使用 1024 像素月面、环形山与边缘光，蝙蝠使用 512 像素翼膜和骨纹，汲取丝线使用 512 像素脉动血流，晶翼碎片复用包内 R5 绯玉霜华。新增纹理包含漫反射、法线、自发光和完整 mip 链。重新展开 UV 并重算切线，保留原几何位置和动画控制。
 

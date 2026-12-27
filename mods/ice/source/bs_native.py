@@ -16,7 +16,9 @@ def change(old, new):
     cpp = cpp.replace(old, new)
 
 
-change('#include "rules.h"', '#include "rules.h"\n#include <cstdint>')
+change("BingShuang.esp","Ice.esp")
+change("BingShuang.log","Ice.log")
+change('#include "rules.h"', '#include "rules.h"\n#include <cstdint>\n#include "../../companion-core/native/client.h"')
 change(
     "void update(RE::PlayerCharacter",
     '#include "bs_runtime.inl"\nvoid update(RE::PlayerCharacter',
@@ -27,7 +29,7 @@ change(
     "return SKSE::GetMessagingInterface()",
     "bs00::saveHooks();\n    return SKSE::GetMessagingInterface()",
 )
-change("version 2.0.3", "version 2.5.0")
+change("version 2.0.3", "version 3.0.0")
 change(
     "auto *skill = spells[id];",
     "auto *skill = spells[id];\n            if (id >= Drain) { if(c->HasSpell(skill)) c->RemoveSpell(skill); continue; }",

@@ -1,6 +1,6 @@
 # 龙吼之道 · 0.7.0
 
-[主线清单](03-main.md) · [上一章](03-rising.md) · [三人对白](../source/ascent.txt) · [冰霜单人对白](../../bing-shuang/story/Ascent.txt) · [瑟拉娜单人对白](../../serana-enhancement/story/Ascent.txt)
+[主线清单](03-main.md) · [上一章](03-rising.md) · [三人对白](../source/ascent.txt) · [冰霜单人对白](../../ice/story/Ascent.txt) · [瑟拉娜单人对白](../../serana-enhancement/story/Ascent.txt)
 
 本章从 MQ105 的召唤开始，止于决定是否动身寻找约根·唤风号角。三人版 251 句，单人版各 51 句。140 个龙裔选项入口包括不同阵容下的同题版本。龙裔通过字幕选择，随从有英文配音和中文字幕。试听按脚本顺序串联，包括互斥选项。
 

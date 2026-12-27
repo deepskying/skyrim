@@ -1,6 +1,6 @@
 # 魔神任务 · 三人同行初稿
 
-[批次清单](01-daedra.md) · [冰霜单人稿](../../bing-shuang/story/DA-pilot.md) · [瑟拉娜单人稿](../../serana-enhancement/story/DA-pilot.md)
+[批次清单](01-daedra.md) · [冰霜单人稿](../../ice/story/DA-pilot.md) · [瑟拉娜单人稿](../../serana-enhancement/story/DA-pilot.md)
 
 以下编号对应一次谈话。龙裔的选项用粗体标出。触发写的是剧情条件，具体游戏记录待核。三个故事都可跳过引路传闻。
 

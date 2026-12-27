@@ -48,19 +48,19 @@ class Frost:
     namespace = "bingshuang\\wardrobe\\"
     editor = "BSHair"
     preset = "ice"
-    masters = ("Skyrim.esm", "Dawnguard.esm", "BingShuang.esp")
+    masters = ("Skyrim.esm", "Dawnguard.esm", "Ice.esp")
     primary = 0x02000871
     races = (0x13746,)
 
 
 if __name__ == "__main__":
     assert (
-        "*BingShuang.esp"
+        "*Ice.esp"
         in (PROFILE / "plugins.txt").read_text("utf-8-sig").splitlines()
     )
     data = {
         j & 0xFFFFFF: (t, dict(fields(b)))
-        for t, j, _, b in records(read("BingShuang.esp"))
+        for t, j, _, b in records(read("Ice.esp"))
         if j >> 24 == 3
     }
     assert data[0x898][1]["EDID"] == z("BingShuangRef")

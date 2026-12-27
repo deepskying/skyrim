@@ -25,7 +25,7 @@ from hairlab import (
     sub,
 )
 
-NAME = "BingShuang-HairLab"
+NAME = "Ice-HairLab"
 VERSION = "1.0.0"
 ESP = NAME + ".esp"
 PARTS = {
@@ -35,7 +35,7 @@ PARTS = {
     6: ("FemaleBrowsHuman01", 102),
 }
 SKIN = "bingshuang\\actors\\character\\bingshuang\\"
-ORIGIN = "BingShuang.esp"
+ORIGIN = "Ice.esp"
 
 
 def extract(face, kinds, sculpt=False):

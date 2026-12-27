@@ -22,11 +22,11 @@ if __name__=="__main__":
         OUT,filename,first=OUT/"Batch05","lessons.txt",347
 scripts=[ROOT/"source"/filename]
 if filename=="ascent.txt":
-    scripts.extend(ROOT.parent/m/"story/Ascent.txt" for m in ("bing-shuang","serana-enhancement"))
+    scripts.extend(ROOT.parent/m/"story/Ascent.txt" for m in ("ice","serana-enhancement"))
 if filename=="rising.txt":
-    scripts.extend(ROOT.parent/m/"story/Rising.txt" for m in ("bing-shuang","serana-enhancement"))
+    scripts.extend(ROOT.parent/m/"story/Rising.txt" for m in ("ice","serana-enhancement"))
 if filename=="claw.txt":
-    scripts.extend(ROOT.parent/m/"story/Claw.txt" for m in ("bing-shuang","serana-enhancement"))
+    scripts.extend(ROOT.parent/m/"story/Claw.txt" for m in ("ice","serana-enhancement"))
 for line in "\n".join(p.read_text("utf-8-sig") for p in scripts).splitlines():
     if line.startswith("# "):
         group=line[2:]
