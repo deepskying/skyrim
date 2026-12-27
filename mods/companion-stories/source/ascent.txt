@@ -1,0 +1,324 @@
+# Grumble
+plain|有件事我得确认一下。你说过，我可以一路抱怨。|Just checking. You did say I could complain the whole way.
+E2|一路？|The whole way?
+plain|嗯。那我现在开始了。|Yes. Starting now.
+E2|我们还没开始爬呢。|We haven't even started climbing.
+# Road|去高吼峰的路，你们认得吗？
+plain|认得。一直往上，走到开始怀疑自己为什么要来。|Of course. Straight up, until you start to wonder why you came.
+E2|然后呢？|And then?
+plain|接着往上。|Keep going up.
+# Shortcut|说吧，瑟拉娜。第一件想抱怨的事是什么？
+plain|他们能让整个天际听见自己的声音，就不能顺便说说有没有近路？|They can make themselves heard across Skyrim. Couldn't they have mentioned a shortcut?
+E2|也许爬上去就是修行的一部分。|Maybe the climb is part of the training.
+plain|那我为什么也要修行？|Why am I training?
+# Welcome|冰霜，你也可以抱怨。
+E2|我没什么想抱怨的。|I have nothing to complain about.
+plain|爬到一半你再问她。|Ask her again halfway up.
+# Delay|我们也可以晚点再去。
+plain|真的？|Really?
+E2|嗯……|Hmm?
+plain|你看看她。算了，还是现在去吧。|Look at her. Never mind. Let's go now.
+# Village
+E2|从这儿看，山顶就在那片云后面。|From here the peak looks just behind that cloud.
+plain|我原来还抱着一点希望。|I was still holding out a little hope.
+E2|什么希望？|For what?
+plain|说这座山有多高的人，都爱吹牛。|That everyone who told me how high it was liked to exaggerate.
+# Load|科林麦经常背着补给走这条路。
+E2|他经常走？还背着东西？|He does this regularly? With a pack?
+plain|嗯。|Yes.
+E2|嗯……|Hmm.
+plain|你看我干什么？|Why are you looking at me?
+E2|没什么。|Nothing.
+# Errand|我们就顺路替他送这一趟吧。
+plain|我就知道。我们本来只是来爬山的。|I knew it. We were only supposed to climb a mountain.
+# Pride|瑟拉娜，想证明你比他厉害吗？
+plain|你在利用我的自尊心。|You're appealing to my pride.
+E2|有用吗？|Is it working?
+plain|……有一点。|A little.
+# Parcel
+plain|总算送到了。|There. Delivered.
+E2|他下次还得自己走。|He'll have to make the next trip himself.
+plain|下次？我们先把这次走完吧。|Next time? Let's finish this one first.
+# Tablet|你们看过这块石碑上写的故事吗？
+plain|有些听过。|I've heard parts of it.
+E2|那时候你……|Were you already...
+plain|冰霜。你又想问我多大了？|Ice. Are you trying to find out how old I am again?
+E2|我只是想确定一下年代。|I was just trying to place the dates.
+# Curious|其实我也挺好奇的。
+plain|好极了。现在有两个人了。|Wonderful. Now there are two of you.
+E2|所以……|So...
+plain|不行。|No.
+# Secret|冰霜，给她留点秘密吧。
+E2|好。|All right.
+plain|谢谢。|Thank you.
+E2|那我换个问题。|I'll ask a different question, then.
+plain|我就知道。|I knew it.
+# Reliable|石碑上的记载，你们信多少？
+plain|我相信，刻字的人很想让后来的人记住这些。|I believe whoever carved it wanted these things remembered.
+E2|你觉得还有些事，他们没刻上去？|You think they left things out?
+plain|换作是你，得一锤一锤把自己的糗事刻在石头上，你刻吗？|Would you carve your own worst mistakes into stone, one tap at a time?
+# Steps
+E2|……四百一十七。|Four hundred and seventeen.
+plain|你在干什么？|What are you doing?
+E2|四百一十八。|Four hundred and eighteen.
+plain|你真打算数到七千？|Are you really going to count all seven thousand?
+E2|我想知道是不是真有那么多。|I want to know if there really are that many.
+plain|四百二十三。|Four hundred and twenty-three.
+E2|四百二十一。|Four hundred and twenty-one.
+plain|四百二十五。|Four hundred and twenty-five.
+E2|……瑟拉娜。|Serana.
+# Spoil|四百三十七。
+E2|你们两个……|The two of you...
+plain|怎么了？|Something wrong?
+E2|我忘了。|I've lost count.
+# Defend|瑟拉娜，别打扰她。
+plain|好吧。|Very well.
+E2|谢谢。|Thank you.
+plain|四百二十八。|Four hundred and twenty-eight.
+E2|……现在我得重数了。|Now I have to start over.
+# Paper|每一百级在纸上记一笔吧。
+E2|我也是这么想的。|That's what I was thinking.
+plain|你还带了纸？|You brought paper?
+E2|嗯。|Yes.
+plain|我开始觉得她真能数完了。|I'm starting to think she'll actually finish.
+# Cold|上面风大。瑟拉娜，你冷吗？
+plain|……有一点。|A little.
+E2|我以为吸血鬼不怎么怕冷。|I thought vampires didn't mind the cold.
+plain|你很擅长寒霜魔法。喜欢别人往你衣领里塞雪吗？|You're good with frost. Do you like having snow put down your collar?
+E2|不喜欢。|No.
+plain|就是这个意思。|There you are.
+# Warm|瑟拉娜，现在再走雪地，感觉怎么样？
+plain|我想起来，为什么以前冬天要带两双袜子了。|I remember why I used to pack two pairs of socks in winter.
+E2|两双一起穿？|Both at once?
+plain|留一双干的。你不知道，换上的时候有多舒服。|One to keep dry. You have no idea how good that feels.
+# Wind|冰霜，你能让她暖和一点吗？
+E2|可以。|Yes.
+plain|等等。你打算做什么？|Wait. What are you planning?
+E2|挡住风。|Block the wind.
+plain|我还以为你准备往我身上扔个火球。|I thought you were about to throw a fireball at me.
+E2|我也能控制火焰。|I can control fire too.
+plain|这话并没有让我放心多少。|That's not terribly reassuring.
+# CloseBy|瑟拉娜，你可以靠近一点。
+plain|靠近谁？|Closer to whom?
+E2|我这边风小一点。|There's less wind on my side.
+plain|……好吧。|All right.
+# Shelter|找个地方歇歇？
+plain|赞成。今天听到的建议里，我最喜欢这个。|Yes, please. That's my favorite suggestion so far today.
+E2|那我找个背风的地方。|I'll look for a spot out of the wind.
+# Snow|你们施展寒霜魔法时，第一步都做什么？
+plain|要冻住这段路，我得先想好法术落在哪儿。|To freeze this stretch of road, I'd decide where to put the spell.
+E2|嗯。|Mm-hm.
+plain|你呢？|And you?
+E2|先想好哪里不能冻。|I decide where I can't let it freeze.
+plain|……我好像知道我们差在哪儿了。|I think I see the difference between us now.
+# Footprint|能只把我脚印里的雪冻住吗？
+E2|能。|Yes.
+plain|左脚呢？|What about the left foot?
+E2|只冻左脚？|Just the left?
+plain|不。假设左脚后跟边上有颗石子。把它留出来。|No. Imagine a pebble by the left heel. Leave it out.
+E2|……你想学的是这个？|Is that what you want to learn?
+plain|嗯。尤其是你松手的时候。你收得太快，我跟不上。|Yes. Especially how you let go. You do it too fast for me to follow.
+# Offer|那下次休息时，冰霜教你？
+E2|好。我会慢一点。|All right. I'll go slowly.
+plain|慢到我能跟上。|Slow enough for me to keep up.
+# TrollIce
+plain|冰霜。那是只寒霜巨魔。|Ice. That was a frost troll.
+E2|嗯。|Yes.
+plain|你刚才用的是寒霜魔法。|You just used frost magic on it.
+E2|嗯。它又不是一块冰。|Yes. It's not a block of ice.
+# Resist|它对寒霜的抗性不是很强吗？
+E2|是啊。|It is.
+plain|所以你还用？|And you used it anyway?
+E2|我想知道有多强。|I wanted to know how strong.
+# Reminder
+plain|还记得去西部哨塔前，我们答应过什么吗？|Remember what we promised before we went to the watchtower?
+E2|……记得。|I do.
+# Flame|下次试试火焰吧。
+E2|好。|All right.
+plain|真会换？|You really will?
+E2|如果下一只跟这只一样的话。|If the next one's like this one.
+# TrollFire
+E2|火焰确实合适。|Fire was a good choice.
+plain|很高兴你也同意。|I'm glad you agree.
+# Vista|这儿能看出去好远。
+E2|要是能把这片景色装进一本书里就好了。|I'd like to fit this view inside a book.
+plain|你打算把书送给谁？|Who would you give it to?
+E2|……一个很想让她也看看的人。|Someone I wish could see it too.
+# Linger|那就多看一会儿吧。
+E2|嗯。我想先记住河流转弯的地方。|Yes. I'll start with the bend in the river.
+plain|我记住旁边那条路。回头拼起来。|I'll remember the road beside it. We can put them together later.
+# Summit|到了。到底有多少级？
+E2|……你还好意思问。|You have the nerve to ask?
+plain|下山可以再数一遍。|You can always count them on the way down.
+E2|好。|All right.
+plain|等等。我随口一说。|Wait. I wasn't serious.
+# Ledger|到了。纸上记了多少？
+E2|没数完。有几段被雪盖住了。有些地方，我分不清是一级还是两级。|I couldn't finish. Some were under snow. In places I couldn't tell one step from two.
+plain|所以呢？|And?
+E2|下山时换种算法。|I'll try another method on the way down.
+# Rather
+plain|我宁愿再碰见一只巨魔。|I'd rather meet another troll.
+# ComplainIce|冰霜，现在有想抱怨的事了吗？
+E2|有。|Yes.
+plain|我就知道。|I knew it.
+E2|一路上有人一直在打扰我数台阶。|Someone kept interrupting my count all the way up.
+plain|……风真大。|Terrible wind up here.
+# Hall
+E2|这里好安静。|It's so quiet here.
+plain|你喜欢？|You like it?
+E2|嗯。|Yes.
+plain|我倒觉得，安静得有点过头了。|A little too quiet for my taste.
+# Talk|要是连说话都得小心，他们平常怎么聊天？
+E2|我也想问。|I was wondering about that too.
+plain|也许人家不像咱们，总有那么多问题。|Perhaps they don't have quite as many questions as we do.
+# Board|冰霜，你愿意住在这儿学习吗？
+E2|愿意。|Yes.
+plain|你确定？他们可能一整天都不回答你的问题。|Are you sure? You might wait all day for an answer.
+E2|……那我得再想想。|I'll have to think about that.
+# StayNight|瑟拉娜，换你呢？
+plain|远离人群的老房子。一年到头没几个外人。|An old building miles from anywhere. Hardly a visitor all year.
+plain|再加上一群不怎么说话的人。|And a house full of people who barely speak.
+plain|算了。这样的日子，我过过了。|I'll pass. I've lived like that before.
+# Gift|冰霜，你在看爱纳斯大师？
+E2|刚才……他把什么给你了？|What did he give you just now?
+# Meaning|他把自己对那个字的理解传给了我。
+E2|理解？已经学会的东西，可以这样交给别人？|His understanding? You can give someone what you've learned, just like that?
+plain|看样子可以。|Apparently so.
+E2|那他为了弄懂这个字，花了多久？|How long did it take him to understand that word?
+# Years|可能花了很多年。
+E2|很多年……然后，只用了这么一会儿。|Years... and then it took just a moment.
+# AskHim|我也不知道。你想去问他吗？
+E2|想。可要是他也把答案直接给我，我可能就忘了道谢了。|Yes. But if he gave me the answer like that, I might forget to thank him.
+# Absorb|有点像在西部哨塔吸收龙魂。
+E2|那时候，你得到了一条龙的力量。|That time, you took in a dragon's power.
+plain|这一次，给你东西的人还好好地站在那儿。|This time the one who gave it to you is still standing there.
+E2|嗯。我更喜欢这一次。|Yes. I like this way better.
+# EasyWord|我突然就知道怎么做了。
+E2|就这样？|Just like that?
+plain|怎么了？|What is it?
+E2|这句话，我好像说过。|I think I've said that before.
+# Gifted|三次都做到了。冰霜，还在想刚才的事吗？
+E2|嗯。|Yes.
+plain|羡慕？|Jealous?
+E2|……有一点。|A little.
+E2|以前有人问我，怎么那么快就学会了寒霜魔法。|Someone once asked me how I learned frost magic so quickly.
+plain|你怎么答的？|What did you say?
+E2|我说，看一遍就知道了。|I said, you only have to see it once.
+E2|他又问我，到底怎么看出来的。我不知道该怎么讲。|He asked what I was looking for. I didn't know how to explain it.
+plain|所以呢？|So?
+E2|我又给他演示了一遍。|I showed him again.
+plain|那人当时一定很想把你推到雪地里去。|He must have wanted to push you into a snowdrift.
+E2|……我现在有点明白了。|I'm beginning to understand why.
+# Push|你现在也想把我推到雪地里？
+E2|没有。|No.
+plain|真的？|Really?
+E2|……只有一点。|Only a little.
+# SlowTeach|我可以慢慢教你。
+E2|你知道该怎么教吗？|Do you know how to teach it?
+# Honest|……不知道。
+E2|嗯。那我们可以一起想。|Then we can work it out together.
+plain|这回总算有人和你一样了。|At last, someone with the same problem.
+# Kept|上回说过要教你的。我还记得。
+E2|……那就好。我怕你只是看我试了那么多次，有些过意不去。|Good. I was afraid you just felt sorry for me after all those tries.
+# Six|你也有我学不会的东西。比如同时控制六枚冰锥。
+E2|那个其实不难。|That one's quite easy.
+plain|冰霜。|Ice.
+E2|……对不起。我又说了一遍。|Sorry. I just did it again.
+# OrdinaryGift|我不觉得自己有什么特别。
+plain|听着真耳熟。|That sounds familiar.
+E2|嗯？|What?
+plain|上一个跟我这么说的人，就站在你旁边。|The last person who told me that is standing right beside you.
+# Sprint
+E2|……好快。|So fast.
+plain|我都没看清脚下是怎么动的。|I missed what you did with your feet.
+E2|我也没看清。|So did I.
+plain|你不会又想……|You're not going to ask...
+E2|嗯。|Yes.
+# Side|这回想站在哪儿看？
+E2|侧面。|To one side.
+plain|至少这回不用担心被吹下山了。|At least we won't get blown off the mountain this time.
+E2|我也可以站在终点。|I could stand at the other end.
+plain|不行。我可不想看你们两个撞在一起。|No. I don't want to see you two collide.
+# Brake|冰霜，用魔法能做到吗？
+E2|这么快？可以想想办法。就是停下来有点麻烦。|That fast? I could try. Stopping might be a problem.
+plain|听见了？她已经在想了。|Hear that? She's already working on it.
+# Mist|瑟拉娜，这和你的虚化有什么不同？
+plain|刚才我还看得见你。换成我，你得先找到我。|I could still see you. With me, you'd have to find me first.
+E2|你能带着别人吗？|Could you take someone with you?
+plain|你是不是又想拿我做实验？|Are you planning another experiment on me?
+# Horn
+plain|他们又给了你一件事做。|They've given you another job.
+E2|去取一只号角。|Fetch a horn.
+plain|上山以前，谁会想到下山就得去找号角？|Who'd have guessed we'd come down the mountain looking for a horn?
+# LearnMore|我想继续学龙吼。
+plain|这个理由我能理解。|That I understand.
+E2|我也想。|So do I.
+plain|我知道你想。|I know you do.
+# MustGo|如果只有我能阻止那些龙，我就得去。
+E2|只有你能做的那部分，交给你。|The part only you can do is yours.
+E2|剩下的，我们也能做。|We can help with the rest.
+plain|他们可没说，只有龙裔才能替人找东西。|They never said you had to be Dragonborn to find things for people.
+# Undecided|我还没决定。
+plain|那就慢慢决定。|Take your time, then.
+E2|嗯。|Yes.
+plain|你看，连她都愿意等等了。|See? Even she's willing to wait.
+E2|我一直都可以等。|I was always willing to wait.
+# Advice|你们觉得我该去吗？
+E2|我想去。|I'd like to go.
+plain|我想知道你想不想去。|I'd like to know if you want to go.
+E2|……嗯。先听你的。|Yes. Let's hear what you think first.
+# Down
+E2|一。|One.
+plain|嗯？|Hmm?
+E2|二。|Two.
+plain|你是认真的？|You're serious?
+E2|三。|Three.
+plain|好吧。|All right.
+# Hundred
+plain|一百。|One hundred.
+E2|……你也在数？|You're counting too?
+plain|我只是想知道你会不会又数错。|I'm just checking whether you'll lose count again.
+E2|一百零一。|One hundred and one.
+plain|一百零二。|One hundred and two.
+E2|一百零三。|One hundred and three.
+# Join|一百零四。
+E2|……一百零五。|One hundred and five.
+plain|一百零六。|One hundred and six.
+# Hands
+E2|瑟拉娜，还想试试那颗石子吗？|Serana, still want to try it with the pebble?
+plain|你答应过要慢一点。|You promised to go slowly.
+E2|好。这一次，别看我的手。|All right. This time, don't watch my hand.
+plain|那看哪儿？|Where do I look?
+E2|看你自己的手。|At your own.
+E2|先让魔力停在指尖。不用急着让它结冰。|Let the magicka settle in your fingertips. There's no rush to make ice.
+E2|感觉到它往哪边走了，再告诉我。|Tell me when you can feel which way it's moving.
+plain|冰霜。|Ice.
+E2|感觉到了？|Can you feel it?
+plain|没有。|No.
+E2|没关系。我们再来一次。|That's all right. Let's try again.
+plain|你今天好有耐心。|You're very patient today.
+E2|我以前没有吗？|Wasn't I before?
+plain|以前你通常会说……|Usually, by now, you'd have said...
+E2|看，很简单。|See? It's easy.
+plain|嗯。|Yes.
+E2|我最近才知道，听见这句话是什么感觉。|I only just learned what it feels like to hear that.
+# EasyJoke|看，很简单。
+E2|……下次路过雪地的时候，你小心一点。|Watch your step next time we pass a snowdrift.
+# GoodTeacher|你会是个好老师。
+E2|我还在学。|I'm still learning.
+plain|我可以作证。她学得很快。|I can vouch for that. She's a quick study.
+# SitIn|我也想学。
+E2|好。|Of course.
+plain|往旁边挪一点。|Move over a little.
+E2|怎么了？|Why?
+plain|挡着我看自己的手了。|I can't see my own hand.
+# LessonTale|在高吼峰，灰胡子把自己对一个字的理解传给了我。
+E2|就这样传给你了？|They just gave it to you?
+plain|你想问的恐怕是另一件事吧。|I think you've got a different question.
+E2|……他们还收学生吗？|Are they still taking students?
+# TrailTale|我以前爬过七千级台阶。
+plain|一路上有人陪你说话吗？|Did you have anyone to talk to on the way?
+# AloneHill|那回我一个人走的。
+plain|那么长的路，连个能听你抱怨的人都没有？|All that way, and nobody to complain to?
+E2|下次叫我们吧。|Take us next time.
+plain|嗯。抱怨的事交给我。|Yes. I'll do the complaining.

@@ -19,8 +19,8 @@ def offline():
     if busy():
         raise InUse("MO2, Skyrim or Creation Kit is running")
 
-def old_assets(name,current):
-    previous=folder/f"{name}-0.5.0.zip"
+def old_assets(name,current,version):
+    previous=folder/f"{name}-{version}.zip"
     if not previous.exists():
         return {}
     with zipfile.ZipFile(previous) as z:
@@ -42,7 +42,7 @@ def prepare():
         root=MO/"mods"/mod
         assert root.resolve()==root and modlist.count("+"+mod)==1
         with zipfile.ZipFile(archive(name)) as z:
-            old=old_assets(name,z)
+            old=[old_assets(name,z,v) for v in ("0.5.0","0.6.0")]
             for item in z.namelist():
                 dest=root/item
                 assert dest.is_relative_to(root) and dest.resolve()==dest
@@ -50,7 +50,7 @@ def prepare():
                 if dest.exists():
                     actual=dest.read_bytes()
                     if actual!=data:
-                        assert actual==old.get(item),dest
+                        assert any(actual==a.get(item) for a in old),dest
                         delta[dest]=(actual,data)
                 else:
                     delta[dest]=(None,data)
@@ -71,7 +71,7 @@ def prepare():
     old=meta.read_bytes()
     version=b"version="+VERSION.encode()
     if version not in old.splitlines():
-        prior=next((v for v in (b"version=0.4.1",b"version=0.5.0") if v in old.splitlines()),None)
+        prior=next((v for v in (b"version=0.4.1",b"version=0.5.0",b"version=0.6.0") if v in old.splitlines()),None)
         assert prior
         delta[meta]=(old,old.replace(prior,version))
     print(len(delta),"pending files",flush=True)
@@ -82,7 +82,7 @@ def install(delta):
     if not delta:
         verify(True)
         return
-    backup=MO.parent/"mod-backups"/datetime.now().strftime("CSClaw-before-060-%Y%m%d-%H%M%S-%f")
+    backup=MO.parent/"mod-backups"/datetime.now().strftime("CSClaw-before-070-%Y%m%d-%H%M%S-%f")
     backup.mkdir()
     print("Backup",backup,flush=True)
     for path,(prior,data) in delta.items():

@@ -1,4 +1,4 @@
-"""Additive 0.6.0 chapter. The order of lines is also the cosave and ESP numbering."""
+"""Additive 0.7.0 chapter. The order of lines is also the cosave and ESP numbering."""
 import io
 import subprocess
 import sys
@@ -9,14 +9,16 @@ from pack import ROOT, OUT, BASE, QUEST, forms as legacy_forms, records, make, l
 from build import fields
 from verify import MO, mods
 
-VERSION="0.6.0"
+VERSION="0.7.0"
 folder=OUT/"Claw"
 parts=[
     ("CompanionStoriesClaw","CCG","BingShuang.esp",3,ROOT/"source/claw.txt",mods["CompanionStories"]),
     ("BingShuangClaw","CCI","BingShuang.esp",1,ROOT.parent/"bing-shuang/story/Claw.txt",mods["BingShuangReturn"]),
     ("SeranaNocturneClaw","CCS","SeranaNocturne.esp",2,ROOT.parent/"serana-enhancement/story/Claw.txt","随从增强-瑟拉娜-SeranaNocturne"),
 ]
+added={}
 def forms(n):
+    if n in added: return added[n]
     if n<256:
         return legacy_forms(n)
     assert n<=510
@@ -49,6 +51,26 @@ for _,_,_,team,path,_ in parts:
     read(path.with_name("rising.txt" if team==3 else "Rising.txt"),team)
 assert len(rows)==388 and beats["Notes"]==28
 
+for _,_,_,team,path,_ in parts:
+    read(path.with_name("ascent.txt" if team==3 else "Ascent.txt"),team)
+assert len(rows)==741 and beats["Grumble"]==106
+assert groups["Grumble"][0]=="CS389" and groups["IRoad"]==["CS640"] and groups["SRoad"]==["CS691"]
+
+# Each light plugin has its own local namespace. Reserve the old ranges,
+# including unused branches, so later chapters cannot alias an old topic.
+for _,_,_,team,_,_ in parts:
+    used={QUEST}
+    new=[]
+    for scene,keys in groups.items():
+        if owners[scene][0]!=team: continue
+        for key in keys:
+            n=int(key[2:])
+            if n<=388: used.update(forms(n))
+            else: new.append(n)
+    free=iter(sorted(set(range(QUEST+1,BASE+0x1000))-used))
+    for n in new:
+        added[n]=tuple(next(free) for _ in range(4))
+
 def header():
     folder.mkdir(exist_ok=True)
     lines=["enum class Beat { "+", ".join(beats)+", Count };",
@@ -69,9 +91,10 @@ def compile_bridge():
     subprocess.run([ck/"Papyrus Compiler/PapyrusCompiler.exe","CSClawBridge","-i="+inc,
                     "-o="+str(folder),"-f="+str(ck/"Data/Source/Scripts/TESV_Papyrus_Flags.flg")],check=True)
 
-def audio(second=False):
-    root=OUT/"Rising" if second else folder
-    keys=[k for k in rows if (int(k[2:])>=120)==second]
+def audio(second=False,ascent=False):
+    root=OUT/"Ascent" if ascent else OUT/"Rising" if second else folder
+    start,end=(389,len(rows)) if ascent else (120,388) if second else (1,119)
+    keys=list(rows)[start-1:end]
     lips.BUILD=root
     lips.CACHE=root/"lips"
     lips.TAKES=root/"takes"
@@ -94,7 +117,7 @@ def build(files):
     compile_bridge()
     for name,tag,master,team,path,mod in parts:
         selected={k:v for k,v in groups.items() if owners[k][0]==team}
-        assets=make(False,files,chapter=(name,tag,master,VERSION,"黄金龙爪 · 龙之崛起"),
+        assets=make(False,files,chapter=(name,tag,master,VERSION,"奥杜因主线 · 同行故事"),
                     rows=rows,groups=selected,choices=choices,extra={},forms=forms)
         assets.update(runtime())
         with zipfile.ZipFile(archive(name),"w",zipfile.ZIP_DEFLATED) as z:
@@ -153,12 +176,13 @@ if __name__=="__main__":
     if "--preview" in sys.argv:
         from preview_magic import preview
         second="--rising" in sys.argv
-        files=audio(second)
+        ascent="--ascent" in sys.argv
+        files=audio(second,ascent)
         for name,tag,master,team,path,mod in parts:
             subset={k:v for k,v in groups.items() if owners[k][0]==team and v[0] in files}
-            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Rising" if second else folder,
+            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Ascent" if ascent else OUT/"Rising" if second else folder,
                     groups=subset,rows=rows,choices=choices)
     elif "--header" not in sys.argv:
         if "--installed" not in sys.argv:
-            build(audio() | audio(True))
+            build(audio() | audio(True) | audio(ascent=True))
         verify("--installed" in sys.argv)

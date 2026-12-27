@@ -10,7 +10,7 @@ import claw_install as installer
 
 def test_install():
     real = pack.MO
-    for upgrade in (False, True):
+    for upgrade in (None, "0.5.0", "0.6.0"):
         with TemporaryDirectory(dir=pack.folder) as tmp:
             mo = Path(tmp) / "MO2"
             profile = mo / "profiles/dev"
@@ -22,10 +22,10 @@ def test_install():
                 dest = mo / "mods" / mod
                 dest.mkdir(parents=True)
                 if upgrade:
-                    with zipfile.ZipFile(pack.folder / (name+"-0.5.0.zip")) as z:
+                    with zipfile.ZipFile(pack.folder / (name+"-"+upgrade+".zip")) as z:
                         z.extractall(dest)
             meta = mo / "mods" / pack.parts[0][-1] / "meta.ini"
-            meta.write_bytes(b"version=0.5.0\r\n" if upgrade else b"version=0.4.1\r\n")
+            meta.write_bytes(("version="+(upgrade or "0.4.1")+"\r\n").encode())
             with patch.object(pack,"MO",mo), patch.object(installer,"MO",mo):
                 delta = installer.prepare()
                 # Simulate MO2 launching after part of the data has been placed.

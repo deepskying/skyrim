@@ -10,6 +10,8 @@ filename,first="lines.txt",1
 if __name__=="__main__":
     if "--magic" in sys.argv:
         OUT,filename,first=OUT/"Batch04","magic.txt",273
+    if "--ascent" in sys.argv:
+        OUT,filename,first=OUT/"Ascent","ascent.txt",389
     if "--rising" in sys.argv:
         OUT,filename,first=OUT/"Rising","rising.txt",120
     if "--claw" in sys.argv:
@@ -19,6 +21,8 @@ if __name__=="__main__":
     if "--lessons" in sys.argv:
         OUT,filename,first=OUT/"Batch05","lessons.txt",347
 scripts=[ROOT/"source"/filename]
+if filename=="ascent.txt":
+    scripts.extend(ROOT.parent/m/"story/Ascent.txt" for m in ("bing-shuang","serana-enhancement"))
 if filename=="rising.txt":
     scripts.extend(ROOT.parent/m/"story/Rising.txt" for m in ("bing-shuang","serana-enhancement"))
 if filename=="claw.txt":
@@ -69,7 +73,7 @@ if __name__=="__main__":
             for k,w in zip(batch,wavs,strict=True):
                 sf.write(OUT/"raw"/f"SN01-{k}.wav",w,sr,subtype="PCM_24")
                 v.finish(ST,OUT,k,rows[k])
-                if k=="CS038" and filename=="lines.txt":
+                if (k,filename) in {("CS038","lines.txt"),("CS534","ascent.txt")}:
                     path=OUT/"takes"/f"SN01-{k}.wav"
                     audio,rate=sf.read(path)
                     if len(audio)/rate>5.5 and max(abs(audio[-8400:]))<.0013:

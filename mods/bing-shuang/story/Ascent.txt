@@ -1,0 +1,100 @@
+# IRoad|去高吼峰的路，你认得吗？
+E2|得先到山脚下。能看见山顶，跟知道怎么上去，是两回事。|We need to find the foot of the trail. Seeing the summit and knowing how to get there are two different things.
+# IDelay|也可以迟些再去。
+E2|嗯。迟多久？|All right. How much later?
+# IVillage
+E2|从村子里看，只能看见很短的一段路。|You can only see a little of the trail from the village.
+# ILoad|科林麦经常背着补给上山。
+E2|那他应该知道，路上哪儿可以歇脚。|Then he'll know the best places to stop and rest.
+# IErrand|这回我们帮他送吧。
+E2|好。放在下面的东西，记得别压坏了。|All right. Mind you don't crush anything at the bottom.
+# IParcel
+E2|希望里面没什么怕冻的东西。|I hope nothing in there spoils if it freezes.
+# ITablet|你信石碑上写的故事吗？
+E2|我想看看下一块。也许要连起来读。|I'd like to see the next one. Perhaps they're meant to be read together.
+# ISteps
+E2|……四百一十七。四百一十八。|Four hundred and seventeen. Four hundred and eighteen.
+# ISpoil|四百三十七。
+E2|……你故意的。我刚才数到哪儿了？|You did that on purpose. Where was I?
+# IPaper|每一百级在纸上记一笔吧。
+E2|嗯。你帮我拿一下纸，风太大了。|Hold the paper for me, will you? It's too windy.
+# IShelter|找个地方歇歇？
+E2|到那边去。雪积得厚的地方，风通常小一些。|Over there. Where the snow piles up, there's usually less wind.
+# ISnow|施展寒霜魔法时，你先想什么？
+E2|想你站在哪里。你总爱往前冲。|Where you're standing. You do like to rush in.
+# IFootprint|能只冻住我一个脚印吗？
+E2|左脚还是右脚？要不要把鞋底的花纹也留下来？|Left or right? Shall I keep the pattern of your sole as well?
+# ITrollIce
+E2|它果然很耐冻。|It really can take the cold.
+# IFlame|下次试试火焰吧。
+E2|嗯。至少不用试第二次了。|All right. At least we've answered that question.
+# ITrollFire
+E2|火焰起效快得多。|Fire works much faster.
+# IVista|这儿能看出去好远。
+E2|你看，河在那儿拐了个弯。刚才在下面，我还以为是两条河。|Look where the river turns. From down there I thought it was two rivers.
+# ILinger|那就再看一会儿。
+E2|嗯。等那片云过去。|Let's wait for that cloud to pass.
+# ISummit|到了。到底有多少级？
+E2|从你打岔的地方往后算吗？|Counting from where you interrupted me?
+# ILedger|纸上记了多少？
+E2|有几处积雪太厚。要等雪化了才能知道。|Too much snow in places. We'll have to wait for the thaw.
+# IHall
+E2|连脚步声都听得这么清楚。|I can hear every footstep.
+# ITalk|他们平常怎么聊天？
+E2|也许用手势。要是我有问题，得先学会怎么比划。|Perhaps they use signs. I'll need to learn how to ask a question.
+# IBoard|你愿意留在这里学习吗？
+E2|能借书带走吗？|Would they let me take the books with me?
+# IGift|你在看爱纳斯大师？
+E2|嗯。他刚才给了你什么？|Yes. What did he just give you?
+# IMeaning|他把自己对那个字的理解传给了我。
+E2|那你会记得他第一次学会这个字的情景吗？|Do you remember what it was like when he first learned that word?
+# IYears|他可能花了很多年。
+E2|那么多年。你一下就接住了。|All those years. And you took it in all at once.
+# IAbsorb|有点像在西部哨塔吸收龙魂。
+E2|这回我知道该往哪儿看了。|This time I knew where to look.
+# IEasyWord|我突然就知道怎么做了。
+E2|……以前我也这么回答过别人。|I've given that answer before.
+# IGifted|三次都做到了。你在想什么？
+E2|我以前教人施法，说看一遍就会了。现在想想，那人脾气真好。|I once told someone I was teaching to just watch me do it. He was very patient with me.
+# ISlowTeach|我可以慢慢教你。
+E2|那我该从哪儿开始？|Where do I start?
+# IHonest|……我还不知道。
+E2|好。等你想好了，我来试。|All right. When you've figured it out, I'll try.
+# ISprint
+E2|你的脚跟，刚才到底有没有碰到地面？|Did your heels even touch the ground?
+# IBrake|用魔法能做到吗？
+E2|我得先想好怎么停。|I'll have to work out how to stop first.
+# IHorn
+E2|号角。你知道往哪儿走吗？|A horn. Do you know the way?
+# ILearnMore|我想继续学龙吼。
+E2|那我想继续看。|Then I'd like to keep watching.
+# IMustGo|这是我的责任。
+E2|那我陪你去。|Then I'll come with you.
+# IUndecided|我还没决定。
+E2|嗯。下山还有很长一段路。|We've got a long walk down.
+# IAdvice|你觉得我该去吗？
+E2|我想看看那只号角。可你要是不想去，我也可以只听故事。|I'd like to see the horn. But if you'd rather stay, a story will do.
+# IDown
+E2|一。二。……这次，别打岔。|One. Two. Please don't interrupt this time.
+# ILessonTale|在高吼峰，灰胡子把自己对一个字的理解传给了我。
+E2|他怎么做到的？能从头讲一遍吗？|How did he do it? Could you start at the beginning?
+# ITrailTale|我以前爬过七千级台阶。
+E2|真有七千级吗？|Were there really seven thousand?
+# IAloneHill|那回我一个人走的。
+E2|下次带上我吧。我可以帮你数。|Take me next time. I can count for you.
+# IHomeLive|想把这地方画给你母亲看吗？
+E2|嗯。你替我记住河，我来记山。|Yes. Remember the river for me. I'll remember the mountains.
+E2|我每次都把河画得太直，母亲一看就知道。|I always draw rivers too straight. Mother can tell at a glance.
+# IResist|它对寒霜的抗性不是很强吗？
+E2|所以我只试了一下。……好吧，我是想看看它能撑多久。|That's why I tried it. All right, I wanted to see how long it would last.
+# IKept|上次说要教你，我还记得。
+E2|嗯。我想从你吸气的地方开始学。|Good. I'd like to start with the way you breathe in.
+# ISix|我可做不到同时控制六枚冰锥。
+E2|那个很……嗯。等我想好该怎么讲，再教你。|Oh, that's... Let me think how to explain it first.
+# ISide|这次想站在哪儿看？
+E2|侧面。还有终点。你愿意再来两次吗？|From the side. And the finish. Could you do it twice more?
+# IPracticeHill|如果我要学控制寒霜，该从哪儿开始？
+E2|把手给我。先别施法。|Give me your hand. No spells yet.
+E2|能感觉到风从哪两根手指之间吹过去吗？|Can you tell which two fingers the wind is blowing between?
+# IGoodTeacher|你会是个好老师。
+E2|我差点就说，很简单了。|I almost said it was easy.

@@ -21,19 +21,33 @@ struct RisingMemory
     bool left{}, nextSoul{};
 };
 
-struct Chronicle : Chronicle050
+constexpr int firstAscent=int(Beat::Grumble);
+static_assert(firstAscent==106);
+struct Chronicle060 : Chronicle050
 {
     RisingMemory r{};
-    int newOwner[int(Beat::Count)-firstRising]{}, newHeard[int(Beat::Count)-firstRising]{};
-    int done(Beat b) const { return int(b)<firstRising ? heard[int(b)] : newHeard[int(b)-firstRising]; }
-    int started(Beat b) const { return int(b)<firstRising ? owner[int(b)] : newOwner[int(b)-firstRising]; }
+    int newOwner[firstAscent-firstRising]{}, newHeard[firstAscent-firstRising]{};
+};
+static_assert(sizeof(Chronicle060)==952);
+
+struct AscentMemory
+{
+    int trail{}, summit{}, gift{}, targets{}, sprint{}, horn{}, parcel{}, six{}, mist{};
+    int descending{}, further{};
+};
+struct Chronicle : Chronicle060
+{
+    AscentMemory hill{};
+    int ascentOwner[int(Beat::Count)-firstAscent]{}, ascentHeard[int(Beat::Count)-firstAscent]{};
+    int done(Beat b) const { return int(b)>=firstAscent ? ascentHeard[int(b)-firstAscent] : int(b)<firstRising ? heard[int(b)] : newHeard[int(b)-firstRising]; }
+    int started(Beat b) const { return int(b)>=firstAscent ? ascentOwner[int(b)-firstAscent] : int(b)<firstRising ? owner[int(b)] : newOwner[int(b)-firstRising]; }
     void finish(const Block &b, int n)
     {
         int idx=int(b.beat);
-        (idx<firstRising ? owner[idx] : newOwner[idx-firstRising]) = b.team;
+        (idx>=firstAscent ? ascentOwner[idx-firstAscent] : idx<firstRising ? owner[idx] : newOwner[idx-firstRising]) = b.team;
         if (n == b.last)
         {
-            (idx<firstRising ? heard[idx] : newHeard[idx-firstRising]) = b.team;
+            (idx>=firstAscent ? ascentHeard[idx-firstAscent] : idx<firstRising ? heard[idx] : newHeard[idx-firstRising]) = b.team;
             next = last = team = 0;
         }
         else

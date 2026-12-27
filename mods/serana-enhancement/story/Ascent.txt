@@ -1,0 +1,102 @@
+# SRoad|去高吼峰的路，你认得吗？
+plain|往上走。要是碰见一群穿袍子、留胡子的老头，就到了。|Up. When you see a bunch of old men in robes with long beards, we're there.
+# SDelay|也可以迟些再去。
+plain|我还以为你会一路跑上去呢。|And here I thought you'd run the whole way up.
+# SVillage
+plain|这地方不错。要是咱们能在这儿住上一晚就更好了。|Nice little place. Even nicer if we could spend the night.
+# SLoad|科林麦经常背着补给上山。
+plain|我决定了。下次碰见他，我得问问他穿的什么靴子。|That's it. Next time I see him I'm asking where he got his boots.
+# SErrand|这回我们帮他送吧。
+plain|先说好。回来要是有人托你捎东西下山，你得学会说不。|Fine. But if anyone wants a delivery on the way back, you'll have to learn to say no.
+# SParcel
+plain|现在知道那些老头为什么都那么瘦了。|Now I know why those old men are so thin.
+# STablet|你信石碑上写的故事吗？
+plain|我信当年一定有人很想让爬山的人停下来喘口气。|I believe someone wanted to give tired travelers an excuse to catch their breath.
+# SSteps
+plain|你要是打算数台阶，劳驾，在心里数。|If you plan on counting the steps, do it quietly.
+# SSpoil|四百三十七。
+plain|你要是随口编的，就不能编个六千开头的？|If you're making it up, couldn't you start with six thousand?
+# SPaper|每一百级在纸上记一笔吧。
+plain|好主意。等你写完，我还能多歇一会儿。|Good idea. I'll get a nice long rest while you write.
+# SShelter|找个地方歇歇？
+plain|要我说，咱们刚才就该歇了。|I'd say we're well overdue for a rest.
+# SSnow|施展寒霜魔法时，你先想什么？
+plain|先看看有谁站在我和敌人中间。比方说，你。|Who's between me and my target. You, for instance.
+# SFootprint|能只冻住我一个脚印吗？
+plain|能。麻烦先把脚拿出来。|Sure. Take your foot out first.
+# STrollIce
+plain|寒霜巨魔。我就知道这条路少不了点什么。|A frost troll. I knew this trail was missing something.
+# SFlame|下次试试火焰吧。
+plain|行啊。你先来。|By all means. You first.
+# STrollFire
+plain|烧得真快。下次记得站在上风处。|That burned fast. Remind me to stand upwind next time.
+# SVista|这儿能看出去好远。
+plain|这么看，下面的房子跟玩具似的。|The houses down there look like toys from up here.
+# SLinger|那就再看一会儿。
+plain|别告诉他们。这大概是我最喜欢的一段路了。|Don't tell anyone. This might be my favorite part of the climb.
+# SSummit|到了。到底有多少级？
+plain|你开口那会儿，我正好决定不数了。|I decided to stop counting about the time you opened your mouth.
+# SLedger|纸上记了多少？
+plain|纸给我看看。嗯，少说也有两笔。|Let me see that. Well, at least two marks.
+# SHall
+plain|这地方真够安静的。|It's awfully quiet in here.
+# STalk|他们平常怎么聊天？
+plain|也许他们就是因为不想聊天，才搬到山顶来的。|Maybe they moved up here so they wouldn't have to.
+# SBoard|你愿意留在这里学习吗？
+plain|我在又冷又暗的地方待得够久了。|I've spent enough time in cold, dark places.
+# SGift|你在看爱纳斯大师？
+plain|刚才有那么一会儿，我还以为得去扶住你。|For a moment there I thought I'd have to catch you.
+# SMeaning|他把自己对那个字的理解传给了我。
+plain|你能分得清，哪些念头是他给你的吗？|Can you tell which thoughts came from him?
+# SYears|他可能花了很多年。
+plain|希望你记得谢谢他。|I hope you remembered to thank him.
+# SAbsorb|有点像在西部哨塔吸收龙魂。
+plain|这次好些。至少我知道你还能听见我。|I liked this one better. At least I know you can hear me.
+# SEasyWord|我突然就知道怎么做了。
+plain|你说得跟系鞋带一样简单。|You make it sound like tying your boots.
+# SGifted|三次都做到了。你在想什么？
+plain|他们练了多久才有你今天的本事？难怪他们要见你。|How long did they practice to do what you just did? No wonder they wanted to see you.
+# SSlowTeach|我可以慢慢教你。
+plain|先教我怎么说一句话就让人退远点。|Start with the part where I can make people back off with a word.
+# SHonest|……我还不知道。
+plain|行。等你想好了，我倒是有几个想试的人选。|Well, when you do, I have a few people in mind.
+# SSprint
+plain|下次要走这么快，先打声招呼。|Next time you take off like that, give me some warning.
+# SBrake|用魔法能做到吗？
+plain|能跑这么快就好办了。躲开前面的墙可不容易。|Speed's the easy part. It's missing the wall ahead that's tricky.
+# SHorn
+plain|让我猜猜。那只号角一定放在一个特别好找的地方。|Let me guess. They left that horn somewhere nice and easy to find.
+# SLearnMore|我想继续学龙吼。
+plain|那就走吧。再快也得等我。|Let's go, then. However fast you get, wait for me.
+# SMustGo|这是我的责任。
+plain|好。我去是因为我想去。|All right. I'm coming because I want to.
+# SUndecided|我还没决定。
+plain|你慢慢想。他们最不缺的就是时间。|Take your time. Those men have plenty of it.
+# SAdvice|你觉得我该去吗？
+plain|要是他们没叫你去，你自己还想去吗？|Would you still want to go if they hadn't asked?
+# SDown
+plain|下山有件好事。每走一级，剩下的就少一级。|One good thing about going down. Every step's one less to go.
+# SLessonTale|在高吼峰，灰胡子把自己对一个字的理解传给了我。
+plain|听起来挺省事。你事先知道他要这么做吗？|Sounds convenient. Did you know he was going to do that?
+# STrailTale|我以前爬过七千级台阶。
+plain|这么长的路，你怎么打发时间？|How did you pass the time on a walk that long?
+# SAloneHill|那回我一个人走的。
+plain|下次叫上我。至少，咱们可以轮流抱怨。|Take me next time. At least we can take turns complaining.
+# SGrumble
+plain|说好了，我可以一路抱怨。你可别后悔。|You said I could complain the whole way. No taking it back.
+# SShortcut|第一件想抱怨的事是什么？
+plain|他们就不能在山腰上见我们吗？|Couldn't they meet us halfway?
+# SCold|你也会冷吗？
+plain|会。尤其是雪水顺着脖子流进衣服的时候。|Yes. Especially when the snow melts and runs down my neck.
+# SWarm|现在再走雪地，感觉怎么样？
+plain|我早该买双厚袜子。两双。|I should have bought some thick socks. Two pairs.
+# SCloseBy|你可以靠近一点。
+plain|那你走慢点。我可不想踩着你。|Slow down, then. I don't want to tread on your heels.
+# SMist|你的虚化也有这么快吗？
+plain|只要你看不见我，怎么知道我跑得快不快？|If you can't see me, how can you tell how fast I'm going?
+# SMundane|你还记得我说想过普通人的生活吗？
+plain|记得。我还在等你告诉我，那一天你想怎么过。|I remember. I'm still waiting to hear how you'd spend that first day.
+# SBreakfast|先睡个懒觉，再吃顿早饭。
+plain|那我就午饭再来找你。|I'll come by at lunchtime, then.
+# SDutyAgain|我还是觉得，这是我的责任。
+plain|嗯。这次没人在旁边催你说这句话。我放心多了。|Well, no one's here to put those words in your mouth this time. That's a relief.

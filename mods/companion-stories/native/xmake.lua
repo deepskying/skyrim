@@ -13,7 +13,7 @@ target("BSReturn")
     add_cxxflags("/utf-8")
 
 target("CSClaw")
-    set_version("0.6.0")
+    set_version("0.7.0")
     add_deps("commonlibsse-ng")
     add_rules("commonlibsse-ng.plugin", {name="CSClaw", author="linos", description="Golden Claw and Bleak Falls Barrow"})
     add_files("claw.cpp")
