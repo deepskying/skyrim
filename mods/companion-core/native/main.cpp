@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "camera.h"
 #include "topic_events.h"
+#include "speech.h"
 #include <fstream>
 #include <filesystem>
 #include <mutex>
@@ -15,6 +16,26 @@ std::map<std::string, StoryTopics> channels;
 struct Request { int priority; Clock::time_point since, updated; };
 std::map<int, Request> waiting;
 Clock::time_point renewed;
+SpeechWindow speech;
+double speechTime() {
+    return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
+}
+struct SpeechEvents final : RE::BSTEventSink<RE::TESTopicInfoEvent> {
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent *e,
+                                          RE::BSTEventSource<RE::TESTopicInfoEvent> *) override {
+        if (e && e->speakerRef) {
+            auto id = e->speakerRef->GetFormID();
+            for (const auto &[role, actor] : actors) {
+                if (actor != id || (role != "Ice" && role != "Serana")) continue;
+                Lock lock(guard);
+                speech.topic(role == "Serana", e->topicInfoFormID,
+                             e->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicBegin, speechTime());
+                break;
+            }
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+} speechEvents;
 
 void releaseExpired(Clock::time_point now) {
     using namespace std::chrono_literals;
@@ -97,6 +118,7 @@ void load(RE::TESDataHandler* data) {
             }
         }
     }
+    RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&speechEvents);
     spdlog::info("Registered {} actors, {} channels",actors.size(),channels.size());
 }
 void message(SKSE::MessagingInterface::Message* msg) {
@@ -105,6 +127,7 @@ void message(SKSE::MessagingInterface::Message* msg) {
     if (msg->type==M::kPreLoadGame || msg->type==M::kNewGame || msg->type==M::kPostLoadGame) {
         Lock lock(guard);
         waiting.clear();
+        speech = {};
         if (owner) owner->value=0;
         director.release();
         if (director.cue) director.cue->value=0;
@@ -114,6 +137,10 @@ void message(SKSE::MessagingInterface::Message* msg) {
         }
     }
 }
+}
+extern "C" __declspec(dllexport) bool CC_ReserveSpeech(bool continuation) {
+    Lock lock(guard);
+    return (!owner || !owner->value) && speech.reserve(speechTime(), continuation);
 }
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* skse) {
     REL::Module::reset();

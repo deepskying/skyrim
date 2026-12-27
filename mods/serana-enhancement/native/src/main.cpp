@@ -1,5 +1,6 @@
 #include "chapter.h"
 #include "pch.h"
+#include <random>
 #include "../../../companion-core/native/client.h"
 namespace {
 using A = RE::Actor;
@@ -767,7 +768,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 1.1.0, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 1.1.1, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:

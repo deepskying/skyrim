@@ -28,8 +28,9 @@ EXTRA = {
 }
 CHAPTER_VERSIONS = ["1.2.0", "3.2.0", "1.2.0", "1.2.0"]
 VERSIONS = CHAPTER_VERSIONS.copy()
-VERSIONS[1] = "3.3.3"
-VERSIONS[2] = "1.2.1"
+VERSIONS[0] = "1.2.1"
+VERSIONS[1] = "3.3.4"
+VERSIONS[2] = "1.2.2"
 
 
 def core():

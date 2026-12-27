@@ -729,6 +729,8 @@ void tick(A *p, float delta) {
         return;
     }
     if (ambient) {
+        if (!cc::reserveSpeech())
+            return;
         // A failed Say must not hold up the next story scene or consume the line.
         chatter.attempted = now + 8;
         if (dispatch("Invite", a, topics[i]))

@@ -31,6 +31,7 @@ struct Playback
 {
     int next{}, last{}, pending{};
     float wait{}, timeout{};
+    bool continuing{};
 } play;
 ID dg{}, bs{}, sn{}, cs{}, ret{}, bing{};
 RE::TESQuest *escort{};
@@ -167,6 +168,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
             }
             else
             {
+                play.continuing = true;
                 play.next = play.pending + 1;
                 play.pending = 0;
                 play.wait = .55f;
@@ -258,6 +260,8 @@ void speak(A *b, A *s)
     }
     RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
     A *speaker = seranaLine[n] ? s : b;
+    if (!cc::reserveSpeech(play.continuing))
+        return;
     play.pending = n;
     play.timeout = 8;
     if (!vm->DispatchStaticCall(
@@ -555,7 +559,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.1", cs != 0, magicReady, lessonsReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.2", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)

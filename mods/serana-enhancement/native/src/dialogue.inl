@@ -16,7 +16,37 @@ RE::BGSKeyword *fireDamage{}, *restoreHealth{};
 std::array<RE::TESGlobal *, 584> gates{};
 std::array<RE::TESTopic *, 584> topics{};
 RE::FormID infoBase{}, dg{}, castle{}, crypt{};
+struct Pace {
+    float brief{60}, longTalk{150};
+    bool company{};
+    static constexpr bool inRange(float distance, bool sprinting) {
+        return !sprinting && distance <= 15;
+    }
+    constexpr void observe(bool ice) {
+        if (!ice) company = true;
+    }
+    void roll(bool longLine) {
+        static std::minstd_rand rng(std::random_device{}());
+        brief = float(std::uniform_int_distribution<int>(45, 90)(rng));
+        if (longLine)
+            longTalk = float(std::uniform_int_distribution<int>(120, 180)(rng));
+    }
+};
+static_assert(Pace::inRange(15, false) && !Pace::inRange(15.1f, false) && !Pace::inRange(1, true));
+static_assert([] {
+    Pace pace;
+    pace.observe(true);
+    if (pace.company) return false;
+    pace.observe(false);
+    pace.observe(true);
+    Memory test;
+    test.road = 450;
+    if (!pace.company || !test.early()) return false;
+    test.seen[Coast] = 1;
+    return !test.early();
+}());
 struct Session {
+    Pace pace{};
     float next{}, last{}, quiet{}, retry{}, still{}, busy{};
     bool fighting{}, active{}, alone{}, healthy{}, vamp{}, armed{}, sleeping{};
     float postCombat{}, fireUntil{}, lastCare{}, careHP{}, shieldUntil{}, hotUntil{};
@@ -38,6 +68,7 @@ void clear() {
 }
 void resetSession() {
     s = {};
+    s.pace.roll(true);
     clear();
 }
 void install() {
@@ -136,7 +167,7 @@ void options() {
                 gate(360);
             }
         }
-        offer(outside && h[64] && m.road < 90, {65, 66, 67});
+        offer(outside && h[64], {65, 66, 67});
         offer(h[68], {69});
         offer(h[Scroll], {76});
         if (human && !m.hint() && !m.asked() && !m.resolved())
@@ -428,6 +459,8 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             }
             if (i == 523) m.finish(105);
             m.finish(i);
+            if (m.sinceShort == 0)
+                s.pace.roll(m.sinceTalk == 0);
             auto calendar = RE::Calendar::GetSingleton();
             if (i == 209)
                 m.undecidedDay = calendar->GetDaysPassed();
@@ -585,7 +618,7 @@ void init(RE::TESDataHandler *d) {
 int choose(A *p, bool interior) {
     auto &h = m.seen;
     auto any = [](std::initializer_list<int> ids) { return m.any(ids); };
-    const bool longTalk = m.sinceTalk >= 240;
+    const bool longTalk = m.sinceTalk >= s.pace.longTalk;
     if (h[Island]) {
         if (!h[GateScene] && !any({171, 224}))
             return m.travel > 480 && !m.threatened() ? 171 : 224;
@@ -629,12 +662,12 @@ int choose(A *p, bool interior) {
             return 279;
         return 0;
     }
-    if (!h[64] && m.road < 35 && !interior)
+    if (!h[64] && !interior && m.early())
         return 64;
     if (!s.vamp && !m.hint() && !m.asked() && !m.resolved() && !m.threatened() && !h[Changed]) {
         if (!s.healthy && s.hurt)
             return s.recentBattle > now && !h[539] && m.fights > 1 ? 539 : m.fights && ratio(p) >= .5f ? 327 : 84;
-        if (m.road > 300 && m.road < 420)
+        if (m.road > 300 && m.early())
             return s.healthy ? 87 : 449;
     }
     if (longTalk) {
@@ -685,7 +718,7 @@ int choose(A *p, bool interior) {
             if (!h[306])
                 return 306;
         }
-        if (h[Succession] && war && war->IsRunning() && !war->IsCompleted() && s.alone && !h[455])
+        if (h[Succession] && war && war->IsRunning() && !war->IsCompleted() && !s.pace.company && !h[455])
             return 455;
         float hour = RE::Calendar::GetSingleton()->GetHour();
         if ((hour >= 21 || hour < 4) && !m.threatened()) {
@@ -861,7 +894,7 @@ void tick(A *p, A *a) {
             ++m.fights;
             s.fighting = true;
         }
-        s.quiet = now + 20;
+        s.quiet = now + 8;
         s.still = 0;
         clear();
         return;
@@ -879,6 +912,7 @@ void tick(A *p, A *a) {
     }
     bool enemy = false;
     s.alone = true;
+    s.pace.company = false;
     s.healthy = ratio(p) >= .8f;
     if (auto list = RE::ProcessLists::GetSingleton())
         for (auto handle : list->highActorHandles) {
@@ -886,8 +920,10 @@ void tick(A *p, A *a) {
             if (!alive(x.get()) || x.get() == a || x.get() == p)
                 continue;
             auto distance = dist(p, x.get());
-            if (distance < 7 || dist(a, x.get()) < 7)
-                s.alone = false;
+            if (distance < 7 || dist(a, x.get()) < 7) {
+                s.alone = false; // Blood requests and their follow-ups still require privacy.
+                s.pace.observe(frostRef && x->GetFormID() == frostRef && x->IsPlayerTeammate());
+            }
             if (distance < 18 && x->IsHostileToActor(p)) {
                 enemy = true;
                 break;
@@ -918,23 +954,25 @@ void tick(A *p, A *a) {
     m.sinceAnswer += dt;
     m.sinceGift += dt;
     m.sinceShort += dt;
-    if (p->IsRunning() || p->AsActorState()->IsSprinting() || p->AsActorState()->IsWeaponDrawn() ||
-        dist(p, a) > 5) {
+    if (!Pace::inRange(dist(p, a), p->AsActorState()->IsSprinting())) {
         s.still = 0;
         return;
     }
     s.still += dt;
-    if (s.still < 5 || now < s.retry || m.sinceShort < 90)
+    if (s.still < 2 || now < s.retry || m.sinceShort < s.pace.brief)
         return;
     int i = choose(p, inside);
     bool ignored = false;
-    if (!i || !topics[i] || !a->HasLineOfSight(p, ignored))
+    if (!i || !topics[i] || (!a->HasLineOfSight(p, ignored) && !clearPath(a, chest(a), chest(p))))
         return;
     auto vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
     if (!vm)
         return;
     RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
-    s.retry = now + 90;
+    if (!cc::reserveSpeech())
+        return;
+    // Queueing Say is not proof that it played. Only a completed INFO resets Memory.
+    s.retry = now + 6;
     if (vm->DispatchStaticCall(
             "SN01Voice", "Invite",
             RE::MakeFunctionArguments(static_cast<A *>(a), static_cast<RE::TESTopic *>(topics[i])), callback))

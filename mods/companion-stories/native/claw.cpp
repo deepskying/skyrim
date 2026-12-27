@@ -275,6 +275,7 @@ void say(int n,bool urgent=false)
     auto vm=RE::BSScript::Internal::VirtualMachine::GetSingleton();
     if (!vm || !topics[n]) return;
     RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+    if (!urgent && !cc::reserveSpeech(history.next != 0)) return;
     visit.pending=n;
     visit.timeout=8;
     hide();
@@ -542,7 +543,7 @@ void message(SKSE::MessagingInterface::Message *e)
     previous=table.write_vfunc(0xAD,update);
     hide();
     ready=loaded=true;
-    spdlog::info("CSClaw 0.9.0 Ice {} Serana {} shared {}",enabled[1],enabled[2],enabled[3]);
+    spdlog::info("CSClaw 0.9.1 Ice {} Serana {} shared {}",enabled[1],enabled[2],enabled[3]);
 }
 }
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
