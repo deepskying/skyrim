@@ -250,6 +250,54 @@ Int Function ask(Int id)
     return choice.Show()
 EndFunction
 
+ObjectReference Function destination(Int goal)
+    If goal==150
+        If inside()
+            return ref(0x80E)
+        EndIf
+        return ref(0x832)
+    EndIf
+    If !inside()
+        return ref(0x80D)
+    EndIf
+    If goal==20 || goal==140
+        If goal==140 && bedChoice==1
+            return ref(0x831)
+        ElseIf goal==140 && together && bedChoice==3
+            return ref(0x824)
+        EndIf
+        return ref(0x830)
+    ElseIf goal==120 || goal==144
+        return mother
+    ElseIf goal==110
+        return ref(0x812)
+    EndIf
+    return ice
+EndFunction
+
+Function guide(Quest story, Int goal)
+    If goal<=0 || goal==90 || goal==190 || goal==141
+        return
+    EndIf
+    ReferenceAlias marker=story.GetAlias(0) as ReferenceAlias
+    ObjectReference target=destination(goal)
+    If marker && target && marker.GetReference()!=target
+        marker.ForceRefTo(target)
+        ; Refresh a displayed objective once on upgrade or after passing through the door.
+        If story.IsObjectiveDisplayed(goal) && !story.IsObjectiveCompleted(goal)
+            story.SetObjectiveDisplayed(goal,true,true)
+        EndIf
+    EndIf
+EndFunction
+
+Function refreshGuide()
+    If secondObj>0
+        guide(second,secondObj)
+    ElseIf firstObj>0
+        guide(first,firstObj)
+    EndIf
+EndFunction
+
 Function objective(Int nextId)
     Quest story = first
     Int prev = firstObj
@@ -266,6 +314,7 @@ Function objective(Int nextId)
     If nextId == 90 || nextId == 190
         story.CompleteQuest()
     Else
+        guide(story,nextId)
         story.SetObjectiveDisplayed(nextId)
         story.SetActive()
     EndIf
@@ -1177,6 +1226,7 @@ Bool Function invitationReady()
 EndFunction
 
 Event OnUpdate()
+    refreshGuide()
     GlobalVariable bridge=local(0x1503) as GlobalVariable
     If !bridge || bridge.GetValue()!=1
         Debug.Trace("BSHome paused: CompanionCore event bridge unavailable")
@@ -1212,6 +1262,7 @@ Event OnUpdate()
                 threshold(false)
             EndIf
             phase=2
+            refreshGuide()
             firstEvening()
         ElseIf phase==3 && rested && inside()
             phase=4
@@ -1260,6 +1311,7 @@ Event OnUpdate()
                     threshold(true)
                 EndIf
                 phase=7
+                refreshGuide()
                 welcome()
                 supper()
                 lastLight()

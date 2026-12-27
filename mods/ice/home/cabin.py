@@ -219,6 +219,10 @@ def create(groups):
     outside(0x185B2, -345, -459, 6)
     outside(0x2D847, 78, -452, 132)
     outside(0x94E66, 88, -485, 140)
+    # Keep existing furniture IDs stable. Persistent markers also work in visited cells.
+    obj(0x3B, 512, 333, 36, key=0x830)
+    obj(0x3B, -512, 333, 36, key=0x831)
+    outside(0x3B, 0, -970, 18, 180, 0x832)
     outside(0x3B, 211, -535, 16, 180, 0x819)
     outside(0x3B, -118, -580, 18, 180, 0x81A)
     outside(0x3B, 158, -638, 20, 180, 0x81B)

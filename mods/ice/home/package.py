@@ -39,7 +39,19 @@ def quest(i, key, title, objectives):
     )
     for n, txt in objectives.items():
         body += sub("QOBJ", st.pack("<H", n)) + sub("FNAM", p(0)) + sub("NNAM", z(txt))
-    return record("QUST", H + i, 0, body + sub("ANAM", p(0)))
+        # One active objective per journal. Soul gems have no fixed source.
+        if n != 141:
+            body += sub("QSTA", p(0) + p(0))
+    body += sub("ANAM", p(int(bool(objectives))))
+    if objectives:
+        body += (
+            sub("ALST", p(0))
+            + sub("ALID", z("HomeDestination"))
+            + sub("FNAM", p(0x282))
+            + sub("VTCK", p(0))
+            + sub("ALED", b"")
+        )
+    return record("QUST", H + i, 0, body)
 
 
 def count(blob):

@@ -67,6 +67,22 @@ def verify():
             assert u(item(k, "REFR")["XTEL"]) == H + (0x80D + 0x80E - k)
         for k in [0x800, 0x801, 0x80F]:
             item(k, "QUST")
+        for quest, goals in ((0x800, {10, 20}), (0x801, {100, 110, 120, 130, 140, 142, 143, 144, 150})):
+            parts = byid[H + quest][2]
+            assert [v for k, v in parts if k == "ALST"] == [p(0)]
+            assert item(quest, "QUST")["ANAM"] == p(1)
+            targets = []
+            for key, data in parts:
+                if key == "QOBJ":
+                    goal = int.from_bytes(data, "little")
+                elif key == "QSTA":
+                    assert data == bytes(8)
+                    targets.append(goal)
+            assert targets == sorted(goals)
+        for marker in (0x830, 0x831, 0x832):
+            assert item(marker, "REFR")["NAME"] == p(0x3B)
+        assert "Event OnUpdate()\n    refreshGuide()" in source
+        assert "guide(story,nextId)\n        story.SetObjectiveDisplayed(nextId)" in source
         assert b"BSHomeStory" in item(0x80F, "QUST")["VMAD"]
         assert b"BSHSignal" in item(0x822, "REFR")["VMAD"]
         assert len(bundle.read("SEQ/BSHome.seq")) == 12
