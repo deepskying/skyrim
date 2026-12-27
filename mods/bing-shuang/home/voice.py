@@ -69,9 +69,9 @@ if __name__ == "__main__":
         del model
         gc.collect()
         torch.cuda.empty_cache()
-    # A clean, previously approved take gives the CPU model a shorter reference.
-    reference = read()['479']
-    if os.getenv('BSH_DEVICE') == 'cpu' and take(reference).exists():
+    # A clean, previously approved take gives the model a shorter reference.
+    reference = read()["479"]
+    if take(reference).exists():
         mom, phrase = take(reference), reference[2]
     ice = ST / "references/BingShuang-E2/E2.wav"
     ref, words = (

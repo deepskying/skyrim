@@ -1,8 +1,20 @@
-# 冰霜的家 · 2.4.2 开发测试包
+# 冰霜的家 · 2.5.1 开发测试包
 
 [蓝图与逐场对白](../story/Chapter-02.md) · [灯下留客](../story/Chapter-01.md) · [母亲与后续剧情](../story/Long-Night.md)
 
-本包在冰霜 2.4.2 上增加 BSHome.esp 和配套运行库。它是开发期增量包，缺少本体角色时无法独立使用。以 dev 的黎明守卫路线为测试目标。未在游戏中完成通关验证。
+本包在冰霜 2.5.0 上增加 BSHome.esp 和配套运行库。它是开发期增量包，缺少本体角色时无法独立使用。以 dev 的黎明守卫路线为测试目标。未在游戏中完成通关验证。
+
+## 2.5.1 · [临行守望](../story/Watch.md)
+
+与 2.5.0 本体配套，包含 BingShuang.dll 2.5.0 与可选镜头插件 BSWatch.dll 2.5.1。仅针对 SE 1.5.97。使用从未加载 BSHome.esp 的独立存档验证，优先选择出堡前。仅需一个小屋增量包。新旧包不得叠加。
+
+1. 首次进院随冰霜认印。重返时带上瑟拉娜。未在屋外触发时进屋补对白。若选择独行则照常送别，结界保持冰蓝色。
+2. 三人过夜后自动进入提议，无需选择恋爱选项。目标 141 收集三十颗原版已充能的大灵魂石（SoulGemGreaterFilled，0002E4FB），仅计这个物品记录。允许提前持有。空石、带额外灵魂数据的空石记录、特大灵魂石和黑灵魂石不计。开发测试可在独立存档中使用 `player.additem 0002E4FB 30`。
+3. 目标 142 回屋靠近冰霜。选择暂缓不会扣材料，约 24 秒后可再次确认。交付前再清点，一次交付。目标 143 可暂缓、用独立镜头、保留玩家视角或直接跳到施法结果。查看 144 后继续原送别。请在交付前另存以便比较各分支。
+4. 独立镜头使用原生自由视角，空格略过接下来的施法段落。未加载镜头插件仍能演出。检查第一/第三人称恢复、Improved Camera 和 Cinematic Idle Camera 兼容性，以及战斗、读档和离开小屋时镜头是否正确归还。室外全景延至出门，避免跨空间加载。触发后光弧短暂合拢，回访只保留双纹和室内冰晶。
+5. 检查母亲起身、拿杯、桌上的两个勾与拥抱对位。动作借用原版 idle，写字通过纸上出现笔迹表现。未告知瑟拉娜时不能听见第 139 句。结界防御、恒温、后续异常报警仍属故事设定，当前仅实现任务演出、外观与存档状态。
+
+新增 59 句，合计 420 句。试听位于 build/home 的 WatchProposal、WatchRitual、WatchMother、WatchHome 四个 WAV。Ward.png 是 Blender 外景预览，预览用平地和垫座代替原版山地。
 
 ## 2.4.2 · 血样约定
 
@@ -17,7 +29,7 @@
 
 ## 包与存档
 
-- 成品位于 `mods/bing-shuang/build/BingShuang-Home-2.4.2.zip`。用作 MO2 覆盖层时需保持原有 BingShuang.esp、BingShuangReturn.esp 及 BSReturn.dll 生效，并让测试包中的 SKSE/Plugins/BingShuang.dll 最终胜出。BSHome.esp 排在冰霜本体与同行故事之后。无需叠加其他瑟拉娜剧情模组。
+- 成品位于 `mods/bing-shuang/build/BingShuang-Home-2.5.1.zip`。用作 MO2 覆盖层时需保持原有 BingShuang.esp、BingShuangReturn.esp 及 BSReturn.dll 生效，并让测试包中的 SKSE/Plugins/BingShuang.dll 最终胜出。BSHome.esp 排在冰霜本体与同行故事之后。无需叠加其他瑟拉娜剧情模组。
 - 有效组合是 Skyrim SE 1.5.97、SKSE、Address Library、Dawnguard 及本地冰霜开发版。BSHome.esp 使用一个普通插件位。更新不改动插件顺序或存档文件。
 - 推荐使用出城堡前的独立手动存档。移除测试包时返回安装前存档。不要在已启动脚本的存档上反复拔插 ESP。
 - `build/home/Cottage.png` 为 Blender 模型检查图，场地、门板和照明是预览布景。游戏里的门、灯、床与家具使用本地游戏记录。Supper.wav、Mother.wav 和 Reunion.wav 是从最终对白拼接的试听，不包含配乐。
@@ -47,6 +59,9 @@
 D:/-dev-/VoiceStudio/environment/venv/Scripts/python.exe voice.py
 python speech.py
 python ../source/bs_native.py
+Push-Location ../native
+xmake build -F bs00.lua -y BSWatch
+Pop-Location
 python package.py
 python verify.py
 & ../../../reference/bow-tools/blender-4.5.13-windows-x64/blender.exe -b --python-exit-code 1 -P preview.py
@@ -54,4 +69,4 @@ python verify.py
 
 `*.lines` 各行依次是编号、演员、中文、英文。I 为冰霜 E2，S 为瑟拉娜 R3，M 为母亲。母亲使用本地 VoiceDesign 生成的原创参考音，随后与两位主角一样用 Base 分批合成。相同演员和英文的语句可复用音频。语音模型和参数改变时使用新的构建缓存。BSHomeStory.psc.in 中以 @ 加行号或范围描述连续对白，papyrus.py 根据实际音长生成并编译脚本。choices.txt 提供选项。
 
-`package.py` 只生成测试增量包。原来的 bs_install.py 只处理角色本体，不能替代本章部署。verify.py 检查记录编号、脚本和主题覆盖、传送门、选项、字幕、全部语音及口型、运行库与压缩包。构建后另用本机 SSEDump64 -check 检查 ESP，并在 Blender 中读回六个 NIF。未以静态检查替代实机验证。
+`package.py` 只生成测试增量包。原来的 bs_install.py 只处理角色本体，不能替代本章部署。verify.py 检查记录编号、脚本和主题覆盖、传送门、选项、字幕、全部语音及口型、运行库与压缩包。构建后另用本机 SSEDump64 -check 检查 ESP，并在 Blender 中读回十四个 NIF。未以静态检查替代实机验证。

@@ -2,7 +2,9 @@
 
 import math
 
+import ward
 from forms import fields, get, group, p, record, records, st, sub, z
+from geometry import Mesh
 
 H = 0x02000000
 C = H + 0x804
@@ -108,6 +110,8 @@ def create(groups):
             )
         )
 
+    for i, (name, _, bounds) in enumerate(ward.models(Mesh), 0xA01):
+        static(i, name, bounds)
     static(0x80A, "Cottage", (-610, -550, -120, 610, 470, 648))
     static(0x80B, "Timber", (-780, -515, 0, 780, 515, 276))
     static(0x82D, "Quilt", (-50, -70, 0, 50, 60, 30))
@@ -174,7 +178,7 @@ def create(groups):
             key = serial
             serial += 1
         assert serial < 0x1000
-        fixed = key < 0x840 or outside
+        fixed = key < 0x840 or key >= 0xA00 or outside
         arr = ext if outside else ins if fixed else temp
         payload = sub("NAME", p(base)) + extra
         if key == 0x822:
@@ -298,6 +302,7 @@ def create(groups):
         0x810,
     ):
         obj(0x3B, x, y, h, yaw, key)
+    ward.place(obj, outside, H)
     mesh, navinfo = nav()
     groups["NAVI"].append(navinfo)
     lighting = bytearray(92)

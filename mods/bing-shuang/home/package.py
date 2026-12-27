@@ -80,12 +80,20 @@ def build():
                 120: "私下与冰霜的母亲谈谈",
                 130: "商量今晚的床铺",
                 140: "留宿一晚，睡到次日清晨（4 至 12 点）",
+                141: "临行守望：收集三十颗已充能的大灵魂石",
+                142: "回到山中小屋，把三十颗已充能的大灵魂石交给冰霜",
+                143: "留在小屋，见证冰霜和瑟拉娜共同改良结界",
+                144: "看看冰霜母亲的身体状况",
                 150: "走出小屋，沿山路离开门前一段距离，与同伴下山",
             },
         ),
         quest(0x80F, "BSH", "", {}),
     ]
-    for i, name in [(0x802, "BSHomeMode"), (0x803, "BSHomeSample")]:
+    for i, name in [
+        (0xA00, "BSHWatchShot"),
+        (0x802, "BSHomeMode"),
+        (0x803, "BSHomeSample"),
+    ]:
         groups["GLOB"].append(
             record("GLOB", H + i, 0, ed(name) + sub("FNAM", b"f") + sub("FLTV", p(0)))
         )
@@ -178,6 +186,10 @@ def build():
     shutil.copyfile(
         HERE.parent / "native/build/windows/x64/release/BS00Native.dll",
         native / "BingShuang.dll",
+    )
+    shutil.copyfile(
+        HERE.parent / "native/build/windows/x64/release/BSWatch.dll",
+        native / "BSWatch.dll",
     )
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as a:
         for f in sorted(OUT.rglob("*")):

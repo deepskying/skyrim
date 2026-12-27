@@ -38,6 +38,18 @@ BSHSignal glow
 Bool offerSeen
 Bool visited
 Bool invited
+Bool wardIntro
+Bool wardGuest
+Bool wardReady
+Bool outsideShot
+Bool seatedForWatch
+Bool praisedBoth
+Bool waitSet
+Float waitBefore
+Int retryTicks
+Int lastCount=-1
+Form gems
+GlobalVariable cue
 
 Form Function local(Int id)
     return Game.GetFormFromFile(id,"BSHome.esp")
@@ -80,7 +92,18 @@ Bool Function near(Actor who)
 EndFunction
 
 Function speak(Actor who, Int id, Float duration)
+    If id>=78 && id<=91
+        If !viewing()
+            return
+        EndIf
+        who.Say(local(0x1000+id) as Topic)
+        Utility.Wait(duration)
+        return
+    EndIf
     While !calm() || !near(who) || (phase >= 2 && phase < 5 && !inside()) || (phase >= 7 && phase < 11 && !inside())
+        If id>=51 && id<=63 && inside() && who.GetParentCell()!=house
+            place(who,0x810)
+        EndIf
         Utility.Wait(1.2)
     EndWhile
     Topic speech = local(0x1000 + id) as Topic
@@ -623,6 +646,14 @@ Function breakfast()
                 @46
             EndIf
         EndIf
+        proposal()
+        return
+    EndIf
+    sendOff()
+EndFunction
+
+Function sendOff()
+    If together
         @48-50
         @454-457
     Else
@@ -650,8 +681,273 @@ Function breakfast()
     phase=11
 EndFunction
 
+Function pulseStones()
+    Int i=0
+    While i<6
+        ref(0xA30+i).EnableNoWait()
+        Utility.Wait(0.28)
+        i+=1
+    EndWhile
+    Utility.Wait(0.8)
+    While i>0
+        i-=1
+        ref(0xA30+i).DisableNoWait()
+    EndWhile
+EndFunction
+
+Function threshold(Bool visitor)
+    If visitor
+        wardGuest=true
+        If !inside()
+            place(ice,0x81A)
+            pulseStones()
+        EndIf
+        @57
+        ask(72)
+        @58 59
+        ref(0xA40).EnableNoWait()
+        @60 61
+        ref(0xA40).DisableNoWait()
+        @62 63
+    Else
+        wardIntro=true
+        ref(0xA40).EnableNoWait()
+        @51
+        ref(0xA40).DisableNoWait()
+        ask(70)
+        @52
+        ask(71)
+        @53 54
+        ask(80)
+        @55
+        pulseStones()
+        @56
+    EndIf
+EndFunction
+
+Function proposal()
+    @64-74
+    ask(73)
+    @75
+    ask(74)
+    @76 77
+    gems=Game.GetForm(0x2E4FB)
+    objective(141)
+    phase=13
+    place(ice,0xA48)
+    place(serana,0xA46)
+    waitBefore=serana.GetActorValue("WaitingForPlayer")
+    If serana.IsPlayerTeammate() && waitBefore==0
+        serana.SetActorValue("WaitingForPlayer",1)
+        waitSet=true
+        serana.EvaluatePackage()
+    EndIf
+    If player.GetItemCount(gems)<30
+        ask(79)
+    EndIf
+EndFunction
+
+Function collect()
+    Int have=player.GetItemCount(gems)
+    If have<30
+        If secondObj!=141
+            second.SetObjectiveDisplayed(142,false)
+            second.SetObjectiveCompleted(141,false)
+            second.SetObjectiveDisplayed(141)
+            secondObj=141
+        EndIf
+        If have!=lastCount
+            Debug.Notification("临行守望 · 已充能的大灵魂石 " + have + "/30")
+            lastCount=have
+        EndIf
+        return
+    EndIf
+    If secondObj!=142
+        objective(142)
+    EndIf
+    If !inside() || !near(ice) || !near(mother)
+        return
+    EndIf
+    If !near(serana) && serana.IsPlayerTeammate() && !serana.IsInCombat() && !serana.GetCurrentScene()
+        place(serana,0xA46)
+        Utility.Wait(1)
+    EndIf
+    If !near(serana) || player.GetDistance(ice)>450
+        return
+    EndIf
+    If ask(75)!=0
+        retryTicks=12
+        return
+    EndIf
+    If player.GetItemCount(gems)<30 || !inside()
+        return
+    EndIf
+    phase=14
+    player.RemoveItem(gems,30)
+    objective(143)
+    place(ice,0xA45)
+    place(serana,0xA46)
+    ; Clear the chair left by the first dinner from the casting circle.
+    If !ref(0x820).IsFurnitureInUse()
+        ref(0x820).MoveTo(ref(0xA4D))
+    EndIf
+    If waitSet
+        serana.SetActorValue("WaitingForPlayer",waitBefore)
+        waitSet=false
+        serana.EvaluatePackage()
+    EndIf
+EndFunction
+
+Function shot(Int n)
+    If cue.GetValue()>0
+        cue.SetValue(n)
+    EndIf
+EndFunction
+
+Bool Function viewing()
+    return cue.GetValue()>=0 && inside() && calm() && near(ice) && near(serana) && near(mother)
+EndFunction
+
+Function perform()
+    Int view=ask(76)
+    cue=local(0xA00) as GlobalVariable
+    cue.SetValue(0)
+    If !ref(0x820).IsFurnitureInUse() && mother.GetSitState()==0 && ref(0x820).GetDistance(ref(0xA4D))<40
+        place(mother,0xA4E)
+        seatedForWatch=ref(0x820).Activate(mother,true)
+        Utility.Wait(1.5)
+    EndIf
+    If view==2 || !viewing()
+        return
+    EndIf
+    place(ice,0xA45)
+    place(serana,0xA46)
+    ice.SetLookAt(serana)
+    serana.SetLookAt(ice)
+    If view==0
+        cue.SetValue(1)
+    EndIf
+    @78-80
+    If !viewing()
+        return
+    EndIf
+    shot(2)
+    Idle ritual=Game.GetForm(0xF1AA0) as Idle
+    ice.PlayIdle(ritual)
+    ref(0xA41).EnableNoWait()
+    (Game.GetForm(0xABF08) as EffectShader).Play(ice,5)
+    Int i=0
+    While i<6 && viewing()
+        ref(0xA50+i).Enable()
+        ref(0xA50+i).TranslateToRef(ref(0xA60+i),32.0)
+        Utility.Wait(0.42)
+        i+=1
+    EndWhile
+    @81 82
+    If !viewing()
+        return
+    EndIf
+    shot(3)
+    serana.PlayIdle(ritual)
+    ref(0xA42).EnableNoWait()
+    (Game.GetForm(0xABEFF) as EffectShader).Play(serana,5)
+    @83-85
+    If !viewing()
+        return
+    EndIf
+    shot(4)
+    ref(0xA52).Disable()
+    Utility.Wait(0.38)
+    ref(0xA52).Enable()
+    @86-88
+    If !viewing()
+        return
+    EndIf
+    shot(5)
+    ref(0xA44).Enable()
+    ref(0xA44).TranslateToRef(ref(0xA47),25)
+    ref(0xA43).EnableNoWait()
+    Utility.Wait(3.8)
+    shot(6)
+    @89-91
+    If viewing()
+        shot(8)
+        Utility.Wait(2.6)
+    EndIf
+EndFunction
+
+Function finishWard()
+    If seatedForWatch && inside() && mother.GetSitState()==3 && ref(0x820).IsFurnitureInUse()
+        ref(0x820).Activate(mother,true)
+        Utility.Wait(2.5)
+    EndIf
+    outsideShot=cue.GetValue()>0
+    cue.SetValue(0)
+    ice.ClearLookAt()
+    serana.ClearLookAt()
+    Debug.SendAnimationEvent(ice,"IdleForceDefaultState")
+    Debug.SendAnimationEvent(serana,"IdleForceDefaultState")
+    Int i=0
+    While i<6
+        ref(0xA50+i).StopTranslation()
+        ref(0xA50+i).DisableNoWait()
+        ref(0xA20+i).EnableNoWait()
+        i+=1
+    EndWhile
+    ref(0xA41).DisableNoWait()
+    ref(0xA42).DisableNoWait()
+    ref(0xA43).DisableNoWait()
+    ref(0xA44).StopTranslation()
+    ref(0xA44).MoveTo(ref(0xA4B))
+    ref(0xA44).EnableNoWait()
+    wardReady=true
+    objective(144)
+    While !inside() || !calm() || !near(mother) || !near(ice) || !near(serana)
+        Utility.Wait(1.0)
+    EndWhile
+    heal()
+    @92
+    mother.PlayIdle(Game.GetForm(0xFD68B) as Idle)
+    @93
+    place(mother,0xA48)
+    If !sharedHome
+        ref(0xA81).EnableNoWait()
+    EndIf
+    ref(0xA80).EnableNoWait()
+    @94
+    place(ice,0xA49)
+    place(serana,0xA4A)
+    ice.PlayIdleWithTarget(Game.GetForm(0xF4699) as Idle,serana)
+    @95 96
+    If ask(77)==1
+        praisedBoth=true
+        closeToIce=true
+        closeToSerana=true
+    EndIf
+    @97-100 135 136
+    If ask(78)==0
+        @137 138
+        If knows
+            @139
+        EndIf
+    EndIf
+    @140
+    (Game.GetForm(0x1C858) as EffectShader).Play(serana,2)
+    @141-143
+EndFunction
+
 Function goodbye()
     place(mother,0x819)
+    If wardReady
+        If outsideShot
+            cue.SetValue(7)
+        EndIf
+        ref(0xA82).EnableNoWait()
+        pulseStones()
+        Utility.Wait(3.0)
+        cue.SetValue(0)
+        ref(0xA82).DisableNoWait()
+    EndIf
     If together
         @472 473
         ask(57)
@@ -699,7 +995,13 @@ Event OnUpdate()
             Else
                 delay=90.0
             EndIf
+        ElseIf phase==1 && !inside() && !wardIntro && near(ice) && player.GetDistance(ref(0x819))<1050
+            threshold(false)
         ElseIf phase==1 && inside()
+            If !wardIntro
+                place(ice,0x810)
+                threshold(false)
+            EndIf
             phase=2
             firstEvening()
         ElseIf phase==3 && rested && inside()
@@ -712,6 +1014,8 @@ Event OnUpdate()
             EndIf
         ElseIf phase==5 && !inside() && reunion.GetStage()>=20 && (near(serana) || reunion.GetStage()>=50)
             signal()
+        ElseIf phase==6 && !inside() && !wardGuest && near(serana) && player.GetDistance(ref(0x819))<1050
+            threshold(true)
         ElseIf phase==6 && inside()
             Utility.Wait(3)
             together=near(serana)
@@ -721,6 +1025,10 @@ Event OnUpdate()
                 together=near(serana)
             EndIf
             If together || ask(59)==1
+                If together && !wardGuest
+                    place(ice,0x810)
+                    threshold(true)
+                EndIf
                 phase=7
                 welcome()
                 supper()
@@ -736,6 +1044,20 @@ Event OnUpdate()
         ElseIf phase==9 && rested && inside()
             phase=10
             breakfast()
+        ElseIf retryTicks>0
+            retryTicks-=1
+        ElseIf phase==13
+            collect()
+        ElseIf phase==14 && inside() && near(ice) && near(serana) && near(mother)
+            If ask(82)==0
+                phase=15
+                perform()
+                finishWard()
+                phase=10
+                sendOff()
+            Else
+                retryTicks=12
+            EndIf
         ElseIf phase==11 && !inside() && player.GetDistance(ref(0x819)) < 1500
             If !near(ice) && ice.IsPlayerTeammate() && ice.GetParentCell()==house
                 place(ice,0x81A)

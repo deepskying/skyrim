@@ -8,7 +8,10 @@ from io_scene_nifly.pyn.pynifly import NifFile
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
+from math import radians
+
 from geometry import glow, palette
+from ward import stones
 
 root = Path(__file__).resolve().parents[1] / "build/home"
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -36,7 +39,7 @@ def material(key, col):
 assets = (
     Path(sys.argv[sys.argv.index("--") + 1]).resolve()
     if "--" in sys.argv
-    else root / "data-2.4.1"
+    else root / "data-2.5.1"
 )
 for path in (assets / "meshes/BSHome").glob("*.nif"):
     f = NifFile(str(path))
@@ -49,7 +52,7 @@ for path in (assets / "meshes/BSHome").glob("*.nif"):
             max(t) < len(s.verts) for t in s.tris
         )
         assert all((assets / p).exists() for p in s.textures.values() if p)
-        if path.stem != "Cottage":
+        if path.stem not in ("Cottage", "WatchStone", "LifeRune", "Canopy"):
             continue
         me = bpy.data.meshes.new(s.name)
         me.from_pydata([tuple(x * 0.01 for x in v) for v in s.verts], [], s.tris)
@@ -57,6 +60,16 @@ for path in (assets / "meshes/BSHome").glob("*.nif"):
         o = bpy.data.objects.new(s.name, me)
         scene.collection.objects.link(o)
         o.data.materials.append(material(s.name, palette[s.name]))
+        if path.stem in ("WatchStone", "LifeRune"):
+            for i, (x, y, z) in enumerate(stones):
+                ob = o if i == 0 else o.copy()
+                if i:
+                    scene.collection.objects.link(ob)
+                ob.location = (x * 0.01, y * 0.01, z * 0.01)
+                ob.rotation_euler.z = radians((0, 90, 180, 180, 270, 0)[i])
+            continue
+        if path.stem == "Canopy":
+            continue
         bevel = o.modifiers.new("Hand cut", "BEVEL")
         bevel.width = 0.008
         bevel.segments = 2
@@ -69,6 +82,14 @@ def block(xyz, dims, color):
 
 
 block((0, 0, -0.19), (55, 55, 0.35), (96, 106, 93))
+# Represent the uneven footings on the studio floor.
+for x, y, z in stones:
+    if z > 16:
+        block(
+            (x * 0.01, y * 0.01, (z - 16) * 0.005),
+            (0.77, 0.73, (z - 16) * 0.01),
+            (65, 77, 81),
+        )
 block((0, -4.1, 0.88), (0.98, 0.08, 1.76), (70, 43, 30))
 for j in range(6):
     block((-0.4 + j * 0.16, -4.15, 0.88), (0.15, 0.03, 1.74), (104, 62, 35))
@@ -84,11 +105,11 @@ for x in (-2.4, 2.4, 0.77):
     a.color = (1, 0.46, 0.18)
     a.energy = 125
     a.shadow_soft_size = 0.46
-bpy.ops.object.camera_add(location=(10, -16.5, 7.4))
+bpy.ops.object.camera_add(location=(9, -24, 10))
 cam = scene.camera = bpy.context.object
-cam.data.lens = 43
+cam.data.lens = 36
 cam.rotation_euler = (
-    (Vector((0, 0, 2.1)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    (Vector((0, 0, 3.3)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 )
-scene.render.filepath = str(root / "Cottage.png")
+scene.render.filepath = str(root / "Ward.png")
 bpy.ops.render.render(write_still=True)

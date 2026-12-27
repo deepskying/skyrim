@@ -98,6 +98,42 @@ def verify():
             durations[role] += seconds
             counts[role] += 1
         assert not expected
+        assert set(range(51, 101)) | set(range(135, 144)) <= set(map(int, lines))
+        assert set(range(70, 81)) | {82} <= answers
+        assert bundle.read("SKSE/Plugins/BSWatch.dll")[:2] == b"MZ"
+        item(0xA00, "GLOB")
+        for k in range(0xA01, 0xA09):
+            mesh = item(k, "STAT")["MODL"][:-1].decode().replace(chr(92), "/")
+            assert "meshes/" + mesh in names
+        for i in range(6):
+            for base, stat, off in (
+                (0xA10, 0xA01, False),
+                (0xA20, 0xA02, True),
+                (0xA30, 0xA03, True),
+                (0xA50, 0x80C, True),
+                (0xA60, None, False),
+            ):
+                j = base + i
+                rec = item(j, "REFR")
+                assert byid[H + j][1] & 1024 and bool(byid[H + j][1] & 2048) == off
+                assert u(rec["NAME"]) == (H + stat if stat else 0x3B)
+        assert source.count("RemoveItem(gems,30)") == 1
+        collect = source.split("Function collect()")[1].split("EndFunction")[0]
+        assert (
+            collect.index("ask(75)")
+            < collect.index("GetItemCount(gems)<30")
+            < collect.index("phase=14")
+            < collect.index("RemoveItem")
+        )
+        assert (
+            "If knows"
+            in source.split("Function finishWard()")[1].split("EndFunction")[0]
+        )
+        assert source.index("perform()\n                finishWard()") < source.index(
+            "phase==11 && !inside()"
+        )
+        for n in range(141, 145):
+            assert ("QOBJ", n.to_bytes(2, "little")) in byid[H + 0x801][2]
         print(
             len(names),
             "files",
@@ -109,6 +145,10 @@ def verify():
             dict(durations),
         )
         for name, keys in [
+            ("WatchProposal", "64 65 66 67 68 69 70 71 72 73 74"),
+            ("WatchRitual", "78 79 80 81 82 83 84 85 86 87 88 89 90 91"),
+            ("WatchMother", "92 93 94 95 96 97 98 99 100 135 136"),
+            ("WatchHome", "140 141 142 143"),
             ("TwoMages", "11 12 13 14 15 16 17 18"),
             ("Morning", "27 28 29 30 31 32 33 34 35"),
             ("WindowSeat", "37 38 39 40 41 42 43 44 45"),

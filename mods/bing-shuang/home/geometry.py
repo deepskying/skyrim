@@ -5,6 +5,8 @@ import random
 import struct
 from collections import defaultdict
 
+import ward
+
 
 def pack(fmt, *v):
     return struct.pack("<" + fmt, *v)
@@ -27,6 +29,8 @@ def unit(v):
 
 
 palette = {
+    "snow": (203, 216, 227),
+    "rose": (255, 93, 117),
     "oak": (108, 66, 39),
     "beam": (63, 37, 25),
     "brass": (182, 128, 57),
@@ -41,7 +45,7 @@ palette = {
     "pine": (36, 83, 74),
     "paper": (192, 148, 95),
 }
-glow = {"pane": 1.45, "frost": 0.82, "rim": 2.1}
+glow = {"rose": 1.25, "pane": 1.45, "frost": 0.82, "rim": 2.1}
 
 
 class Mesh:
@@ -407,6 +411,7 @@ def make(out):
     dest = out / "meshes/BSHome"
     dest.mkdir(exist_ok=True, parents=True)
     for name, model in [
+        *((name, model) for name, model, _ in ward.models(Mesh)),
         ("Cottage", house()),
         ("Timber", interior()),
         ("Resonance", jewel()),
