@@ -121,8 +121,6 @@ def scene(index, ids, rows):
 
 
 def options():
-    # Persistent player-initiated branch, independent of ask() and its message fallback.
-    yield 58, 0, "你接下来有什么打算？", ROLES.index("I")
     for line in (HERE / "choices.txt").read_text("utf-8-sig").splitlines():
         if not line:
             continue
@@ -138,7 +136,34 @@ def cond(fn, arg, value=1):
     return sub("CTDA", st.pack("<IfIIIIII", 0, value, fn, arg, 0, 0, 0, 0xFFFFFFFF))
 
 
+# Use the running BSH controller, not the temporary scene cast. Keep the old
+# manual topic IDs and reserve the adjacent slot for the blocking greeting.
+INVITES = ((0x31D0, "Plans", 1), (0x31D1, "Invite", 2))
+
+
+def add_invitations(groups, rows):
+    owner = H + 0x80F
+    for n, name, flag in INVITES:
+        info, branch, dial = H + n, H + n + 0x400, H + n + 0x800
+        groups["DLBR"].append(record("DLBR", branch, 0,
+            ed("BSH" + name + "Branch") + sub("QNAM", p(owner)) + sub("TNAM", p(0))
+            + sub("DNAM", p(flag)) + sub("SNAM", p(dial))))
+        topic = (ed(name) + sub("FULL", z("你接下来有什么打算？"))
+                 + sub("PNAM", st.pack("<f", 100)) + sub("BNAM", p(branch))
+                 + sub("QNAM", p(owner)) + sub("DATA", p(0)) + sub("SNAM", b"CUST")
+                 + sub("TIFC", p(1)))
+        body = sub("ENAM", p(0x200)) + sub("TPIC", p(dial)) + sub("PNAM", p(0)) + sub("CNAM", bytes(1))
+        for pos in range(1, 4):
+            body += (sub("TRDT", st.pack("<IIIB3xIB3x", 0, 0, 0, pos, 0, 0))
+                     + sub("NAM1", z(rows[str(100 + pos)][1])) + sub("NAM2", bytes(1)) + sub("NAM3", bytes(1)))
+        body += cond(72, 0x03000805) + cond(74, H + 0x1505)
+        if flag == 2:
+            body += cond(74, H + 0x1506)
+        groups["DIAL"].append(record("DIAL", dial, 0, topic) + group(p(dial), 7, record("INFO", info, 0, body)))
+
+
 def add_dialogue(groups, rows):
+    add_invitations(groups, rows)
     def add(k, n, data):
         groups[k].append(record(k, H + n, 0, data))
 
@@ -157,7 +182,7 @@ def add_dialogue(groups, rows):
             + sub("ALED", b"")
         )
     add("QUST", 0x1502, owner)
-    for n in [0x1500, 0x1501, 0x1503, 0x1504, *(0x1600 + int(k) for k in rows)]:
+    for n in [0x1500, 0x1501, 0x1503, 0x1504, 0x1505, 0x1506, 0x1507, *(0x1600 + int(k) for k in rows)]:
         add("GLOB", n, ed(f"BSHState{n}") + sub("FNAM", b"f") + sub("FLTV", p(0)))
     index = 0
     for ids in blocks():

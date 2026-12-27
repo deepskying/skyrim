@@ -1,4 +1,4 @@
-from home_dialogue import add_dialogue
+from home_dialogue import INVITES, add_dialogue
 import collections
 import re
 import shutil
@@ -170,6 +170,14 @@ def build():
             shutil.copyfile(
                 path, folder / f"bshtalk__{info - H:08x}_1{path.suffix}"
             )
+    for n, name, _ in INVITES:
+        for pos in range(1, 4):
+            for ext in ("wav", "lip"):
+                src = OUT / "Sound/Voice/BSHome.esp/BSIceVoice" / f"bshtalk__{0x1200+100+pos:08x}_1.{ext}"
+                for voice in ("BSIceVoice", "FemaleYoungEager"):
+                    dest = src.parent.parent / voice / f"bsh_{name.lower()}_{n:08x}_{pos}.{ext}"
+                    dest.parent.mkdir(exist_ok=True)
+                    shutil.copyfile(src, dest)
     order = [
         "GLOB",
         "MISC",

@@ -84,8 +84,10 @@ void options(bool show)
         }
     }
 }
+#include "home_invite.inl"
 void reset()
 {
+    invite.playing = 0;
     memory = {};
     context = {};
     journey = {};
@@ -118,6 +120,8 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
         bool end = e->type == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd;
         auto b = actor(bing);
         auto s = actor(dg + 0x2b74);
+        if (who == bing && invite.topic(id, end, b))
+            return ok;
         if (end && id == dg + 0x10a6f)
             m.heardQuestion = nearPlayer(b, 1600) && b->IsPlayerTeammate();
         if (end && id == dg + 0x10a6d && m.heardQuestion)
@@ -293,6 +297,7 @@ void tick(RE::PlayerCharacter *p)
     }
     options((!promiseState || phase == 4) && finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
     bool busy = cc::busy();
+    invite.refresh(finished, phase == 4, party && !inside && !busy && !p->IsInCombat() && !b->IsInCombat());
     // A pair recruited after the escort may never have started the sample quest.
     if (busy || (promiseState && phase != 2 && phase != 4 && !(finished && phase == 0))) {
         if (party && !alone)
@@ -457,6 +462,7 @@ void message(SKSE::MessagingInterface::Message *event)
     {
         loaded = true;
         lastBlock = nullptr;
+        invite.onLoad();
         play = {};
     }
     if (event->type != M::kDataLoaded)
@@ -470,6 +476,7 @@ void message(SKSE::MessagingInterface::Message *event)
     entrance = d->LookupForm<RE::TESObjectREFR>(0x2888, "Dawnguard.esm");
     bs = d->LookupFormID(0xc01, base) - 1;
     promiseState = d->LookupForm<RE::TESGlobal>(0xa03, base);
+    invite.init(d);
     ret = d->LookupFormID(0xa01, home) - 1;
     if (d->LookupModByName("SeranaNocturne.esp"))
         sn = d->LookupFormID(0xb81, "SeranaNocturne.esp") - 1;
@@ -511,7 +518,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.5", cs != 0, magicReady, lessonsReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.6", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
 

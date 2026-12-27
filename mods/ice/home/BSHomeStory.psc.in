@@ -58,7 +58,8 @@ Int visitPlan
 Bool soloWait
 Float soloBefore
 Int offerSeconds
-Bool offerArmed
+Bool offerArmed ; legacy menu state
+Bool autoOpened
 
 Form Function local(Int id)
     return Game.GetFormFromFile(id,"BSHome.esp")
@@ -1182,47 +1183,35 @@ Function goodbye()
     RegisterForSingleUpdate(20)
 EndFunction
 
-; The native choice listener clears question and sets answer on topic begin.
-; Keep the branch available while the player is talking to Ice, but start the
-; voiced scene only once the dialogue menu has closed.
+; The regular topic is controlled by IceReturn.dll. Only the automatic
+; greeting uses a timer, and only while Ice can safely face the player.
 Bool Function invitationReady()
-    Bool eligible=sample.GetValue()>0 && (escort.IsCompleted() || escort.GetStage()>=200) && ice.IsPlayerTeammate() && !player.IsInInterior()
-    If !eligible && !offerArmed && offerSeconds==0
+    GlobalVariable done=local(0x1507) as GlobalVariable
+    If done.GetValue()==1
+        return true
+    EndIf
+    GlobalVariable available=local(0x1505) as GlobalVariable
+    If available.GetValue()!=1 || !calm() || !near(ice) || player.IsWeaponDrawn() || autoOpened
         return false
     EndIf
-    GlobalVariable question=local(0x1500) as GlobalVariable
-    GlobalVariable answer=local(0x1501) as GlobalVariable
-    If !eligible
-        If question.GetValue()==58
-            question.SetValue(0)
-        EndIf
-        offerArmed=false
-        offerSeconds=0
+    If player.GetWorldSpace()!=(Game.GetForm(60) as WorldSpace) || (near(serana) && reunion.GetStage()<20)
         return false
     EndIf
-    If !offerArmed && (near(ice) || ice.IsInDialogueWithPlayer()) && bindCast()
-        answer.SetValue(0)
-        offerArmed=true
-        question.SetValue(58)
-    EndIf
-    If !calm() || !near(ice)
+    If offerSeconds<25
+        offerSeconds+=1
         return false
     EndIf
-    Bool chosen=offerArmed && answer.GetValue()==1
-    If !chosen
-        If player.GetWorldSpace()!=(Game.GetForm(60) as WorldSpace) || (near(serana) && reunion.GetStage()<20)
-            return false
-        EndIf
-        If offerSeconds<25
-            offerSeconds+=1
-            return false
-        EndIf
+    If player.GetDistance(ice)>300 || !ice.HasLOS(player) || ice.IsBleedingOut()
+        return false
     EndIf
-    question.SetValue(0)
-    answer.SetValue(0)
-    offerArmed=false
-    Debug.Trace("BSHome invitation manual="+chosen)
-    return true
+    GlobalVariable greeting=local(0x1506) as GlobalVariable
+    greeting.SetValue(1)
+    autoOpened=true
+    Debug.Trace("BSHome opening Ice invitation dialogue")
+    ice.Activate(player)
+    Utility.Wait(1.5)
+    greeting.SetValue(0)
+    return false
 EndFunction
 
 Event OnUpdate()
@@ -1249,10 +1238,13 @@ Event OnUpdate()
             EndIf
             If invitationReady()
                 hasSample=true
+                ;/ Keep legacy scene IDs 419-421 for saves in the old conversation.
                 @101-103
+                /;
                 ref(0x825).AddToMap(false)
                 objective(10)
                 phase=1
+                Debug.Trace("BSHome objective 10 started")
             EndIf
         ElseIf phase==1 && !inside() && !wardIntro && near(ice) && player.GetDistance(ref(0x819))<1050
             threshold(false)

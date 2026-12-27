@@ -1,12 +1,13 @@
 """Verify the playable package and make a short local three-voice audition."""
 
-from home_dialogue import MENUS, blocks, options, actor as role_slot, cond, OWNER
+from home_dialogue import INVITES, MENUS, blocks, options, actor as role_slot, cond, OWNER
 import array
 import io
 import wave
 
 from forms import fields, records, p
 from bs_scene_audio import check_scene_audio
+from mesh_patch import verify_meshes
 from package import WORK, H, archive, collections, count, re, read, u, z, zipfile
 from speech import lips
 
@@ -17,6 +18,7 @@ def verify():
     answers = {int(n) for n in re.findall(r"ask\((\d+)\)", source)}
     with zipfile.ZipFile(archive) as bundle:
         assert not bundle.testzip()
+        verify_meshes(bundle)
         types = {"I": "BSIceVoice", "M": "FemaleOldKindly", "S": "DLC1SeranaVoice"}
         check_scene_audio(
             bundle,
@@ -89,7 +91,7 @@ def verify():
         for script in ("BSHomeStory", "BSHSignal"):
             assert len(bundle.read("Scripts/" + script + ".pex")) > 300
         assert set(re.findall(r"@([0-9]+)", source)) == set()
-        assert len([n for n in names if n.endswith(".wav")]) == len(lines)
+        assert len([n for n in names if n.endswith(".wav")]) == len(lines) + 12
         expected = {k for k in lines}
         counts = collections.Counter()
         durations = collections.Counter()
@@ -159,9 +161,28 @@ def verify():
         assert "While heard.GetValue()!=1" in source
         assert set(MENUS) <= answers
         assert 58 not in answers and 58 not in MENUS
-        assert [o for o in options() if o[0] == 58] == [(58, 0, "你接下来有什么打算？", 0)]
-        assert source.count("speak(ice, 101,") == 1
-        assert "question.SetValue(58)" in source and "If invitationReady()" in source
+        assert "question.SetValue(58)" not in source and "ice.Activate(player)" in source
+        assert "speak(ice, 101," not in re.sub(r";/.*?/;", "", source, flags=re.S)
+        for g in range(0x1505, 0x1508):
+            assert item(g, "GLOB")["FLTV"] == p(0)
+        for n, name, flag in INVITES:
+            branch = item(n + 0x400, "DLBR")
+            dial = item(n + 0x800, "DIAL")
+            assert branch["DNAM"] == p(flag) and branch["SNAM"] == p(H + n + 0x800)
+            assert branch["QNAM"] == dial["QNAM"] == p(H + 0x80F)
+            assert dial["EDID"] == z(name) and dial["FULL"] == z("你接下来有什么打算？")
+            assert item(n, "INFO")["TPIC"] == p(H + n + 0x800)
+            assert [v for k,v in byid[H+n][2] if k=="NAM1"] == [z(lines[str(i)][1]) for i in (101,102,103)]
+            gates = [cond(72, 0x03000805)[6:], cond(74, H + 0x1505)[6:]]
+            if flag == 2:
+                gates.append(cond(74, H + 0x1506)[6:])
+            assert [v for k,v in byid[H+n][2] if k=="CTDA"] == gates
+            for pos in range(1,4):
+                for ext in ("wav", "lip"):
+                    root = "Sound/Voice/BSHome.esp"
+                    original = bundle.read(f"{root}/BSIceVoice/bshtalk__{0x1200+100+pos:08x}_1.{ext}")
+                    for voice in ("BSIceVoice", "FemaleYoungEager"):
+                        assert bundle.read(f"{root}/{voice}/bsh_{name.lower()}_{n:08x}_{pos}.{ext}") == original
         assert len(byid) == len(all_records)
         item(0x1502, "QUST")
         expected_entries = []
