@@ -25,7 +25,7 @@ EXTRA = {
     "CompanionStories.esp": "SeranaNocturne.esp",
     "CompanionStoriesClaw.esp": "SeranaNocturne.esp",
 }
-VERSIONS = ["1.0.0", "3.0.0", "1.1.0", "1.0.0"]
+VERSIONS = ["1.1.0", "3.1.0", "1.1.1", "1.1.0"]
 
 
 def core():
@@ -47,7 +47,7 @@ def core():
         for i, name in enumerate(names)
     )
     h = sub("HEDR", struct.pack("<fII", 1.7, len(names) + 1, 0x811)) + sub(
-        "CNAM", z("CompanionCore 1.0.0")
+        "CNAM", z("CompanionCore "+VERSIONS[0])
     )
     return record(
         "TES4", 0, 0x201, h + sub("MAST", z("Skyrim.esm")) + sub("DATA", bytes(8))
@@ -267,6 +267,38 @@ def compile_script(path, package):
     )
 
 
+PREVIOUS = ["1.0.0", "3.0.0", "1.1.0", "1.0.0"]
+STORIES = [
+    (1, CS / "build/Claw/BingShuangClaw-0.8.0.zip"),
+    (2, CS / "build/Claw/SeranaNocturneClaw-0.8.0.zip"),
+    (3, CS / "build/Claw/CompanionStoriesClaw-0.8.0.zip"),
+]
+
+
+def story_build():
+    """Keep unrelated role scripts and native binaries at their released versions."""
+    for name, version in zip(NAMES, PREVIOUS):
+        dest = OUT / name
+        with ZipFile(OUT / f"{name}-{version}.zip") as base:
+            assert base.testzip() is None
+            if dest.exists():
+                assert dest.resolve().parent == OUT.resolve() and not dest.is_symlink()
+                shutil.rmtree(dest)
+            for path in base.namelist():
+                if "Claw.esp" not in path and not path.endswith("Claw.seq"):
+                    base.extract(path, dest)
+    core_dir = OUT / NAMES[0]
+    (core_dir / CORE).write_bytes(core())
+    shutil.copyfile(
+        CS / "native/build/windows/x64/release/CSClaw.dll",
+        core_dir / "SKSE/Plugins/CSClaw.dll",
+    )
+    compile_script(CS / "source/CSClawBridge.psc", NAMES[0])
+    for index, src in STORIES:
+        inputs(NAMES[index], src)
+    archives()
+
+
 def build():
     for name in NAMES:
         dest = OUT / name
@@ -307,9 +339,7 @@ def build():
         (2, SN / "build/SeranaNocturne-1.1.0.zip"),
         (3, CS / "build/CompanionStories-0.4.1.zip"),
         (3, ICE / "build/BingShuang-College-2.0.0.zip"),
-        (1, CS / "build/Claw/BingShuangClaw-0.7.0.zip"),
-        (2, CS / "build/Claw/SeranaNocturneClaw-0.7.0.zip"),
-        (3, CS / "build/Claw/CompanionStoriesClaw-0.7.0.zip"),
+        *STORIES,
     ]:
         print(src, flush=True)
         inputs(NAMES[index], src)
@@ -330,4 +360,7 @@ def archives(only=None):
 
 
 if __name__ == "__main__":
-    build()
+    if sys.argv[1:] == ["--stories"]:
+        story_build()
+    else:
+        build()

@@ -1,0 +1,318 @@
+# BarrowAgain
+plain|一座诺德古墓，里面放着一件很重要的东西。|An old Nord tomb. Something terribly important inside.
+plain|听着耳熟吗？|Sound familiar?
+E2|黄金龙爪？|The Golden Claw?
+plain|还有龙石。|And the Dragonstone.
+E2|这次是号角。|It's a horn this time.
+plain|谢谢你，冰霜。这下完全不同了。|Thank you, Ice. That changes everything.
+# KnowWhat|至少这次知道要找什么。
+plain|上次我们也知道。|We knew last time.
+E2|……她说得对。|She has a point.
+# WaitOutside|要不你在外面等我们？
+plain|然后错过你们俩踩中机关的样子？|And miss the sight of you two stepping on a trap?
+plain|想都别想。|Not a chance.
+# Excited|冰霜，你好像很期待。
+E2|我想看看灰胡子的创始人，给后来的人留下了什么。|I'd like to see what the founder of the Greybeards left behind.
+plain|瞧。已经知道谁会最后一个出来了。|Well, we know who'll be the last one out.
+# Jurgen|你们听过约根·唤风的故事吗？
+E2|他曾经是个很厉害的舌人。|He was a very powerful Tongue.
+E2|后来，他花了很长时间想，自己该在什么时候开口。|Then he spent years thinking about when he ought to speak.
+plain|有本事做到的事，未必就该去做。|Just because you can do something doesn't mean you should.
+E2|嗯。|Yes.
+plain|你居然同意？|You agree?
+E2|为什么不同意？|Why wouldn't I?
+plain|我还以为你会说，至少应该先试试看。|I thought you'd say it was worth trying at least once.
+E2|……我确实想过。|I did think it.
+# UEntry
+E2|小心，这里有别人。|Careful. Someone else is here.
+plain|看来咱们来得不巧。|Looks like we picked a bad time.
+# Necros|死灵法师怎么敢进尸鬼的墓穴？
+plain|因为每个死灵法师都觉得，自己能控制这里的东西。|Every necromancer thinks they can control whatever's in here.
+E2|你呢？|And you?
+plain|我？|Me?
+E2|你能控制它们吗？|Could you control them?
+plain|……我突然有点理解那些人了。|You know, I'm starting to see their side of it.
+# Raise|冰霜，你也想学死灵魔法？
+E2|我想知道瑟拉娜是怎么做到的。|I want to know how Serana does it.
+plain|哪一部分？|Which part?
+E2|让已经不会动的身体重新站起来。|Getting a body that can't move to stand up again.
+plain|这可不是几句话能讲清楚的。|That's going to take some explaining.
+E2|没关系。|That's all right.
+plain|……你打算听多久？|How long have you got?
+E2|我们还有很长一段路。|We've got a long walk ahead of us.
+# MoreQuestions|上次是血魔法，这次是死灵魔法。
+plain|你到底还有多少问题？|How many more questions have you got?
+E2|你想先听哪个？|Which one would you like first?
+plain|算了。当我没问。|Forget I asked.
+# Pillars
+E2|等等。刚才那扇门动了。|Wait. That gate just moved.
+plain|我看见了。|I saw it.
+E2|再走一次。|Walk past it again.
+plain|你为什么看着我？|Why are you looking at me?
+E2|我得留在这儿看着门。|I have to stay here and watch the gate.
+plain|……当然。|Of course you do.
+# RushIdea|还记得灰胡子让我穿过的那道门吗？
+E2|嗯。我好像知道他们为什么教你那个龙吼了。|Yes. I think I know why they taught you that Shout.
+plain|好。还有个问题。|Good. Just one question.
+plain|我们两个怎么办？|What about the two of us?
+# OpenForYou|我过去以后，想办法替你们开门。
+E2|好。|All right.
+plain|记住你这句话。|I'll hold you to that.
+# ThroughBars|瑟拉娜，你能不能虚化过去？
+plain|你看不见我，门可还挡着我呢。|You might lose sight of me. The gate's still in my way.
+E2|我也一直想问这个。|I've been meaning to ask you that.
+plain|现在知道了吧。|Well, now you know.
+# StopWall|冰霜，你说过用魔法也能这么快。
+E2|嗯。|I did.
+plain|她还说过另一件事。|She said something else, too.
+E2|……啊。|Oh.
+plain|她还没想好怎么停下来。|She hasn't figured out how to stop.
+E2|这后面确实有墙。|There is a wall back there.
+# Beyond
+E2|这次我看清了。|I saw it this time.
+plain|真的？|Did you?
+# SawWhat|你看清了什么？
+E2|你消失以前，身子往前倾了一点。|You leaned forward a little before you disappeared.
+E2|然后……|And then...
+plain|然后呢？|And then?
+E2|然后你就到那边了。|Then you were on the other side.
+plain|观察得很仔细。|Very observant.
+E2|谢谢。|Thank you.
+plain|我没有在夸你。|That wasn't a compliment.
+# Attempts|这次起步的位置怎么样？
+E2|最后这次最好。|That last one was the best.
+plain|你记了几次？|How many tries did you keep track of?
+E2|每一次。|All of them.
+plain|千万别把数告诉人家。|Let's keep the number to ourselves.
+# FireTiles
+plain|小心脚下。|Watch your step.
+E2|火是从下面喷出来的。|The flames come up from underneath.
+plain|看得出来。|I noticed.
+E2|要是把里面的机关冻住……|If I froze the mechanism inside...
+plain|冰霜。先告诉我，你有几成把握？|Ice. Tell me how sure you are first.
+E2|冻住它们？|Of freezing them?
+E2|还是保证解冻以后，不会一起喷火？|Or of keeping them from all going off at once when they thaw?
+plain|我们走吧。|Let's keep moving.
+# Pebble
+plain|冰霜。我好像明白上回你说的那句话了。|Ice. I think I understand what you meant the other day.
+E2|哪一句？|Which part?
+plain|先想好哪里不能冻。|Decide what to leave unfrozen first.
+E2|你试过了？|You tried it?
+plain|嗯。我把那颗石子留出来了。|I did. I left the pebble out.
+E2|真的？|Really?
+plain|旁边还剩了一点雪。|And a little snow around it.
+E2|已经很好了。|That's very good.
+plain|……就这样？|That's it?
+E2|怎么了？|What's wrong?
+plain|我还以为你会告诉我，换成你能做得多好。|I thought you'd tell me how much better you could do it.
+E2|我第一次也没做好。|I didn't get it right the first time either.
+plain|你试了几次？|How many tries did it take you?
+E2|两次。|Two.
+plain|……你刚才就该停在那句，已经很好了。|You should have stopped at very good.
+# OwnPebble|这次是你自己想出来的？
+plain|嗯。我一开始老盯着那颗石子。|Yes. At first I kept looking at the pebble.
+plain|后来我低头看了看自己的手。|Then I looked down at my hand.
+E2|……我上次教你的。|That's what I showed you.
+plain|我又没说你没教好。|I never said you were a bad teacher.
+# EmptyHand
+E2|……嗯？|Hmm?
+plain|怎么了？|What is it?
+E2|号角呢？|Where's the horn?
+plain|我正想问你。|I was about to ask you.
+E2|这儿只有一张纸。|There's just a piece of paper here.
+plain|我们走了这么远，穿过一整座古墓……|We came all this way, through an entire tomb...
+plain|就为了拿一张纸？|For a piece of paper?
+# Message|有人拿走了号角，约我去河木镇的沉睡巨人旅店。
+E2|谁？|Who?
+# FriendName|落款写着……你的朋友。
+plain|哦。你的朋友。|Oh. A friend of yours.
+E2|你知道是谁吗？|Do you know who it is?
+# Stranger|不知道。
+plain|真体贴。知道你要来，还特意替你把东西拿走了。|How thoughtful. They knew you were coming and went to the trouble of taking it for you.
+E2|等等。那个人怎么知道你会来？|Wait. How did they know you'd come?
+plain|嗯。这才是我想知道的。|Now that's what I'd like to know.
+# Guess|你们觉得会是谁？
+E2|有人知道灰胡子给了你什么试炼。|Someone knows what trial the Greybeards set you.
+plain|或者，知道他们通常会给什么试炼。|Or what sort of trial they usually set.
+E2|那得很了解他们。|They'd have to know them well.
+plain|还有一种可能。|There's another possibility.
+E2|什么？|What?
+plain|有人一直在留意我们。|Someone's been keeping an eye on us.
+E2|……从什么时候开始？|Since when?
+plain|希望没多久。|Not long, I hope.
+# Kind|也许对方真的想帮忙。
+E2|有可能。|They might.
+plain|那就请这位朋友先把号角还回来。|Then our friend can start by giving the horn back.
+# Trap|这可能是个圈套。
+plain|看来我们想到一块儿去了。|I was thinking the same thing.
+E2|那还去吗？|Are we still going?
+plain|去。只是得换个心情去。|Oh, yes. Just in a different frame of mind.
+# WantHorn|我只想拿回号角。
+E2|我也是。|So do I.
+plain|很好。至少有一件事我们三个都同意。|Good. There's one thing all three of us agree on.
+# Friends|至少我还有两位真正的朋友。
+E2|……你说我们？|You mean us?
+plain|怎么，突然想起来了？|Just remembered, have you?
+# Wrong|我说错了吗？
+plain|没有。|No.
+E2|……没有。|No.
+plain|不过下次，能不能在进古墓以前说？|Next time, could you say it before we go into the tomb?
+E2|为什么？|Why?
+plain|我就不好意思抱怨那么多了。|I'd feel bad complaining quite so much.
+# Attic|纸条上约我住阁楼房。
+E2|阁楼房？|An attic room?
+plain|怎么了？|What about it?
+E2|我在想，进门以后，楼梯在哪儿？|I'm trying to remember where the stairs are when you go in.
+plain|……现在我倒有点期待了。|Now I'm almost looking forward to this.
+# AtticLie|果然，旅店根本没有阁楼房。
+E2|那句话是说给特定的人听的。|Those words were meant for one particular person.
+plain|有人刚才听懂了。|And someone just understood them.
+# InnPlan
+plain|进去以后，你先说话。|Once we're inside, you do the talking.
+E2|那我们呢？|What about us?
+plain|你留意奇怪的魔法。|Keep an eye out for strange magic.
+E2|好。你呢？|All right. And you?
+plain|我留意奇怪的人。|I'll watch for strange people.
+# FreezeFirst|真发现了呢？
+plain|看你想怎么处理。|We'll see what you want to do.
+E2|嗯。|All right.
+plain|等等。冰霜，先别把人冻起来。|Wait. Ice, give it a moment before you freeze anyone.
+E2|……我知道。|I know.
+# ReturnedHorn
+E2|是她？|Her?
+plain|看来是的。|So it seems.
+E2|她一个人去过那座古墓？|She went into that tomb alone?
+plain|至少她拿到了号角。|Well, she got the horn.
+# TellDelphine|戴尔芬把号角还给我了。纸条是她留的。
+plain|戴尔芬？这位朋友总算有名字了。|Delphine? At last our friend has a name.
+# GateAgain|冰霜，还在想那座古墓？
+E2|那三道门……|Those three gates...
+plain|你还在想那三道门？|You're still thinking about those gates?
+E2|她是怎么过去的？|How did she get through?
+plain|……好吧。现在我也想知道了。|All right. Now I want to know, too.
+# FirstImpression|你们觉得戴尔芬怎么样？
+E2|她知道很多我们不知道的事情。|She knows a great deal we don't.
+plain|而且很会挑，哪些事情告诉我们。|And she's rather good at choosing which bits to tell us.
+E2|你不相信她？|You don't trust her?
+plain|我还不了解她。|I don't know her yet.
+E2|那要怎么样才能相信她？|What would it take?
+plain|先看看她接下来会做什么。|Let's see what she does next.
+# ReturnedIt|她已经把号角还给我了。
+plain|那本来就是你去拿的东西。|It was yours to collect in the first place.
+E2|……确实。|That's true.
+# TrustHer|我觉得她值得信任。
+plain|好吧。我会记住你的看法。|All right. I'll keep that in mind.
+plain|也会继续留意她。|And I'll keep an eye on her.
+# Tested|我不喜欢被人这样试探。
+E2|我也不喜欢。|Neither do I.
+plain|下次她想试探你的时候，记得告诉她。|Remember to tell her that next time she tries it.
+# FirstTrust|你们刚认识我的时候，就相信我吗？
+plain|……你先说。|You first.
+E2|为什么是我？|Why me?
+plain|我想听你的答案。|I'd like to hear your answer.
+E2|一开始……我不知道。|At first... I wasn't sure.
+plain|嗯。我也是。|Neither was I.
+# TrustNow|那现在呢？
+E2|现在不会了。|Now I don't have to.
+plain|她的意思是，现在不用再想这个问题了。|She means she doesn't have to think about it anymore.
+E2|……嗯。|Yes.
+# ClimbAgain
+plain|等等。我们是不是还得回高吼峰？|Wait. We've got to go back to High Hrothgar, haven't we?
+E2|嗯。|Yes.
+plain|走原来那条路？|Up the same trail?
+E2|嗯。这次我准备好了。|Yes. I'm ready this time.
+plain|准备了什么？|What did you bring?
+E2|纸。还有笔。|Paper. And a quill.
+plain|我真不该问。|I walked right into that.
+# AllCount|这次我们三个一起数。
+E2|好。|Good.
+plain|我负责听。|I'll do the listening.
+# Again437|四百三十七。
+E2|……我们还没开始。|We haven't even started yet.
+plain|这回你总该记得了。|At least you'll remember that one.
+# ThirdWord
+E2|三个字。|Three words.
+plain|嗯？|Hmm?
+E2|现在，这个龙吼完整了。|That's the whole Shout now.
+plain|我知道。|I know.
+# FromSide|冰霜，你是不是想……
+plain|站在侧面。|Stand to one side.
+E2|……你怎么知道？|How did you know?
+plain|我已经习惯了。|I'm getting used to you.
+# Greeting
+E2|……你还好吗？|Are you all right?
+plain|听得见我们说话吗？|Can you hear us?
+# AllFine|我很好。
+E2|那就好。|Good.
+plain|下次他们打算这么欢迎谁，能不能提前说一声？|Next time they welcome someone like that, a little warning would be nice.
+# Pardon|你们刚才说什么？
+E2|你，还，好，吗？|Are. You. All. Right?
+plain|冰霜。|Ice.
+E2|嗯？|Yes?
+plain|有人在逗你。|Someone's having you on.
+E2|……我知道了。|I see.
+# Relieved|刚才我还真有点害怕。
+E2|我也是。|So was I.
+plain|我差点就过去把你拉出来了。|I nearly went over and pulled you out.
+# WhyStay|为什么没有？
+plain|因为你还站在那里。|Because you were still standing.
+# Expected
+E2|他们刚才叫你的时候，跟白漫城那些人不太一样。|When they called you that, it sounded different from the way they said it in Whiterun.
+plain|他们等这样一个人，应该等了很久了吧。|They must have waited a very long time for someone like you.
+E2|嗯。|Yes.
+plain|感觉怎么样？|How does it feel?
+# ExpectedWhat|什么感觉？
+plain|被那么多人等着。|Having all those people waiting for you.
+# Proud|我挺自豪的。
+E2|你应该自豪。|You should be proud.
+plain|今天就允许你得意一会儿。|You can enjoy it for a little while.
+# HowLong|只有一会儿？
+plain|到山脚下为止。|Until we reach the foot of the mountain.
+# Pressure|我不知道自己能不能做到他们期待的事。
+E2|他们希望你做到什么？|What do they expect you to do?
+# NoIdea|我也不知道。
+E2|那就等知道以后再担心吧。|Then let's wait until we know before we worry about it.
+plain|……我喜欢这个办法。|I like that plan.
+# SameAsEver|我还是希望你们像以前一样对待我。
+E2|我们有哪里不一样了吗？|Have we been acting differently?
+plain|也许你想让我们以后鞠躬？|Perhaps you'd like us to bow from now on?
+# NoBow|完全没有。
+plain|太好了。我也没打算那么做。|Good. I wasn't going to.
+E2|那我们回去吧。|Let's head back, then.
+# BeforeName|至少你们认识我的时候，还不知道我是龙裔。
+E2|嗯。我认识你的时候，还不知道。|No, I didn't know when I met you.
+plain|我也是。|Neither did I.
+# Without|如果我不是龙裔呢？
+E2|那有什么关系？|What difference would that make?
+plain|……我还是会在这里。|I'd still be here.
+E2|我也是。|So would I.
+# RealFriends
+E2|我想起一件事。|I just remembered something.
+plain|什么？|What?
+E2|在那座墓里，有人说我们是朋友。|Back in that tomb, someone called us friends.
+plain|我记得。|I remember.
+E2|你也记得？|You do?
+plain|我又没忘。|Of course I do.
+E2|……嗯。|Oh.
+plain|怎么了？|What is it?
+E2|没什么。|Nothing.
+plain|你高兴了？|Made you happy, did it?
+E2|……嗯。|Yes.
+plain|我也是。|Me too.
+E2|要告诉那个人吗？|Should we tell our friend?
+plain|我觉得已经听见了。|I think our friend heard us.
+# HeardNothing|我什么都没听见。
+plain|很好。继续保持。|Good. Keep it that way.
+# HappyToo|我也很高兴。
+E2|嗯。|Good.
+plain|……好了，别这么看着我。|Oh, stop looking at me like that.
+# ThreeFriends|那以后就是三个朋友一起冒险了。
+E2|好。|I'd like that.
+plain|只要下次别又是一座古墓。|As long as the next place isn't another tomb.
+# HornTale|我当时找到了约根的墓，手里却只拿到一张纸条。
+plain|看来得把故事从那张纸条讲起了。|Sounds like you'd better start with that note.
+E2|等一下。那号角去哪儿了？|Wait. What happened to the horn?
+# HornTaleEnd|有人想见我。后来号角还给我了。
+plain|我以后想见你的时候，写封信就行了吧？|If I ever want to see you, a letter will do, won't it?
+E2|你现在就能见到。|You can see our friend right now.
+plain|是啊。省了我好些事。|Yes. Saves me a lot of trouble.

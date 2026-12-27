@@ -35,19 +35,41 @@ struct AscentMemory
     int trail{}, summit{}, gift{}, targets{}, sprint{}, horn{}, parcel{}, six{}, mist{};
     int descending{}, further{};
 };
-struct Chronicle : Chronicle060
+constexpr int firstHorn=int(Beat::BarrowAgain);
+static_assert(firstHorn==184);
+struct Chronicle070 : Chronicle060
 {
     AscentMemory hill{};
-    int ascentOwner[int(Beat::Count)-firstAscent]{}, ascentHeard[int(Beat::Count)-firstAscent]{};
-    int done(Beat b) const { return int(b)>=firstAscent ? ascentHeard[int(b)-firstAscent] : int(b)<firstRising ? heard[int(b)] : newHeard[int(b)-firstRising]; }
-    int started(Beat b) const { return int(b)>=firstAscent ? ascentOwner[int(b)-firstAscent] : int(b)<firstRising ? owner[int(b)] : newOwner[int(b)-firstRising]; }
+    int ascentOwner[firstHorn-firstAscent]{}, ascentHeard[firstHorn-firstAscent]{};
+};
+static_assert(sizeof(Chronicle070)==1620);
+
+struct HornMemory
+{
+    int early{}, inn{}, entered{}, gates{}, tiles{}, attempts{}, tried{}, rush{}, note{}, attic{}, returned{}, word{}, salute{}, waited{}, briefed{};
+};
+struct Chronicle : Chronicle070
+{
+    HornMemory horn{};
+    int hornOwner[int(Beat::Count)-firstHorn]{}, hornHeard[int(Beat::Count)-firstHorn]{};
+    // Keep each generation's layout intact so older SKSE records load as a prefix.
+    template<class Self>
+    static auto &slot(Self &h, Beat beat, bool finished)
+    {
+        int i=int(beat);
+        if (i<firstRising) return (finished?h.heard:h.owner)[i];
+        if (i<firstAscent) return (finished?h.newHeard:h.newOwner)[i-firstRising];
+        if (i<firstHorn) return (finished?h.ascentHeard:h.ascentOwner)[i-firstAscent];
+        return (finished?h.hornHeard:h.hornOwner)[i-firstHorn];
+    }
+    int done(Beat b) const { return slot(*this,b,true); }
+    int started(Beat b) const { return slot(*this,b,false); }
     void finish(const Block &b, int n)
     {
-        int idx=int(b.beat);
-        (idx>=firstAscent ? ascentOwner[idx-firstAscent] : idx<firstRising ? owner[idx] : newOwner[idx-firstRising]) = b.team;
+        slot(*this,b.beat,false)=b.team;
         if (n == b.last)
         {
-            (idx>=firstAscent ? ascentHeard[idx-firstAscent] : idx<firstRising ? heard[idx] : newHeard[idx-firstRising]) = b.team;
+            slot(*this,b.beat,true)=b.team;
             next = last = team = 0;
         }
         else

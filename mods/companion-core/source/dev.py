@@ -124,10 +124,15 @@ def stage(refresh=False):
     print("Prepared", len(NEW), "directories")
 
 
-def check(base, manifest):
+def check(base, manifest, preserved=None):
+    preserved = preserved or {}
+    for rel, expected in preserved.items():
+        assert (base / rel).read_bytes() == expected, rel
     for index, name in enumerate(NEW[:4]):
         for f in (OUT / NAMES[index]).rglob("*"):
             if f.is_file():
+                if name / f.relative_to(OUT / NAMES[index]) in preserved:
+                    continue
                 assert filecmp.cmp(
                     f, base / name / f.relative_to(OUT / NAMES[index]), shallow=False
                 ), f
@@ -154,7 +159,7 @@ def check(base, manifest):
     print("Verified dev load order and all four packages")
 
 
-def install(manifest, refresh=False):
+def install(manifest, refresh=False, preserved=None):
     previous = NEW[:4] if refresh else OLD
     incoming = NEW[:4] if refresh else NEW
 
@@ -183,6 +188,8 @@ def install(manifest, refresh=False):
         if name not in previous:
             assert not (MODS / name).exists()
     idle()
+    for rel, expected in (preserved or {}).items():
+        assert (MODS / rel).read_bytes() == expected, rel
     moved = []
     added = []
     try:
@@ -197,7 +204,7 @@ def install(manifest, refresh=False):
             with tmp.open("xb") as out:
                 out.write(data)
             os.replace(tmp, f)
-        check(MODS, manifest)
+        check(MODS, manifest, preserved)
     except BaseException:
         for f in settings_new:
             shutil.copy2(root / f.name, f)

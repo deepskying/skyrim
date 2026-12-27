@@ -1,0 +1,113 @@
+# IBarrowAgain
+E2|那次找龙爪，你还记得最后带出来的石头吗？这回我想带个大点的背包。|Remember the stone we carried out when we went looking for the claw? I'd like a bigger pack this time.
+# IKnowWhat|至少知道这次要找什么。
+E2|知道。号角。希望只有号角。|We do. A horn. I hope it's just a horn.
+# IWaitOutside|你可以在外面等我。
+E2|我想进去看看。我会小心的。|I'd like to look inside. I'll be careful.
+# IJurgen|你听过约根·唤风的故事吗？
+E2|我一直想知道，他决定保持沉默之后，最先想说的是什么。|I wonder what he first wanted to say after he decided to keep silent.
+# IUEntry
+E2|小心。前面好像有人。|Careful. I think there's someone up ahead.
+# INecros|死灵法师怎么敢进尸鬼的墓穴？
+E2|也许他们先想到了能学到什么。危险的事，晚了一步才想到。|Maybe they thought of what they could learn first. The danger came to them a little late.
+# IRaise|你会想让死者重新站起来吗？
+E2|我想知道它为什么还能动。亲手试一试……得先想清楚。|I want to know why it can move. As for trying it myself, I'd have to think about that.
+# IPillars
+E2|等等。你再经过那根石柱一次，我帮你看门。|Wait. Pass that pillar again. I'll watch the gate for you.
+# IRushIdea|还记得灰胡子让我穿过的那道门吗？
+E2|嗯。这次多了两道。起步的地方要再往前一点。|Yes. Two more this time. Start a little further forward.
+# IOpenForYou|我过去以后替你开门。
+E2|好。我在这边看着。|All right. I'll watch from here.
+# IBeyond
+E2|这回我看见你起步了。|I saw you take off that time.
+# ISawWhat|刚才看清了吗？
+E2|看清了开头。还有结尾。|I saw the beginning. And the end.
+# IAttempts|最后一次起步怎么样？
+E2|我最喜欢这一次。因为你过去了。|I liked that one best. You made it through.
+# IFireTiles
+E2|小心地上的石板。火是从脚底下喷出来的。|Mind the tiles. The flames come up under your feet.
+# IEmptyHand
+E2|号角呢？怎么只有一张纸？|Where's the horn? There's just a piece of paper.
+# IMessage|拿走号角的人约我去河木镇的沉睡巨人旅店。
+E2|那个人留名字了吗？|Did they leave a name?
+# IFriendName|落款写着……你的朋友。
+E2|你有哪位朋友，知道你会来这里？|Which of your friends knew you'd come here?
+# IStranger|我不知道是谁。
+E2|那对方好像比你知道得多。|They seem to know more about you than you do about them.
+# IGuess|你觉得会是谁？
+E2|知道灰胡子试炼的人。或者，知道你最近在做什么的人。|Someone who knows the trials. Or someone who knows what you've been doing lately.
+# IKind|也许对方想帮我。
+E2|那下次能不能在墓门口就把纸条给你？|Could they leave the note at the entrance next time?
+# ITrap|这可能是个圈套。
+E2|那进去以前，先看好出口。|Then we'll find the exits before we go in.
+# IWantHorn|我只想拿回号角。
+E2|嗯。先拿到手，再听解释。|Yes. Get it back first. Explanations can wait.
+# IAttic|纸条上约我住阁楼房。
+E2|我怎么想不起来，那家旅店在哪儿上楼？|Why can't I remember where the stairs are in that inn?
+# IAtticLie|旅店根本没有阁楼房。
+E2|所以，只有知道纸条内容的人才会这么问。|So only someone who knew what the note said would ask for one.
+# IInnPlan
+E2|你先进去。我留意周围有没有魔法。|You go first. I'll look for signs of magic.
+# IReturnedHorn
+E2|她真的把号角还给你了。|She really did give it back.
+# ITellDelphine|戴尔芬把号角还给我了。纸条是她留的。
+E2|她为什么要费这么大力气见你？|Why go to so much trouble to meet you?
+# IGateAgain|你还在想那三道门？
+E2|她到底是怎么过去的？我真想问问她。|How did she get through? I'd love to ask her.
+# IFirstImpression|你觉得戴尔芬怎么样？
+E2|她知道的比她说出来的多。我想听听剩下的。|She knows more than she's said. I'd like to hear the rest.
+# IReturnedIt|她已经把号角还给我了。
+E2|要是她一开始肯好好问，你也会来的吧？|If she'd just asked nicely, you'd have come, wouldn't you?
+# ITrustHer|我觉得她值得信任。
+E2|嗯。我会听听她的理由。|All right. I'll hear her out.
+# ITested|我不喜欢被人这样试探。
+E2|我也不喜欢。你可以告诉她。|Neither do I. You can tell her that.
+# IFirstTrust|你刚认识我的时候相信我吗？
+E2|那时候我还得想一想。|Back then I had to think about it.
+# ITrustNow|那现在呢？
+E2|现在我想的是，要不要把别的事也告诉你。|Now I wonder what else I'd like to tell you.
+# IClimbAgain
+E2|我带了纸。下次上山，换你帮我数。|I've got paper. You can help me count on the way up.
+# IAgain437|四百三十七。
+E2|你怎么就记住了这一个数？|How is that the one number you remember?
+# IThirdWord
+E2|现在三个字都齐了。|Now you have all three words.
+# IGreeting
+E2|你还好吧？听得见我吗？|Are you all right? Can you hear me?
+# IAllFine|我很好。
+E2|嗯。让我再看看你。|Good. Let me look at you a moment.
+# IPardon|你说什么？
+E2|你……等等。你在笑。|Are you... Wait. You're smiling.
+# IRelieved|刚才我还真有点害怕。
+E2|我也怕。我一直在看你有没有站稳。|So was I. I kept watching your feet to see if you were steady.
+# IWhyStay|为什么没过来？
+E2|你一直站得很稳。我想再等等。|You were steady on your feet. I thought I'd wait.
+# IExpected
+E2|他们叫你的时候，和白漫城那些人很不一样。|It sounded so different when they called you that in Whiterun.
+# IProud|我挺自豪的。
+E2|我也替你高兴。|I'm happy for you, too.
+# IPressure|我不知道自己能不能做到他们期待的事。
+E2|你知道他们期待什么吗？|Do you know what they're expecting?
+# ISameAsEver|我希望你还像以前一样对待我。
+E2|那就好。我一直想问问你，今天晚饭吃什么？|Good. I've been meaning to ask you what's for dinner.
+# IBeforeName|你认识我的时候，还不知道我是龙裔。
+E2|嗯。我记得的是你跟我说过的话。|I remember what you said to me back then.
+# IWithout|如果我不是龙裔呢？
+E2|我还是会跟你走。|I'd still come with you.
+# IHornTale|我当时找到了约根的墓，手里却只拿到一张纸条。
+E2|那号角呢？|What about the horn?
+# IHornTaleEnd|有人想见我。后来号角还给我了。
+E2|那个人想见你的心思，我倒是能明白。|I can understand wanting to meet you.
+# IStopWall|你想好怎么停下来了吗？
+E2|嗯。先找一段没有墙的路。|Yes. Find a stretch of road without a wall first.
+# IFromSide|冰霜，想站在哪儿看？
+E2|你知道的。侧面。|You know. Off to one side.
+# IAfterLearning
+E2|我能问你一件事吗？|May I ask you something?
+# IAboutVoice|关于龙吼？
+E2|不是。如果有一天，你已经学会了所有想学的东西……|No. If one day you've learned everything you ever wanted to learn...
+E2|那之后，你想做什么？|What would you do then?
+# IWhatAboutYou|我还没想过。你呢？
+E2|……我也没有想好。|I haven't worked it out either.
+# ITogetherLater|也许我会试着教别人。
+E2|那我想坐在旁边听。也许还能学到一点。|Then I'd like to sit in. I might learn something, too.

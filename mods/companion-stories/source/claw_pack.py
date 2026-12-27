@@ -1,4 +1,4 @@
-"""Additive 0.7.0 chapter. The order of lines is also the cosave and ESP numbering."""
+"""Additive 0.8.0 chapter. The order of lines is also the cosave and ESP numbering."""
 import io
 import subprocess
 import sys
@@ -7,9 +7,10 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pack import ROOT, OUT, BASE, QUEST, forms as legacy_forms, records, make, lips, p
 from build import fields
+from claw_performance import performance
 from verify import MO, mods
 
-VERSION="0.7.0"
+VERSION="0.8.0"
 folder=OUT/"Claw"
 parts=[
     ("CompanionStoriesClaw","CCG","BingShuang.esp",3,ROOT/"source/claw.txt",mods["CompanionStories"]),
@@ -71,6 +72,34 @@ for _,_,_,team,_,_ in parts:
     for n in new:
         added[n]=tuple(next(free) for _ in range(4))
 
+# Freeze the first three chapters. New IDs use only slots absent from the
+# emitted records. Each chapter is appended as a complete, ordered unit.
+for _,_,_,team,path,_ in parts:
+    read(path.with_name("horn.txt" if team==3 else "Horn.txt"),team)
+assert len(rows)==1104 and beats["BarrowAgain"]==184
+assert groups["IBarrowAgain"]==["CS991"] and groups["SBarrowAgain"]==["CS1048"]
+for _,_,_,team,_,_ in parts:
+    used={QUEST}
+    pending=[]
+    for scene,keys in groups.items():
+        if owners[scene][0]!=team: continue
+        for k in keys:
+            n=int(k[2:])
+            size=4 if scene in choices and k==keys[0] else 2
+            if n<=741:
+                used.update(forms(n)[:size])
+            else:
+                pending.append((n,size))
+    free=sorted(set(range(QUEST+1,BASE+0x1000))-used)
+    need=sum(size for _,size in pending)
+    if need>len(free):
+        raise ValueError(f"team {team} needs {need} slots, only {len(free)} available")
+    for n,size in pending:
+        added[n]=tuple(free[:size])+(BASE,)*(4-size)
+        del free[:size]
+
+acting,reactions=performance(groups,owners)
+
 def header():
     folder.mkdir(exist_ok=True)
     lines=["enum class Beat { "+", ".join(beats)+", Count };",
@@ -80,6 +109,7 @@ def header():
         team,beat=owners[k]
         lines.append(f"    {{Beat::{beat},{team},{int(keys[0][2:])},{int(keys[-1][2:])},{int(k in choices)}}},")
     lines+=["};","constexpr int speaker[]={0,"+",".join("1" if v[2]=="E2" else "2" for v in rows.values())+"};"]
+    lines.append("constexpr int listenerFace[]={0,"+",".join(str(reactions.get(k,0)) for k in rows)+"};")
     for idx,label in enumerate(("dialIDs","infoIDs","gateIDs")):
         lines.append(f"constexpr unsigned {label}[]={{0,"+",".join(hex(forms(n)[idx]-BASE) for n in range(1,len(rows)+1))+"};")
     (OUT/"claw.h").write_text("\n".join(lines)+"\n","utf8")
@@ -87,13 +117,13 @@ def header():
 def compile_bridge():
     base=MO.parent
     ck=base/"TOOLS/+creation kit"
-    inc=";".join(map(str,[ROOT/"source",base/"SkyrimSE/Data/Scripts",ck/"Data/Source/Scripts"]))
+    inc=";".join(map(str,[ROOT/"source",ROOT.parent/"companion-core/scripts",base/"SkyrimSE/Data/Scripts",ck/"Data/Source/Scripts"]))
     subprocess.run([ck/"Papyrus Compiler/PapyrusCompiler.exe","CSClawBridge","-i="+inc,
                     "-o="+str(folder),"-f="+str(ck/"Data/Source/Scripts/TESV_Papyrus_Flags.flg")],check=True)
 
-def audio(second=False,ascent=False):
-    root=OUT/"Ascent" if ascent else OUT/"Rising" if second else folder
-    start,end=(389,len(rows)) if ascent else (120,388) if second else (1,119)
+def audio(second=False,ascent=False,horn=False):
+    root=OUT/"Horn" if horn else OUT/"Ascent" if ascent else OUT/"Rising" if second else folder
+    start,end=(742,len(rows)) if horn else (389,741) if ascent else (120,388) if second else (1,119)
     keys=list(rows)[start-1:end]
     lips.BUILD=root
     lips.CACHE=root/"lips"
@@ -118,7 +148,7 @@ def build(files):
     for name,tag,master,team,path,mod in parts:
         selected={k:v for k,v in groups.items() if owners[k][0]==team}
         assets=make(False,files,chapter=(name,tag,master,VERSION,"奥杜因主线 · 同行故事"),
-                    rows=rows,groups=selected,choices=choices,extra={},forms=forms)
+                    rows=rows,groups=selected,choices=choices,extra={},forms=forms,acting=acting)
         assets.update(runtime())
         with zipfile.ZipFile(archive(name),"w",zipfile.ZIP_DEFLATED) as z:
             for k,v in assets.items():
@@ -146,6 +176,8 @@ def verify(installed=False):
                 topic,info=dict(index[d][1]),dict(index[i][1])
                 assert topic["QNAM"]==p(QUEST) and info["TPIC"]==p(d)
                 assert info["NAM1"][:-1].decode()==rows[key][0]
+                face,strength=acting.get(key,(0,0))
+                assert info["TRDT"]==p(face)+p(strength)+p(0)+p(1)+p(0)+p(int(bool(face)))
                 ice=rows[key][2]=="E2"
                 conditions=[v[8:16] for k,v in index[i][1] if k=="CTDA"]
                 assert conditions==[p(72)+p(0x02000805 if ice else 0x01002b6c)]+([p(74)+p(g)] if custom else [])
@@ -177,12 +209,13 @@ if __name__=="__main__":
         from preview_magic import preview
         second="--rising" in sys.argv
         ascent="--ascent" in sys.argv
-        files=audio(second,ascent)
+        horn="--horn" in sys.argv
+        files=audio(second,ascent,horn)
         for name,tag,master,team,path,mod in parts:
             subset={k:v for k,v in groups.items() if owners[k][0]==team and v[0] in files}
-            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Ascent" if ascent else OUT/"Rising" if second else folder,
+            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Horn" if horn else OUT/"Ascent" if ascent else OUT/"Rising" if second else folder,
                     groups=subset,rows=rows,choices=choices)
     elif "--header" not in sys.argv:
         if "--installed" not in sys.argv:
-            build(audio() | audio(True) | audio(ascent=True))
+            build(audio() | audio(True) | audio(ascent=True) | audio(horn=True))
         verify("--installed" in sys.argv)

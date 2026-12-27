@@ -1,0 +1,112 @@
+# SBarrowAgain
+plain|先说好。这次再找到一块石头，归你背。|Let's agree on one thing. If we find another stone, you carry it.
+# SKnowWhat|至少知道这次要找什么。
+plain|上一次我们也这么想。|We thought so last time, too.
+# SWaitOutside|你可以在外面等我。
+plain|让你在里面玩得开心？想得美。|And let you have all the fun? Hardly.
+# SJurgen|你听过约根·唤风的故事吗？
+plain|能在该闭嘴的时候闭嘴。说来容易，你试试。|Knowing when to keep quiet. Sounds easy until you try it.
+# SUEntry
+plain|咱们有伴了。|We've got company.
+# SNecros|死灵法师怎么敢进尸鬼的墓穴？
+plain|觉得自己能控制住局面。每个死灵法师多少都有这个毛病。|They thought they could handle it. We all have a touch of that.
+# SRaise|你会想让死者重新站起来吗？
+plain|得先看看它活着的时候是什么样。有些人，还是躺着好。|Depends what they were like alive. Some people are better off lying down.
+# SPillars
+plain|刚才那道门开了。你觉得自己能跑多快？|That gate just opened. How fast do you think you can run?
+# SRushIdea|还记得灰胡子让我穿过的那道门吗？
+plain|记得。你过去以后，记得回头看看我还在不在。|I remember. Once you're through, look back and see if I'm still here.
+# SOpenForYou|我过去以后替你开门。
+plain|好。我可不打算一辈子待在这边。|Good. I'd hate to spend eternity on this side.
+# SBeyond
+plain|有时候我真羡慕你这一手。|Sometimes I envy you that trick.
+# SSawWhat|刚才看清了吗？
+plain|眨了下眼，然后你就过去了。|I blinked. There you were.
+# SAttempts|最后一次起步怎么样？
+plain|我就知道你能过去。早晚的事。|I knew you'd make it. Eventually.
+# SFireTiles
+plain|留意脚下。我还挺喜欢这双靴子的。|Watch your step. I'm rather fond of these boots.
+# SEmptyHand
+plain|一张纸。早知道该带点墨水来，咱们还能回封信。|A note. We should have brought ink. We could write back.
+# SMessage|拿走号角的人约我去河木镇的沉睡巨人旅店。
+plain|好吧。咱们要去见谁？|All right. Who are we meeting?
+# SFriendName|落款写着……你的朋友。
+plain|你的朋友。嗯。咱们认识吗？|A friend of yours. Have we met?
+# SStranger|我不知道是谁。
+plain|看来这段交情，还得从自我介绍开始。|Sounds like this friendship could use an introduction.
+# SGuess|你觉得会是谁？
+plain|一个知道咱们要去哪儿，又比咱们快一步的人。我不喜欢这样。|Someone who knew where we were going and got there first. I don't like it.
+# SKind|也许对方想帮我。
+plain|我倒很想听听，这算哪门子的帮忙。|I'd love to hear how this was supposed to help.
+# STrap|这可能是个圈套。
+plain|好。进去的时候，记得你刚才说的话。|Good. Remember that when we walk in.
+# SWantHorn|我只想拿回号角。
+plain|那咱们目标一致。|Then we agree.
+# SAttic|纸条上约我住阁楼房。
+plain|阁楼？上次我可没看见楼梯。|An attic? I didn't see any stairs last time.
+# SAtticLie|旅店根本没有阁楼房。
+plain|你刚才算是报过名字了。|Well, you've just introduced yourself.
+# SInnPlan
+plain|你去问房间。我看看谁在听。|You ask for the room. I'll see who's listening.
+# SReturnedHorn
+plain|总算拿回来了。拿好，这趟路我可不想再走一遍。|There it is. Hang on to it. I'd hate to make that trip again.
+# STellDelphine|戴尔芬把号角还给我了。纸条是她留的。
+plain|戴尔芬。总算知道你那位朋友叫什么了。|Delphine. Finally, a name for your friend.
+# SGateAgain|你还在想那三道门？
+plain|嗯。换我就会想，那地方有没有后门。|Yes. I'd have looked for a back way in.
+# SFirstImpression|你觉得戴尔芬怎么样？
+plain|她挑了见面的时间、地点，连你第一句说什么都替你想好了。|She picked the time, the place, even your opening line.
+# SReturnedIt|她已经把号角还给我了。
+plain|她要是没拿走，你这会儿都交差了。|If she hadn't taken it, you'd be done by now.
+# STrustHer|我觉得她值得信任。
+plain|我会记住你的看法。也会继续留意她。|I'll keep that in mind. And I'll keep an eye on her.
+# STested|我不喜欢被人这样试探。
+plain|那就让她知道。趁她还没想出下一个考验。|Tell her. Before she thinks of another test.
+# SFirstTrust|你刚认识我的时候相信我吗？
+plain|我得先看看，你说过的话会不会算数。|I had to see if you'd keep your word.
+# STrustNow|那现在呢？
+plain|现在，我愿意把背后交给你。|Now I'd trust you at my back.
+# SClimbAgain
+plain|又要上那座山了。上次少数几级，能省点路吗？|Up that mountain again. Think we can skip a few steps this time?
+# SAgain437|四百三十七。
+plain|咱们就从这儿开始数，能快一点。|Let's start there. It'll go faster.
+# SThirdWord
+plain|三个字都齐了。提醒我，别站到你前面。|All three words. Remind me not to stand in front of you.
+# SGreeting
+plain|说句话。随便什么都行。小声点。|Say something. Anything. Quietly.
+# SAllFine|我很好。
+plain|很好。我还想多听几次你正常说话的声音。|Good. I'd like to hear your ordinary voice a few more times.
+# SPardon|你说什么？
+plain|我说，晚饭归你请。听清了吧？|I said dinner's on you. Heard that, didn't you?
+# SRelieved|刚才我还真有点害怕。
+plain|我差点就过去拉你了。|I nearly went over and pulled you out.
+# SWhyStay|为什么没过来？
+plain|因为你还站在那里。|Because you were still standing.
+# SExpected
+plain|他们等你这样的人很久了。被那么多人等着，感觉怎么样？|They've waited a long time for someone like you. How does that feel?
+# SProud|我挺自豪的。
+plain|那就好好享受到山脚下吧。|Enjoy it all the way down the mountain.
+# SPressure|我不知道自己能不能做到他们期待的事。
+plain|先想清楚，他们的期望里有多少是你自己也想做的。|First work out how much of it you want for yourself.
+# SSameAsEver|我希望你还像以前一样对待我。
+plain|太好了。我的礼节一直都不怎么样。|Good. My manners were never very good.
+# SBeforeName|你认识我的时候，还不知道我是龙裔。
+plain|记得。那会儿，你就已经很会给自己找麻烦了。|I remember. You already had a gift for finding trouble.
+# SWithout|如果我不是龙裔呢？
+plain|你觉得我当初跟着你是为了听龙吼？|You think I came along for the Shouts?
+# SHornTale|我当时找到了约根的墓，手里却只拿到一张纸条。
+plain|费了那么大的劲，纸上总该写了点有意思的东西吧？|After all that work, I hope it was a good read.
+# SHornTaleEnd|有人想见我。后来号角还给我了。
+plain|下次谁想见你，就让人家先学会敲门吧。|Next time someone wants to see you, suggest they try knocking.
+# SThroughBars|能虚化穿过那道门吗？
+plain|你看不见我，门还是能挡住我。|You might not see me. The gate would still stop me.
+# SArranged
+plain|灰胡子想让你做一件事。戴尔芬又要你做另一件事。|The Greybeards want you to do one thing. Delphine wants you to do another.
+plain|大家都挺擅长替你安排接下来去哪儿。|Everyone's very good at deciding where you'll go next.
+# SNotFond|你不喜欢这样？
+plain|不喜欢。我知道那是什么感觉。|No. I know what that feels like.
+# SWhereGo|那你希望我去哪儿？
+plain|我？我希望你偶尔也能哪儿都不去。|Me? I'd like you to go nowhere once in a while.
+plain|找个舒服的地方坐下来。哪怕只有一天。|Find somewhere comfortable to sit. Just for a day.
+# SOneDay|那天你也来吗？
+plain|给我留个位置。|Save me a seat.

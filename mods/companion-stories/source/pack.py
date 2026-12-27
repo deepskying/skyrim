@@ -88,7 +88,7 @@ def magic_audio(batch=4):
 def cond(fn,arg):
     return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
 
-def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra,forms=forms):
+def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra,forms=forms,acting=None):
     if chapter:
         name,tag,master,version,caption=chapter
     else:
@@ -116,7 +116,8 @@ def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra
             dial+=sub("QNAM",p(QUEST))+sub("DATA",p(0) if custom else bytes.fromhex("00020e00"))+sub("SNAM",b"CUST" if custom else b"SCEN")+sub("TIFC",p(1))
             info=sub("ENAM",p(0x200))+sub("TPIC",p(d))+sub("PNAM",p(0))+sub("CNAM",b"\0")
             for pos,key in enumerate(run,1):
-                info+=sub("TRDT",st.pack("<IIIB3xIB3x",0,0,0,pos,0,0))+sub("NAM1",z(rows[key][0]))+sub("NAM2",b"\0")+sub("NAM3",b"\0")
+                expression=(acting or {}).get(key,(0,0))
+                info+=sub("TRDT",st.pack("<IIIB3xIB3x",*expression,0,pos,0,int(bool(expression[0]))))+sub("NAM1",z(rows[key][0]))+sub("NAM2",b"\0")+sub("NAM3",b"\0")
                 voice="DLC1SeranaVoice" if ser else "BSIceVoice"
                 inputs=extra[key] if key in extra else {f.suffix[1:]:f.read_bytes() for f in files[key][:2]}
                 for ext,blob in inputs.items():
