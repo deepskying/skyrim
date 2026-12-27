@@ -2,6 +2,19 @@
 #include "../../../durability-manager/native/src/recycling_rules.h"
 #include <cassert>
 int main() {
+    using namespace std::chrono_literals;
+    recycling::InventoryGate gate;
+    const auto now = std::chrono::steady_clock::now();
+    assert(!gate.Ready(now));
+    gate.OnMenu(true, now);
+    assert(!gate.Ready(now + 199ms));
+    assert(gate.Ready(now + 200ms));
+    gate.OnMenu(false, now + 201ms);
+    assert(!gate.Ready(now + 202ms));
+    gate.OnMenu(true, now + 203ms);
+    assert(!gate.Ready(now + 250ms));
+    gate.OnMenu(false, now + 251ms);
+    assert(!gate.Ready(now + 1s));
     using recycling::StackPart;
     const std::vector<StackPart> live{{101, 1, 1}, {102, 2, 1}, {103, 3, 4}};
     const auto merged = recycling::ResolveStack(2, 6, {{102, 2, 1}, {101, 1, 1}}, live);

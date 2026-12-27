@@ -76,33 +76,42 @@ struct RecyclingSelection {
 struct RecyclingPress { RecyclingSelection selection; std::chrono::steady_clock::time_point started; };
 std::optional<RecyclingPress> g_recyclingPress;
 std::chrono::steady_clock::time_point g_lastRecycling;
+recycling::InventoryGate g_inventoryGate;
 
 void ResetRecyclingInput() { g_recyclingPress.reset(); ++g_recyclingEpoch; }
 class RecyclingMenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent> {
 public:
-    RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent*, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override {
+    RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override {
+        if (event && event->menuName == RE::InventoryMenu::MENU_NAME)
+            g_inventoryGate.OnMenu(event->opening, std::chrono::steady_clock::now());
         ResetRecyclingInput(); return RE::BSEventNotifyControl::kContinue;
     }
 };
 RecyclingMenuSink g_recyclingMenuSink;
 
 RE::InventoryEntryData* SelectedRecyclingEntry(RE::InventoryMenu* menu) {
-    if (!menu || !menu->uiMovie || !menu->GetRuntimeData().itemList) return nullptr;
-    RE::GFxValue entry, blocked;
-    if (!menu->uiMovie->GetVariable(&entry, "_root.Menu_mc.inventoryLists.itemList.selectedEntry") || !entry.IsObject()) return nullptr;
-    for (const auto* path : {"_root.Menu_mc.inventoryLists.itemList.disableInput", "_root.Menu_mc.inventoryLists.itemList.disableSelection"}) {
-        if (menu->uiMovie->GetVariable(&blocked, path) && blocked.IsBool() && blocked.GetBool()) return nullptr;
-    }
-    const auto* selected = menu->GetRuntimeData().itemList->GetSelectedItem();
+    if (!g_inventoryGate.Ready(std::chrono::steady_clock::now()) || !menu || !menu->uiMovie) return nullptr;
+    auto* list = menu->GetRuntimeData().itemList;
+    // Use the bound list instead of resolving a movie path while SkyUI builds the menu.
+    if (!list || list->view.get() != menu->uiMovie.get() || !list->root.IsDisplayObject() ||
+        list->items.empty()) return nullptr;
+    const auto* selected = list->GetSelectedItem();
     auto* native = selected ? selected->data.objDesc : nullptr;
-    RE::GFxValue id;
-    if (!native || !native->object || !entry.GetMember("formId", &id) || !id.IsNumber() ||
+    if (!native || !native->object) return nullptr;
+    for (const auto* name : {"disableInput", "disableSelection"}) {
+        RE::GFxValue blocked;
+        if (list->root.GetMember(name, &blocked) && blocked.IsBool() && blocked.GetBool()) return nullptr;
+    }
+    RE::GFxValue entry, id;
+    if (!list->root.GetMember("selectedEntry", &entry) || !entry.IsObject() ||
+        !entry.GetMember("formId", &id) || !id.IsNumber() ||
         !std::isfinite(id.GetNumber()) || id.GetNumber() < -2147483648.0 || id.GetNumber() > 4294967295.0 ||
         static_cast<RE::FormID>(static_cast<std::int64_t>(id.GetNumber())) != native->object->GetFormID()) return nullptr;
     return native;
 }
 
 bool RecyclingMenuReady() {
+    if (!g_inventoryGate.Ready(std::chrono::steady_clock::now())) return false;
     auto* ui = RE::UI::GetSingleton();
     const auto* controls = RE::ControlMap::GetSingleton();
     const auto* player = RE::PlayerCharacter::GetSingleton();

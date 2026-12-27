@@ -92,8 +92,11 @@ json Anchor(RE::InventoryMenu* menu) {
     } else if (settings["position"]=="row") {
         auto* movie=menu->uiMovie.get();
         RE::GFxValue clip,root,bounds,x,top,bottom;
-        if (movie->GetVariable(&clip,"_root.Menu_mc.inventoryLists.itemList.selectedClip") && clip.IsDisplayObject() &&
-            movie->GetVariable(&root,"_root") && clip.Invoke("getBounds",&bounds,&root,1) && bounds.IsObject() &&
+        auto* list=menu->GetRuntimeData().itemList;
+        if (movie && list && list->view.get()==movie && list->root.IsDisplayObject() &&
+            list->root.GetMember("selectedClip",&clip) && clip.IsDisplayObject() &&
+            list->root.GetMember("_root",&root) && root.IsDisplayObject() &&
+            clip.Invoke("getBounds",&bounds,&root,1) && bounds.IsObject() &&
             bounds.GetMember("xMax",&x) && bounds.GetMember("yMin",&top) && bounds.GetMember("yMax",&bottom) &&
             x.IsNumber() && top.IsNumber() && bottom.IsNumber()) {
             const auto frame=movie->GetVisibleFrameRect();

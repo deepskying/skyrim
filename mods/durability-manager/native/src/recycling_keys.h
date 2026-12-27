@@ -1,8 +1,21 @@
 #pragma once
+#include <chrono>
 #include <cstdint>
+#include <optional>
 #include <set>
 
 namespace recycling {
+class InventoryGate {
+    using Clock = std::chrono::steady_clock;
+    std::optional<Clock::time_point> readyAt;
+public:
+    void OnMenu(bool opening, Clock::time_point now) {
+        if (opening) readyAt = now + std::chrono::milliseconds(200);
+        else readyAt.reset();
+    }
+    bool Ready(Clock::time_point now) const { return readyAt && now >= *readyAt; }
+};
+
 inline bool Modifier(std::uint32_t key) {
     return key == 0x2A || key == 0x36 || key == 0x1D || key == 0x9D || key == 0x38 || key == 0xB8;
 }
