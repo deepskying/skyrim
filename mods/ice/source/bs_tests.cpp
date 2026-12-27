@@ -1,4 +1,18 @@
 #include "bs_choices.h"
+#include "bs_damage.h"
+
+static_assert([] {
+    using namespace ice_damage;
+    float since = 0;
+    return maintain(false, false, 1, since) == Action::cast &&
+           maintain(true, true, 2, since) == Action::wait &&
+           maintain(true, false, 2.1f, since) == Action::renew && since == 0 &&
+           maintain(true, true, 3, since) == Action::wait &&
+           maintain(true, true, 3.25f, since) == Action::discard &&
+           keepExposure(1, 1.1f) && !keepExposure(1, 1.2f) && !keepExposure(0, .1f) &&
+           inField(280, 280, 99, 0) && !inField(281, 280, 0, 0) &&
+           !inField(0, 280, 100, 0) && !inField(0, 280, 0, 100);
+}());
 #include "bs_family.h"
 #include "bs_probe.h"
 #include "bs_gaze.h"
