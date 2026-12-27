@@ -63,6 +63,7 @@ def settings():
                     "IceClaw.esp",
                     "SeranaNocturneClaw.esp",
                     "CompanionStoriesClaw.esp",
+                    "CompanionStoriesBlade.esp",
                     "BSCollege.esp",
                 )
             ]
@@ -172,6 +173,20 @@ def install(manifest, refresh=False, preserved=None):
 
     idle()
     settings_new = {} if refresh else settings()
+    if refresh and "CompanionStoriesBlade.esp" in manifest:
+        for profile, prefix in [("plugins", "*"), ("loadorder", "")]:
+            f = PROFILE / (profile + ".txt")
+            data = f.read_bytes()
+            lines = data.decode("utf-8-sig").splitlines()
+            anchor = prefix + "CompanionStoriesClaw.esp"
+            plugin = prefix + "CompanionStoriesBlade.esp"
+            assert lines.count(anchor) == 1
+            if plugin not in lines:
+                assert not any(line.lstrip("*") == "CompanionStoriesBlade.esp" for line in lines)
+                sep = b"\r\n" if b"\r\n" in data else b"\n"
+                offset = sum(map(len, data.splitlines(True)[:lines.index(anchor)+1]))
+                assert data[:offset].endswith(sep)
+                settings_new[f] = data[:offset] + plugin.encode() + sep + data[offset:]
     root = MO / "CompanionCore-backups" / datetime.now().strftime("%Y%m%d-%H%M%S")
     root.mkdir(parents=True, exist_ok=False)
     print("Backup", root, flush=True)

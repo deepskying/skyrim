@@ -13,7 +13,7 @@ target("BSReturn")
     add_cxxflags("/utf-8")
 
 target("CSClaw")
-    set_version("0.8.0")
+    set_version("0.9.0")
     add_deps("commonlibsse-ng")
     add_rules("commonlibsse-ng.plugin", {name="CSClaw", author="linos", description="Companion quest dialogue and shared memories"})
     add_files("claw.cpp")

@@ -17,7 +17,7 @@ int main()
     auto can=[&](Beat x){return rules.allowed(block(x,c.party));};
     auto done=[&](Beat x,int t){auto b=block(x,t); h.finish(b,b.last);};
     auto play=[&](Beat x){assert(can(x)); done(x,c.party); assert(!can(x));};
-    static_assert(std::size(speaker)==1105 && std::size(listenerFace)==std::size(speaker));
+    static_assert(std::size(speaker)>=1105 && std::size(listenerFace)==std::size(speaker));
     for (auto b:blocks)
         for (int i=b.first;i<=b.last;i++)
         {

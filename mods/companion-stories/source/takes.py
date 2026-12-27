@@ -10,6 +10,8 @@ filename,first="lines.txt",1
 if __name__=="__main__":
     if "--magic" in sys.argv:
         OUT,filename,first=OUT/"Batch04","magic.txt",273
+    if "--blade" in sys.argv:
+        OUT,filename,first=OUT/"Blade","blade.txt",1105
     if "--horn" in sys.argv:
         OUT,filename,first=OUT/"Horn","horn.txt",742
     if "--ascent" in sys.argv:
@@ -23,6 +25,8 @@ if __name__=="__main__":
     if "--lessons" in sys.argv:
         OUT,filename,first=OUT/"Batch05","lessons.txt",347
 scripts=[ROOT/"source"/filename]
+if filename=="blade.txt":
+    scripts.extend(ROOT.parent/m/"story/Blade.txt" for m in ("ice","serana-enhancement"))
 if filename=="horn.txt":
     scripts.extend(ROOT.parent/m/"story/Horn.txt" for m in ("ice","serana-enhancement"))
 if filename=="ascent.txt":

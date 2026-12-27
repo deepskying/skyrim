@@ -3,6 +3,7 @@
 #include "rising_rules.h"
 #include "ascent_rules.h"
 #include "horn_rules.h"
+#include "blade_rules.h"
 
 namespace
 {
@@ -70,6 +71,7 @@ bool scene(ID id)
 #include "rising.inl"
 #include "ascent.inl"
 #include "horn.inl"
+#include "blade.inl"
 
 int listener{};
 void relax()
@@ -103,6 +105,7 @@ void reset()
 {
     history={};
     battle={};
+    fifth={};
     listener=0;
     fourth={};
     tunnel={};
@@ -119,10 +122,16 @@ void abandon()
     visit.pending=0;
     visit.delay=2;
 }
-struct Events : RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TESQuestStageEvent>, RE::BSTEventSink<RE::TESDeathEvent>,
+struct Events : RE::BSTEventSink<RE::TESEquipEvent>, RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TESQuestStageEvent>, RE::BSTEventSink<RE::TESDeathEvent>,
                 RE::BSTEventSink<RE::TESSpellCastEvent>, RE::BSTEventSink<RE::TESTopicInfoEvent>,
                 RE::BSTEventSink<RE::TESActivateEvent>, RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
 {
+    R ProcessEvent(const RE::TESEquipEvent *e,RE::BSTEventSource<RE::TESEquipEvent> *) override
+    {
+        if (loaded && e && gift && e->equipped && e->actor.get()==player() &&
+            e->baseObject==gift->GetFormID() && history.blade.bottle==1) history.blade.giftUsed=true;
+        return pass;
+    }
     R ProcessEvent(const RE::TESActivateEvent *e,RE::BSTEventSource<RE::TESActivateEvent> *) override
     {
         if (loaded && e && e->actionRef.get()==player() && e->objectActivated && hill.path)
@@ -137,6 +146,11 @@ struct Events : RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TE
     }
     R ProcessEvent(const RE::TESSleepStopEvent *e,RE::BSTEventSource<RE::TESSleepStopEvent> *) override
     {
+        if (e && !e->interrupted && loaded && questStage(bladeQuest)>=150)
+        {
+            history.blade.slept|=witnesses();
+            history.blade.grief=0;
+        }
         if (e && !e->interrupted && loaded && history.done(Beat::Friends) && questStage(hornQuest)>=60)
             history.horn.waited|=witnesses();
         if (e && !e->interrupted && loaded && rising && rising->GetCurrentStageID()>=90 && cellID()!=reach)
@@ -147,6 +161,7 @@ struct Events : RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TE
     {
         if (!e || !loaded) return pass;
         hornStage(e->formID,e->stage);
+        bladeStage(e->formID,e->stage);
         hillStage(e->formID,e->stage);
         if (e->formID!=0x39645)
         {
@@ -177,6 +192,7 @@ struct Events : RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TE
     {
         if (!loaded || !e || !e->dead || !e->actorDying) return pass;
         hornDeath(e->actorDying->As<A>());
+        bladeDeath(e->actorDying->As<A>());
         hillDeath(e->actorDying->As<A>());
         anotherDragon(e->actorDying->As<A>());
         if (!e->actorKiller ||
@@ -218,6 +234,8 @@ struct Events : RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TE
         if (nearby(e->speakerRef.get(),1100)) visit.noise=end ? 1.2f : 12.f;
         if (end && cellID()==giantInn && nearby(e->speakerRef.get(),1100) &&
             (e->topicInfoFormID==0x453ee || e->topicInfoFormID==0xa56d4)) history.horn.attic|=witnesses();
+        if (who==sahloknir && nearby(e->speakerRef.get(),4000) && fifth.mound && !history.blade.killedAt)
+            history.blade.reply|=witnesses();
         if (end) dragonInfo(e->topicInfoFormID,e->speakerRef.get());
         if (who!=actors[1] && who!=actors[2]) return pass;
         for (const auto &b:blocks)
@@ -240,6 +258,7 @@ struct Events : RE::BSTEventSink<RE::TESSleepStopEvent>, RE::BSTEventSink<RE::TE
             visit.conversation=visit.pending=0;
             if ((witnesses() & b.team)!=b.team) return pass;
             history.finish(b,n);
+            if (n==b.last && b.beat>=Beat::Cellar) bladeFinish(b.beat);
             if (warning(b.beat)) ++history.r.warnings;
             hide();
             visit.delay=history.next ? .6f : 9.f;
@@ -272,7 +291,7 @@ void tick(RE::PlayerCharacter *p)
     auto &v=visit;
     auto cell=cellID();
     auto team=witnesses();
-    if (cell) { observeDragon(team); observeHill(team); observeHorn(team); }
+    if (cell) { observeDragon(team); observeHill(team); observeHorn(team); observeBlade(team); }
     if (listener && (!cell || team!=3 || cc::busy() || p->IsInCombat() || form<A>(actors[listener])->IsInCombat()))
         relax();
     if (!cell || !team)
@@ -324,7 +343,7 @@ void tick(RE::PlayerCharacter *p)
         }
         return;
     }
-    bool safe=!cc::busy() && !p->IsInCombat() && !p->GetCurrentScene() && !p->IsSneaking() && !p->IsOnMount() &&
+    bool safe=!fifth.embassy && !scene(0x35d54) && !scene(0x107838) && !cc::busy() && !p->IsInCombat() && !p->GetCurrentScene() && !p->IsSneaking() && !p->IsOnMount() &&
               !p->AsActorState()->IsSwimming() && !p->AsActorState()->IsWeaponDrawn();
     for (int i:{1,2})
         if (team&i)
@@ -339,10 +358,11 @@ void tick(RE::PlayerCharacter *p)
     v.delay-=.25f;
     v.still=safe && !p->IsMoving() ? v.still+.25f : 0;
     v.idle=safe ? v.idle+.25f : 0;
-    if (!safe && !cc::busy() && !history.next && v.noise<=0 && !p->GetCurrentScene() && !p->IsSneaking() &&
+    if (!safe && !fifth.embassy && !cc::busy() && !history.next && v.noise<=0 && !p->GetCurrentScene() && !p->IsSneaking() &&
         !RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
     {
         auto urgent=danger(team);
+        if (urgent==Beat::Count && (team!=3 || topics[1105])) urgent=bladeDanger(team);
         if (urgent!=Beat::Count && !mainScene())
             for (const auto &b:blocks)
                 if (b.team==team && enabled[team] && b.beat==urgent && !form<A>(actors[speaker[b.first]])->GetCurrentScene())
@@ -393,7 +413,13 @@ void tick(RE::PlayerCharacter *p)
     fourth.rest=c.rest;
     fourth.alone=hill.alone;
     HornRules chapter4{history,fourth};
+    bladeOptions();
+    BladeRules later{history,fifth};
     auto permitted=[&](const Block &b) {
+        if (fifth.hill && (b.beat<Beat::Earth || b.beat>Beat::Retreat)) return false;
+        if (history.blade.escaped && (history.blade.left&team)==team &&
+            !history.started(Beat::Reunion) && !history.started(Beat::HurtReturn) && b.beat<Beat::Cellar) return false;
+        if (b.beat>=Beat::Cellar) return topics[b.first] && later.allowed(b);
         if (b.beat>=Beat::BarrowAgain) return chapter4.allowed(b);
         if (b.beat>=Beat::Grumble) return third.allowed(b);
         if (b.beat>=Beat::Notes) return second.allowed(b);
@@ -401,6 +427,7 @@ void tick(RE::PlayerCharacter *p)
         return rules.allowed(b);
     };
     auto stillHere=[&](Beat beat) {
+        if (beat>=Beat::Cellar) return topics[history.next] && later.local(beat);
         if (beat>=Beat::BarrowAgain) return chapter4.local(beat);
         if (beat>=Beat::Grumble) return third.local(beat);
         if (beat>=Beat::Notes) return second.local(beat);
@@ -413,9 +440,10 @@ void tick(RE::PlayerCharacter *p)
     for (const auto &b:blocks)
         if (auto gate=gates[b.first])
             gate->value=enabled[b.team] && !history.next && permitted(b) ? 1.f : 0.f;
-    if (v.wallDelay>0 || v.delay>0 || v.noise>0 || RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) return;
+    if (v.wallDelay>0 || (v.delay>0 && !fifth.hill) || v.noise>0 || RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) return;
     if (history.next)
     {
+        if (fifth.hill && (history.current<Beat::Earth || history.current>Beat::Retreat)) return;
         say(history.next);
         return;
     }
@@ -473,6 +501,9 @@ void message(SKSE::MessagingInterface::Message *e)
         motherRef=d->LookupFormID(0x806,"BSHome.esp");
     }
     actors[2]=d->LookupFormID(0x2b74,"Dawnguard.esm");
+    gift=d->LookupModByName("IceClaw.esp") ? d->LookupForm<RE::AlchemyItem>(0xffe,"IceClaw.esp") : nullptr;
+    constexpr auto extra="CompanionStoriesBlade.esp";
+    bool paired=d->LookupModByName(extra)!=nullptr;
     constexpr const char *files[]={"","IceClaw.esp","SeranaNocturneClaw.esp","CompanionStoriesClaw.esp"};
     for (int team:{1,2,3})
     {
@@ -482,6 +513,8 @@ void message(SKSE::MessagingInterface::Message *e)
         for (const auto &b:blocks)
         {
             if (b.team!=team) continue;
+            name=team==3 && b.first>1104 ? extra : files[team];
+            if (team==3 && b.first>1104 && !paired) continue;
             if (b.prompt)
             {
                 gates[b.first]=d->LookupForm<RE::TESGlobal>(gateIDs[b.first],name);
@@ -498,6 +531,7 @@ void message(SKSE::MessagingInterface::Message *e)
     if (!enabled[1] && !enabled[2] && !enabled[3]) return;
     auto src=RE::ScriptEventSourceHolder::GetSingleton();
     src->AddEventSink<RE::TESMagicEffectApplyEvent>(&events);
+    src->AddEventSink<RE::TESEquipEvent>(&events);
     src->AddEventSink<RE::TESActivateEvent>(&events);
     src->AddEventSink<RE::TESSleepStopEvent>(&events);
     src->AddEventSink<RE::TESQuestStageEvent>(&events);
@@ -508,7 +542,7 @@ void message(SKSE::MessagingInterface::Message *e)
     previous=table.write_vfunc(0xAD,update);
     hide();
     ready=loaded=true;
-    spdlog::info("CSClaw 0.8.0 Ice {} Serana {} shared {}",enabled[1],enabled[2],enabled[3]);
+    spdlog::info("CSClaw 0.9.0 Ice {} Serana {} shared {}",enabled[1],enabled[2],enabled[3]);
 }
 }
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
@@ -525,7 +559,7 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
     auto io=SKSE::GetSerializationInterface();
     io->SetUniqueID(recordID);
     io->SetRevertCallback([](IO *){ reset(); });
-    io->SetSaveCallback([](IO *s){ s->WriteRecord(recordID,4,history); });
+    io->SetSaveCallback([](IO *s){ s->WriteRecord(recordID,5,history); });
     io->SetLoadCallback([](IO *s){
         reset();
         uint32_t id,version,len;
@@ -547,7 +581,12 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
                 auto &legacy=static_cast<Chronicle070 &>(history);
                 if (s->ReadRecordData(legacy)!=len || legacy.next>741 || unsigned(legacy.current)>=firstHorn) reset();
             }
-            else if (version==4 && len==sizeof(history))
+            else if (version==4 && len==sizeof(Chronicle080))
+            {
+                auto &legacy=static_cast<Chronicle080 &>(history);
+                if (s->ReadRecordData(legacy)!=len || legacy.next>1104 || unsigned(legacy.current)>=firstBlade) reset();
+            }
+            else if (version==5 && len==sizeof(history))
             {
                 if (s->ReadRecordData(history)!=len) reset();
             }

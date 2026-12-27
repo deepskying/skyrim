@@ -1,4 +1,4 @@
-"""Additive 0.8.0 chapter. The order of lines is also the cosave and ESP numbering."""
+"""Additive 0.9.0 chapter. The order of lines is also the cosave and ESP numbering."""
 import io
 import subprocess
 import sys
@@ -10,7 +10,7 @@ from build import fields
 from claw_performance import performance
 from verify import MO, mods
 
-VERSION="0.8.0"
+VERSION="0.9.0"
 folder=OUT/"Claw"
 parts=[
     ("CompanionStoriesClaw","CCG","BingShuang.esp",3,ROOT/"source/claw.txt",mods["CompanionStories"]),
@@ -98,6 +98,28 @@ for _,_,_,team,_,_ in parts:
         added[n]=tuple(free[:size])+(BASE,)*(4-size)
         del free[:size]
 
+# Team 3 spills into a second light plugin. Solo topics stay with their actors.
+for _,_,_,team,path,_ in parts:
+    read(path.with_name("blade.txt" if team==3 else "Blade.txt"),team)
+assert len(rows)==1864 and beats["Cellar"]==261
+blade="CompanionStoriesBlade"
+outputs=parts+[(blade,"CCB",parts[0][2],3,ROOT/"source/blade.txt",parts[0][-1])]
+def belongs(scene,name,team):
+    return owners[scene][0]==team and (name==blade)==(team==3 and int(groups[scene][0][2:])>1104)
+
+for team in (1,2,3):
+    used={QUEST,BASE+0xffe}
+    pending=[]
+    for scene,keys in groups.items():
+        if owners[scene][0]!=team: continue
+        for k in keys:
+            n=int(k[2:])
+            size=4 if scene in choices and k==keys[0] else 2
+            if n>1104: pending.append((n,size))
+            elif team!=3: used.update(forms(n)[:size])
+    free=iter(sorted(set(range(QUEST+1,BASE+0xfff))-used))
+    for n,size in pending:
+        added[n]=tuple(next(free) for _ in range(size))+(BASE,)*(4-size)
 acting,reactions=performance(groups,owners)
 
 def header():
@@ -121,9 +143,9 @@ def compile_bridge():
     subprocess.run([ck/"Papyrus Compiler/PapyrusCompiler.exe","CSClawBridge","-i="+inc,
                     "-o="+str(folder),"-f="+str(ck/"Data/Source/Scripts/TESV_Papyrus_Flags.flg")],check=True)
 
-def audio(second=False,ascent=False,horn=False):
-    root=OUT/"Horn" if horn else OUT/"Ascent" if ascent else OUT/"Rising" if second else folder
-    start,end=(742,len(rows)) if horn else (389,741) if ascent else (120,388) if second else (1,119)
+def audio(second=False,ascent=False,horn=False,blade_part=False):
+    root=OUT/"Blade" if blade_part else OUT/"Horn" if horn else OUT/"Ascent" if ascent else OUT/"Rising" if second else folder
+    start,end=(1105,len(rows)) if blade_part else (742,1104) if horn else (389,741) if ascent else (120,388) if second else (1,119)
     keys=list(rows)[start-1:end]
     lips.BUILD=root
     lips.CACHE=root/"lips"
@@ -145,10 +167,10 @@ def archive(name):
 
 def build(files):
     compile_bridge()
-    for name,tag,master,team,path,mod in parts:
-        selected={k:v for k,v in groups.items() if owners[k][0]==team}
+    for name,tag,master,team,path,mod in outputs:
+        selected={k:v for k,v in groups.items() if belongs(k,name,team)}
         assets=make(False,files,chapter=(name,tag,master,VERSION,"奥杜因主线 · 同行故事"),
-                    rows=rows,groups=selected,choices=choices,extra={},forms=forms,acting=acting)
+                    rows=rows,groups=selected,choices=choices,extra={},forms=forms,acting=acting,potion=team==1)
         assets.update(runtime())
         with zipfile.ZipFile(archive(name),"w",zipfile.ZIP_DEFLATED) as z:
             for k,v in assets.items():
@@ -156,7 +178,7 @@ def build(files):
 
 def verify(installed=False):
     seen=set()
-    for name,tag,master,team,path,mod in parts:
+    for name,tag,master,team,path,mod in outputs:
         with zipfile.ZipFile(archive(name)) as z:
             assert not z.testzip()
             assets={k:z.read(k) for k in z.namelist()}
@@ -167,7 +189,7 @@ def verify(installed=False):
         index={fid:(t,list(fields(data))) for t,fid,_,data in entries[1:]}
         count=0
         for scene,keys in groups.items():
-            if owners[scene][0]!=team: continue
+            if not belongs(scene,name,team): continue
             for key in keys:
                 n=int(key[2:])
                 d,i,g,b=forms(n)
@@ -210,12 +232,13 @@ if __name__=="__main__":
         second="--rising" in sys.argv
         ascent="--ascent" in sys.argv
         horn="--horn" in sys.argv
-        files=audio(second,ascent,horn)
+        blade_part="--blade" in sys.argv
+        files=audio(second,ascent,horn,blade_part)
         for name,tag,master,team,path,mod in parts:
             subset={k:v for k,v in groups.items() if owners[k][0]==team and v[0] in files}
-            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Horn" if horn else OUT/"Ascent" if ascent else OUT/"Rising" if second else folder,
+            preview({k:files[k] for keys in subset.values() for k in keys},tag,OUT/"Blade" if blade_part else OUT/"Horn" if horn else OUT/"Ascent" if ascent else OUT/"Rising" if second else folder,
                     groups=subset,rows=rows,choices=choices)
     elif "--header" not in sys.argv:
         if "--installed" not in sys.argv:
-            build(audio() | audio(True) | audio(ascent=True) | audio(horn=True))
+            build(audio() | audio(True) | audio(ascent=True) | audio(horn=True) | audio(blade_part=True))
         verify("--installed" in sys.argv)

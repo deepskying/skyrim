@@ -88,7 +88,7 @@ def magic_audio(batch=4):
 def cond(fn,arg):
     return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
 
-def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra,forms=forms,acting=None):
+def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra,forms=forms,acting=None,potion=False):
     if chapter:
         name,tag,master,version,caption=chapter
     else:
@@ -126,6 +126,14 @@ def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra
             info+=cond(72,0x01002b6c if ser else 0x02000805)
             if custom: info+=cond(74,g)
             chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
+    if potion:
+        # Separate form to distinguish Ice's gift from all standard healing potions.
+        master_data=(ROOT.home()/"Desktop/games/+skyrim/SkyrimSE/Data/Skyrim.esm").read_bytes()
+        original=next(a for t,j,_,a in records(master_data) if t=="ALCH" and j==0x3eadd)
+        from build import fields
+        labels={"EDID":z("CCIceTravelPotion"),"FULL":z("冰霜的疗伤药")}
+        item=b"".join(sub(k,labels.get(k,v)) for k,v in fields(original))
+        chunks["ALCH"]=[record("ALCH",BASE+0xffe,0,item)]
     body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
     count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
     head=sub("HEDR",st.pack("<fII",1.7,count,0xfff))+sub("CNAM",z("Companion Stories "+version))

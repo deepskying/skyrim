@@ -24,8 +24,9 @@ EXTRA = {
     "SeranaNocturne.esp": CORE,
     "CompanionStories.esp": "SeranaNocturne.esp",
     "CompanionStoriesClaw.esp": "SeranaNocturne.esp",
+    "CompanionStoriesBlade.esp": "SeranaNocturne.esp",
 }
-VERSIONS = ["1.1.0", "3.1.0", "1.1.1", "1.1.0"]
+VERSIONS = ["1.2.0", "3.2.0", "1.2.0", "1.2.0"]
 
 
 def core():
@@ -267,11 +268,12 @@ def compile_script(path, package):
     )
 
 
-PREVIOUS = ["1.0.0", "3.0.0", "1.1.0", "1.0.0"]
+PREVIOUS = ["1.1.0", "3.1.0", "1.1.1", "1.1.0"]
 STORIES = [
-    (1, CS / "build/Claw/BingShuangClaw-0.8.0.zip"),
-    (2, CS / "build/Claw/SeranaNocturneClaw-0.8.0.zip"),
-    (3, CS / "build/Claw/CompanionStoriesClaw-0.8.0.zip"),
+    (1, CS / "build/Claw/BingShuangClaw-0.9.0.zip"),
+    (2, CS / "build/Claw/SeranaNocturneClaw-0.9.0.zip"),
+    (3, CS / "build/Claw/CompanionStoriesClaw-0.9.0.zip"),
+    (3, CS / "build/Claw/CompanionStoriesBlade-0.9.0.zip"),
 ]
 
 

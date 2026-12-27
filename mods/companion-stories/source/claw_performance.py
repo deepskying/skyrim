@@ -3,14 +3,28 @@ SAD, HAPPY, SURPRISE, PUZZLED = 4, 5, 6, 7
 
 # Entries without a prefix can also address the opening line of solo variants.
 OPENING = {
-    HAPPY: "Money Dead Simple Hint Remember Counter Legend Strong TwoNames Teach Thane Keep Grumble Paper Welcome Warm Linger GoodTeacher Breakfast KnowWhat WaitOutside Excited Kind AllFine HowLong NoBow HornTaleEnd TrustNow Without HappyToo ThreeFriends OneDay",
-    PUZZLED: "Craft Job Worried Sound Read Odds Feeling Difficult Inside NameCall Load Tablet Cold Gift AskHim Six Mist Jurgen Raise Pillars Message FriendName Guess GateAgain FirstTrust Pardon Expected Pressure HornTale",
-    SURPRISE: "Wall Ash Pulse Called Village Steps Sprint Footprint EasyWord Hands EmptyHand ReturnedHorn Greeting Again437",
-    SAD: "Afraid Space StillMe NightPrivate Duty Ordinary StayNight Honest MustGo Relieved WhyStay Tested WhatAboutYou NotFond",
+    HAPPY: "Money Dead Simple Hint Remember Counter Legend Strong TwoNames Teach Thane Keep Grumble Paper Welcome Warm Linger GoodTeacher Breakfast KnowWhat WaitOutside Excited Kind AllFine HowLong NoBow HornTaleEnd TrustNow Without HappyToo ThreeFriends OneDay CuriousToo Pretty LookGood PartyLater ImSafe KeptWord ReturnLesson SixQuestions SitDown TogetherNext",
+    PUZZLED: "Craft Job Worried Sound Read Odds Feeling Difficult Inside NameCall Load Tablet Cold Gift AskHim Six Mist Jurgen Raise Pillars Message FriendName Guess GateAgain FirstTrust Pardon Expected Pressure HornTale Cellar Proof RaiseDragon Analyze Recognition AloneParty Packing HowParty FileD MalUnsure",
+    SURPRISE: "Wall Ash Pulse Called Village Steps Sprint Footprint EasyWord Hands EmptyHand ReturnedHorn Greeting Again437 DarkSky Earth Bones Twice SecondSoul FirstSoul Reunion",
+    SAD: "Afraid Space StillMe NightPrivate Duty Ordinary StayNight Honest MustGo Relieved WhyStay Tested WhatAboutYou NotFond HurtReturn Brelas LeftBehind MalGone Failed RememberMal Unfair SitQuiet",
 }
 # Specify the expression of the speaker and the listening companion independently.
 # A dash keeps the face neutral. A listener cue also turns their gaze to the speaker.
 CUES = {
+    "Cellar":"1:hp 3:p 4:hp 6:ph 8:h", "MapStone":"1:sp 3:p", "Proof":"2:-p 4:p",
+    "RaiseDragon":"2:p 4:sp 6:p 9:hh", "RealLife":"2:p 5:-p 8:p", "WhatMagic":"1:ps 4:p 7:ph",
+    "SafeSpot":"1:ph 4:h 6:hh", "Along":"1:p 4:hh", "Apart":"2:hp 5:p",
+    "Analyze":"1:sp 3:p", "Recognition":"1:p 3:-s", "CanDo":"2:ps 5:p 8:-h 11:h",
+    "Blades":"1:p 3:sp 6:p", "NoEvidence":"2:pp 4:p",
+    "Exchange":"1:p 3:hp 5:ph 7:p 10:-s 12:hp 14:p 16:hh", "ReturnLesson":"2:hp 4:s 6:hh",
+    "CloseFriends":"1:ph 3:h 5:hh", "ThirtySeven":"1:hp 3:p 6:hh", "ThirtyEight":"2:ph 3:h",
+    "PartyPlan":"2:-p 4:p 7:ph", "AloneParty":"1:sp 3:p 6:p", "Pretty":"1:ph 4:hh",
+    "EscapePlan":"1:p 4:pp 6:h", "Contact":"2:p 4:-p", "Packing":"1:p 3:hp 6:p 8:hh",
+    "Dressed":"1:sh 3:h", "Armor":"1:hp 3:hh", "Manners":"2:ph 4:h",
+    "ImSafe":"1:hh 4:h", "HowParty":"1:p 3:hp 5:h", "OneDrink":"1:ph 3:h",
+    "FileD":"2:pp 5:p", "FileU":"1:p 4:-p", "MalGone":"1:-d 3:d", "Riften":"2:hp 5:h",
+    "Waiting":"1:p 3:hh", "RescuePlan":"2:hp 4:p", "WaitMagic":"1:ph 4:s 6:hh",
+    "SitDown":"1:hp 4:hh", "SitQuiet":"1:-d 4:d 7:-d", "Tomorrow":"2:-d 5:h 7:-h",
     "Job": "1:p 2:hs 3:-p", "Money": "0:hh 1:ph", "Web": "0:-s",
     "Wall": "0:ss 1:ps 3:-p", "Remember": "1:hp", "Shout": "1:ph 3:hp 4:ph 5:hh",
     "Pulse": "0:-s 1:p", "Strong": "0:sp 1:-s 2:d", "Afraid": "0:d 1:-d",

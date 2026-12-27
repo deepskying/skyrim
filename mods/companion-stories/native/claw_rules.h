@@ -48,10 +48,26 @@ struct HornMemory
 {
     int early{}, inn{}, entered{}, gates{}, tiles{}, attempts{}, tried{}, rush{}, note{}, attic{}, returned{}, word{}, salute{}, waited{}, briefed{};
 };
-struct Chronicle : Chronicle070
+constexpr int firstBlade=int(Beat::Cellar);
+static_assert(firstBlade==261);
+struct Chronicle080 : Chronicle070
 {
     HornMemory horn{};
-    int hornOwner[int(Beat::Count)-firstHorn]{}, hornHeard[int(Beat::Count)-firstHorn]{};
+    int hornOwner[firstBlade-firstHorn]{}, hornHeard[firstBlade-firstHorn]{};
+};
+static_assert(sizeof(Chronicle080)==2296);
+
+struct BladeMemory
+{
+    int warning{}, black{}, raised{}, reply{}, fought{}, slain{}, soul{}, blades{}, plan{}, contact{}, left{}, returned{}, debrief{};
+    int injury{}, slept{}, smuggled{}, rescue{}, bottle{}, death{}, grief{}, warnings{};
+    bool freed{}, joined{}, drunk{}, maid{}, cell{}, escaped{}, longWait{}, escorted{}, observed{}, giftUsed{};
+    float departure{}, lossTime{}, killedAt{}, baseline{};
+};
+struct Chronicle : Chronicle080
+{
+    BladeMemory blade{};
+    int bladeOwner[int(Beat::Count)-firstBlade]{}, bladeHeard[int(Beat::Count)-firstBlade]{};
     // Keep each generation's layout intact so older SKSE records load as a prefix.
     template<class Self>
     static auto &slot(Self &h, Beat beat, bool finished)
@@ -60,7 +76,8 @@ struct Chronicle : Chronicle070
         if (i<firstRising) return (finished?h.heard:h.owner)[i];
         if (i<firstAscent) return (finished?h.newHeard:h.newOwner)[i-firstRising];
         if (i<firstHorn) return (finished?h.ascentHeard:h.ascentOwner)[i-firstAscent];
-        return (finished?h.hornHeard:h.hornOwner)[i-firstHorn];
+        if (i<firstBlade) return (finished?h.hornHeard:h.hornOwner)[i-firstHorn];
+        return (finished?h.bladeHeard:h.bladeOwner)[i-firstBlade];
     }
     int done(Beat b) const { return slot(*this,b,true); }
     int started(Beat b) const { return slot(*this,b,false); }

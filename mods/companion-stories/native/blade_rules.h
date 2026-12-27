@@ -1,0 +1,217 @@
+#pragma once
+#include "claw_rules.h"
+
+struct BladeContext
+{
+    int party{}, stage{}, partyStage{}, family{}, knew{}, gear{}, files{}, hill{};
+    bool cellar{}, inn{}, road{}, nearDelphine{}, grove{}, mound{}, air{}, response{}, rest{}, alone{}, privatePlace{};
+    bool tavern{}, stable{}, wearing{}, embassy{}, injured{}, bottle{}, quiet{}, assassin{}, nearMal{}, canSit{};
+};
+
+struct BladeRules
+{
+    const Chronicle &h;
+    const BladeContext &c;
+    bool local(Beat x) const
+    {
+        using enum Beat;
+        if (c.embassy) return false;
+        if (x>=Earth && x<=Retreat && !c.hill) return false;
+        if (x<=Touch) return c.cellar;
+        if (x>=VillageAlarm && x<=FirstSoul) return c.grove || c.mound;
+        if (x>=Contact && x<=PromiseBottle) return c.tavern || c.stable;
+        if (x>=Dressed && x<=DragonExcuse) return c.stable;
+        if (x>=Heal) return c.alone;
+        return true;
+    }
+    bool allowed(const Block &b) const
+    {
+        using enum Beat;
+        auto t=b.team;
+        auto x=b.beat;
+        const auto &m=h.blade;
+        if (!t || c.party!=t || h.started(x) || !local(x) || (h.done(Space)&&!h.done(Resume))) return false;
+        auto same=[&](Beat z){return h.done(z)==t;};
+        auto seen=[&](int mask){return (mask&t)==t;};
+        auto open=[&](Beat a,Beat z){
+            for(int i=int(a);i<=int(z);++i) if(h.started(Beat(i))) return false;
+            return true;
+        };
+        bool outbound=c.stage>=50 && c.stage<80;
+        bool proof=same(Proof)||same(ExplainProof);
+        bool field=c.grove||c.mound;
+        bool killed=c.stage>=150;
+        bool clear=c.stage>=200;
+        bool brief=same(Blades)||same(TellBlades);
+        bool ready=c.partyStage>=40 && c.partyStage<100;
+        bool informed=same(PartyPlan)||same(PartyExplain);
+        bool dressed=ready && same(Dressed);
+        bool back=m.escaped && seen(m.left&m.returned);
+        bool met=same(Reunion)||same(HurtReturn);
+        bool safe=met && !c.injured;
+        bool light=safe && c.quiet && !m.grief;
+        bool close=same(RealFriends)||same(TrustNow)||same(Hands)||same(Enough)||same(Exchange);
+        bool after=c.partyStage>=230 || m.escaped;
+        bool privateRest=c.rest && c.privatePlace;
+        if (back && !h.started(Reunion) && !h.started(HurtReturn) && x!=Reunion && x!=HurtReturn)
+            return false;
+        if (c.injured && back && x!=HurtReturn && x!=DoneWith && x!=MustReport && x!=UsedBottle) return false;
+        switch(x)
+        {
+        case Cellar:return c.stage>=30 && c.stage<80;
+        case WhoBlade:case EveryInn:case Touch:return same(Cellar);
+        case MapStone:return c.stage>=30 && c.stage<150 && same(Stone) && seen(h.wall);
+        case WhyBarrow:return same(MapStone) && seen(h.door) && same(Web);
+        case Proof:return outbound && seen(h.horn.briefed) && !h.started(ExplainProof);
+        case ExplainProof:return outbound && !seen(h.horn.briefed) && !h.started(Proof);
+        case WeSaw:return outbound && proof && seen(h.r.absorbed);
+        case NoProof:case Hurry:case Another:return outbound && proof && open(NoProof,Another);
+        case LastTime:return same(Another) && same(Afraid) && outbound;
+        case RaiseDragon:return outbound && proof && c.road && !field;
+        case CuriousToo:return outbound && same(RaiseDragon);
+        case RealLife:case WhatMagic:return outbound && proof;
+        case SafeSpot:return outbound && c.road && proof && (same(Care)||same(MoreQuestions));
+        case MindHer:return same(SafeSpot) && same(Care) && outbound;
+        case Along:return outbound && proof && c.nearDelphine && c.road && !field && !h.started(Apart);
+        case Apart:return outbound && proof && c.road && !c.nearDelphine && !h.started(Along);
+        case VillageAlarm:return outbound && seen(m.warning);
+        case UpHill:case Villagers:return outbound && same(VillageAlarm) && open(UpHill,Villagers);
+        case DarkSky:return c.stage<100 && seen(m.black) && field;
+        case HelgenBeast:return same(DarkSky) && c.stage<100;
+        case Certain:return same(HelgenBeast) && c.stage<100;
+        case Earth:return c.hill==1 && seen(m.black);
+        case Bones:return c.hill==2 && seen(m.raised);
+        case Retreat:return same(Bones) && c.hill==2 && same(SafeSpot);
+        case WingsBack:case ProtectIce:case ProtectNight:case ProtectYou:return false; // combat channel
+        case Twice:return killed && seen(m.raised&m.slain);
+        case SecondSoul:return killed && seen(m.soul&h.r.absorbed) && !h.started(FirstSoul);
+        case FirstSoul:return killed && seen(m.soul) && !(t&h.r.absorbed) && !h.started(SecondSoul);
+        case SecondFine:return same(SecondSoul);
+        case Analyze:return killed && seen(m.raised) && c.partyStage<100;
+        case Recognition:return same(Analyze) && seen(m.reply);
+        case OnWay:return same(Recognition) && same(RealLife);
+        case CanDo:return same(Analyze);
+        case SoulAgain:return same(Analyze) && seen(m.soul);
+        case OnlyMe:return same(SoulAgain);
+        case Blades:return clear && seen(m.blades) && !h.started(TellBlades) && c.partyStage<100;
+        case TellBlades:return clear && !seen(m.blades) && !h.started(Blades);
+        case JoinedFight:return brief && m.joined && seen(m.fought);
+        case NeedNobody:case Enough:return brief && open(NeedNobody,Enough);
+        case EnoughFriends:return same(Enough) && same(RealFriends);
+        case Thalmor:return clear && c.partyStage>=30 && c.partyStage<100;
+        case NoEvidence:return same(Thalmor) && c.partyStage<100;
+        case WrongGuess:return same(NoEvidence) && seen(m.raised) && c.partyStage<100;
+        case Investigate:return same(NoEvidence) && c.partyStage<100;
+        case ReportRise:return killed && !(t&m.raised) && c.rest;
+        case Exchange:return same(Analyze) && seen(m.slept) && privateRest;
+        case ReturnLesson:return same(Exchange) && same(Pebble) && privateRest;
+        case CloseFriends:return same(Exchange) && close && (same(RealFriends)||same(TrustNow)||same(ReturnLesson));
+        case WhenAsk:return same(CloseFriends);
+        case ThirtySeven:return same(CanDo) && same(Exchange) && privateRest && c.quiet && !m.grief && c.response;
+        case ThirtyEight:return same(ThirtySeven);
+        case PartyPlan:return ready && c.inn && seen(m.plan) && !h.started(PartyExplain);
+        case PartyExplain:return ready && (!seen(m.plan)||!c.inn) && !h.started(PartyPlan);
+        case SoundsEasy:case Thoughts:case MissTombs:return ready && informed && open(SoundsEasy,MissTombs);
+        case AloneParty:return ready && informed;
+        case Advisor:case Noble:return ready && same(AloneParty);
+        case Pretty:return ready && same(AloneParty) && close;
+        case EscapePlan:return ready && same(AloneParty);
+        case DontBreak:case CanEscape:return ready && same(EscapePlan) && open(DontBreak,CanEscape);
+        case Contact:return ready && c.tavern && seen(m.contact);
+        case Brave:case UnsureContact:return same(Contact) && ready && open(Brave,UnsureContact);
+        case Packing:return c.tavern && ready && c.partyStage<95;
+        case HowMuch:return same(Packing) && ready;
+        case NoWeapon:return ready && (c.gear&1);
+        case NoPotion:return ready && (c.gear&2);
+        case FullBag:return ready && (c.gear&4);
+        case GiftBottle:return ready && c.tavern && c.partyStage<95 && (same(Packing)||same(Contact)) && !m.bottle;
+        case ForMe:return same(GiftBottle) && ready && !h.started(KeepBottle) && !m.bottle;
+        case KeepBottle:return same(GiftBottle) && ready && !m.bottle;
+        case TakeBottle:case PromiseBottle:return same(GiftBottle) && ready && c.partyStage<95 && !m.bottle && !c.bottle && !h.started(TakeBottle) && !h.started(PromiseBottle);
+        case Dressed:return ready && c.wearing;
+        case LookGood:case Armor:case PartyLater:case Manners:return dressed && c.wearing;
+        case OnlyParty:return dressed && same(PartyLater);
+        case ComeBack:return ready && c.wearing && same(Dressed);
+        case DontKnowWhen:case IfLate:return ready && same(ComeBack);
+        case ThatFast:return ready && same(IfLate);
+        case NoRisk:case CountOn:case BackSoon:case DragonExcuse:return ready && same(ComeBack) && open(NoRisk,DragonExcuse);
+        case NoDanger:return ready && same(NoRisk);
+        case Reunion:return back && !c.injured && !h.started(HurtReturn);
+        case HurtReturn:return back && c.injured && !h.started(Reunion);
+        case MissingWhat:case ImSafe:return same(Reunion);
+        case DoneWith:return same(HurtReturn);
+        case MustReport:return same(HurtReturn) && c.partyStage<250;
+        case Late:return light && same(BackSoon) && m.longWait;
+        case SorryWait:return same(Late);
+        case GiveBack:return same(PromiseBottle) && after && c.bottle && !m.giftUsed && m.bottle==1;
+        case KeptWord:return same(GiveBack) && m.bottle==2;
+        case JustPotion:return same(KeptWord);
+        case UsedBottle:return after && m.giftUsed && m.bottle==1 && (same(TakeBottle)||same(PromiseBottle));
+        case NoMind:return same(UsedBottle);
+        case HowParty:return light;
+        case Wine:case FamiliarFaces:case RatherTomb:return light && same(HowParty) && open(Wine,RatherTomb);
+        case Drunk:return light && m.drunk;
+        case OneDrink:return same(Drunk) && light;
+        case Brelas:return after && m.maid;
+        case Freed:return same(Brelas) && (m.rescue&1) && !h.started(LeftBehind);
+        case LeftBehind:return same(Brelas) && !(m.rescue&1) && m.cell && !m.freed && !h.started(Freed);
+        case Prisoner:return after && (m.rescue&2);
+        case Report:return safe && c.partyStage<250 && !h.started(AsLost) && !m.grief;
+        case AsLost:return after && (c.files&1);
+        case OwnChoice:return same(AsLost) && seen(m.black);
+        case FileD:return after && (c.files&2);
+        case Cautious:case NotOrders:case ByHerself:return same(FileD) && open(Cautious,ByHerself);
+        case FileU:return after && (c.files&4);
+        case FileE:return after && (c.files&8);
+        case NoAnswers:return same(FileE);
+        case MalAlive:return after && (m.rescue&4) && !m.death && !h.started(MalGone);
+        case MalUnsure:return same(MalAlive) && !m.death;
+        case MalPromise:return same(MalUnsure) && !m.death;
+        case FindMal:return same(MalPromise) && c.assassin && c.nearMal && !m.death;
+        case MalGone:return after && m.death==1 && !h.started(MalAlive) && (t!=3 || seen(m.contact));
+        case Failed:case RememberMal:return same(MalGone) && open(Failed,RememberMal);
+        case YesTried:return same(Failed);
+        case BackInn:return c.partyStage>=250 && c.inn && seen(m.debrief);
+        case NotAlone:return same(BackInn) && same(FileD) && c.inn;
+        case Riften:return c.partyStage>=250 && (same(FileE)||same(BackInn)) && !m.grief;
+        case SixQuestions:return same(Riften) && seen(m.black);
+        case Waiting:return light && privateRest && close && m.left==3;
+        case RescuePlan:case GotAlong:case WorriedBoth:return same(Waiting) && light;
+        case ExpectedRescue:return same(RescuePlan) && same(EscapePlan);
+        case Quarrel:return same(GotAlong);
+        case Earlier:return same(Quarrel);
+        case TellWait:return same(Waiting) && same(ReturnLesson);
+        case WaitMagic:return same(TellWait);
+        case Standing:return same(Waiting) && m.escorted;
+        case WhatDoing:return same(Waiting) && seen(m.slain);
+        case SitDown:return same(Waiting) && same(RealFriends);
+        case TogetherNext:return same(Waiting) && light && c.road && !c.stable && c.partyStage>=250;
+        case WhyNext:return same(TogetherNext);
+        case WantParty:return same(WhyNext);
+        case WhyThen:return same(WantParty);
+        case SitQuiet:return c.family==3 && c.knew && c.canSit && privateRest && same(Hands) && same(Analyze) && close;
+        case Tomorrow:return same(SitQuiet) && privateRest && c.canSit;
+        case Heal:return privateRest && seen(m.raised) && killed && c.family==1;
+        case TryIt:return same(Heal);
+        case Example:return same(TryIt);
+        case HelpWho:return same(Example);
+        case Unfair:return privateRest && seen(m.raised) && killed && c.family==3;
+        case IceName:case StayQuiet:return same(Unfair) && open(IceName,StayQuiet);
+        case AskMasters:return privateRest && seen(m.raised) && killed && c.family==2;
+        case KnowWhatWord:return same(AskMasters);
+        case LearnThat:return same(KnowWhatWord);
+        case HelpLook:case Risky:return same(LearnThat) && open(HelpLook,Risky);
+        case DislikeWaiting:case BackToMe:return privateRest && safe && !m.grief;
+        case WhatWait:return same(DislikeWaiting);
+        case TooLong:return same(WhatWait);
+        case WaitHome:case BringYou:case TrustMe:return same(TooLong) && open(WaitHome,TrustMe);
+        case Wake:return privateRest && seen(m.raised) && killed && (same(TrustNow)||same(NightPrivate)||same(WhereGo));
+        case IfYou:case NewLife:case Someone:return same(Wake) && open(IfYou,Someone);
+        case AboutWait:return same(BackToMe);
+        case WhyWait:return same(AboutWait);
+        case AndNow:return same(WhyWait);
+        case MyTurn:case YouPromised:return same(AndNow) && open(MyTurn,YouPromised);
+        default:return false;
+        }
+    }
+};

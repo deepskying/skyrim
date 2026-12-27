@@ -1,0 +1,230 @@
+# ICellar
+E2|这么多地图……她追查了多久？|All these maps. How long has she been looking?
+# IWhoBlade|你觉得她是什么人？
+E2|擅长收集线索的人。书角都翻卷了。|Someone who collects clues. Look at those worn pages.
+# IMapStone|龙石上刻的是龙冢的位置。还记得吗？
+E2|记得。那上面的点，原来每个都埋着一条龙。|Yes. A dragon buried at every one of those little marks.
+# IProof
+E2|她想看你吸收龙魂。看一次才肯相信吗？|She wants to see you absorb a soul. Does she have to see it to believe it?
+# IExplainProof|戴尔芬说下一条龙会在凯娜之林复活。她要看我吸收龙魂。
+E2|那里还有人住。我们得快点。|People live there. We'd better hurry.
+# IWeSaw|你在西部哨塔见过。
+E2|嗯。我还记得那股热气。|Yes. I still remember the heat.
+# INoProof|我不需要证明什么。
+E2|嗯。可是凯娜之林的人还不知道危险。|No. But the people in Kynesgrove may have no idea what's coming.
+# IHurry|得赶快过去。
+E2|我跟着你。|Right behind you.
+# IAnother|再杀一条龙而已。
+E2|别忘了它也想杀你。|Remember, it'll be trying to kill you, too.
+# IRealLife|复活和死灵魔法一样吗？
+E2|我想知道，醒来的龙还能不能认出旧友。|I wonder if the dragon will know its old friends when it wakes.
+# IWhatMagic|如果龙真的能复活，是什么魔法？
+E2|我不知道。难就难在，也许连完整的尸体都没了。|I don't know. There may not even be a whole body left.
+# IAlong
+E2|她走得真快。我得跟上去。|She's fast. I'd better keep up.
+# IApart|我和戴尔芬约好分头走。
+E2|希望我们先到。|I hope we get there first.
+# IVillageAlarm
+E2|龙在山上！|The dragon's up the hill!
+# IDarkSky
+E2|看，那条黑龙！|Look, the black dragon!
+# IHelgenBeast|就是它摧毁了海尔根。
+E2|你确定是同一条吗？|Are you sure it's the same one?
+# IEarth
+E2|脚下在动！|The ground's moving!
+# IBones
+E2|……骨头在动。|The bones are moving.
+# IProtectYou
+E2|先回来！|Get back here!
+# ITwice
+E2|才刚醒过来……就又死了。|It just woke up. And now it's dead again.
+# ISecondSoul
+E2|又来了……我在这儿等你。|Again... I'll wait for you here.
+# ISecondFine|我没事。
+E2|嗯。那就好。|I'm glad.
+# IFirstSoul
+E2|刚才那道光……全进你身体里了？|Did all that light go into you?
+# IAnalyze|刚才看清复活的过程了吗？
+E2|骨骼，血肉，翅膀……全长出来了。我连眨眼都不敢。|Bones, flesh, wings... It all grew back. I hardly dared blink.
+# IRecognition|听见它回答那条黑龙了？
+E2|那么久了，它居然还记得。|After all that time, it remembered.
+# ICanDo|你能做到吗？
+E2|不能。刚才想了十几种办法，都不行。|No. I've thought of a dozen ways. None would work.
+# ISoulAgain|我吸收了它的灵魂，还能再复活吗？
+E2|如果需要原来的灵魂，那条黑龙会不会来找你？|If it needs the original soul, will the black dragon come looking for you?
+# IBlades
+E2|所以刀锋卫士会保护你？我想知道她的计划。|So the Blades will protect you? I'd like to hear her plan.
+# ITellBlades|戴尔芬说她是刀锋卫士，负责保护龙裔。
+E2|那她找到你了。|Well, she found you.
+# IJoinedFight|她也参战了。
+E2|嗯。我看见了。|Yes. I saw.
+# INeedNobody|我不需要别人保护。
+E2|你可以需要的。|You're allowed to need someone.
+# IEnough|有你就够了。
+E2|……嗯。我会尽力的。|I'll do my best.
+# IThalmor|戴尔芬怀疑梭默和巨龙复活有关。
+E2|她有证据吗？|Does she have evidence?
+# INoEvidence|暂时没有。
+E2|那先把猜测和看见的事分开。|Then let's keep what we saw separate from what we think.
+# IWrongGuess|她可能猜错了。
+E2|我们看到的是另一条龙。|We saw another dragon do it.
+# IInvestigate|还是去查一下吧。
+E2|我想一起去。|I'd like to come.
+# IReportRise|我在凯娜之林看见一条黑龙用龙吼复活了另一条龙。
+E2|先从它说的第一个字讲起，好吗？|Start with the first word it spoke, please.
+# IPartyPlan
+E2|一场宴会……只有一张邀请函？|A party... Only one invitation?
+# IPartyExplain|我要扮成宾客进梭默大使馆找文件。
+E2|你的东西能带进去吗？|Can you take your things inside?
+# ISoundsEasy|听起来挺简单的。
+E2|你参加过这种宴会吗？|Have you been to a party like that?
+# IThoughts|你觉得这计划怎么样？
+E2|我先想到了六种出错的办法。|I can think of six ways it could go wrong.
+# IMissTombs|总比钻古墓好。
+E2|古墓至少能带武器进去。|You can take weapons into a tomb.
+# IAloneParty|这次得我自己进去。
+E2|……不能再弄一张邀请函吗？|Couldn't we get one more invitation?
+# IEscapePlan|要是我遇到麻烦呢？
+E2|尽量靠近外墙。先告诉我，那堵墙是什么材料？|Stay close to the outer wall. What's it made of?
+# IContact
+E2|他在紧张。被抓到他会怎么样？|He's nervous. What happens if they catch him?
+# IBrave|他冒了很大的风险。
+E2|应该谢谢他。|We should thank him.
+# IPacking|马伯恩能帮我偷运装备。带些什么好？
+E2|治疗药水，解毒药，还有抵抗火焰和闪电的。|Healing potions, cure poison, fire and shock resistance.
+# IDressed
+E2|……能转过来让我看看吗？|Will you turn around so I can see?
+# ILookGood|怎么样？
+E2|……很好看。|You look very nice.
+# IArmor|我更喜欢穿盔甲。
+E2|我也是。因为更安全。|So do I. It's safer.
+# IPartyLater|以后我们一起参加宴会吧。
+E2|不用偷东西的那种？|One where we don't steal anything?
+# IOnlyParty|就只是参加宴会。
+E2|……好。|I'd like that.
+# IComeBack
+E2|你什么时候回来？|When will you be back?
+# IIfLate|如果我没有按时回来呢？
+E2|去找你。|I'll come looking for you.
+# INoRisk|别冒险来找我。
+E2|……你知道自己在要求什么吗？|Do you know what you're asking?
+# ICountOn|遇到麻烦就拜托你了。
+E2|嗯。我会想办法的。|I'll find a way.
+# IBackSoon|我很快就回来。
+E2|说好了。|It's a promise.
+# IReunion
+E2|……你回来了。受伤了吗？|You're back. Are you hurt?
+# IImSafe|我没事。
+E2|嗯。让我再看看。|Good. Let me look at you again.
+# IHurtReturn
+E2|别动。先别说话。|Hold still. Don't talk yet.
+# IMustReport|我得先把消息告诉戴尔芬。
+E2|她可以等。|She can wait.
+# ILate
+E2|你说……很快的。|You said you'd be quick.
+# ISorryWait|抱歉，让你担心了。
+E2|没关系。|It's all right.
+# IHowParty|你想先听什么？
+E2|他们知道龙为什么回来了吗？|Do they know why the dragons came back?
+# IWine|酒不错。
+E2|……你还喝酒了？|You had time for wine?
+# IRatherTomb|我觉得古墓更适合我。
+E2|嗯。下次我也能一起去。|Good. I can come along next time.
+# IDrunk|一个醉汉帮我引开了他们。
+E2|他为什么愿意帮你？|Why did he help?
+# IOneDrink|我给了他一杯酒。
+E2|……什么酒？|What kind of drink?
+# IBrelas|我引开守卫的时候牵连了一个女仆。她被带走了。
+E2|……她做错了什么？|What did she do wrong?
+# IFreed|后来我救出了她。
+E2|……那就好。|I'm glad.
+# ILeftBehind|我走的时候她还被关着。
+E2|希望她也能出来。|I hope she gets out.
+# IPrisoner|他们在地牢里审讯一个叫艾逖恩的人。
+E2|楼上的人听得见吗？|Could anyone upstairs hear?
+# IAsLost|文件上说，梭默也在查巨龙回来的原因。
+E2|这么说，他们也不知道？|So they don't know either?
+# IFileD|梭默档案里说，戴尔芬躲过三次暗杀。
+E2|被追杀了这么多年……难怪她这么小心。|All those years on the run... No wonder she's careful.
+# IFileU|乌弗瑞克的档案里，梭默不希望战争结束。
+E2|……可是每天都有人死。|But people die every day.
+# IFileE|梭默在找伊思本。他是研究龙的刀锋卫士。
+E2|他研究了多久？他还知道些什么？|How long has he studied them? What else does he know?
+# IMalAlive|马伯恩活着出来了。
+E2|那就好。他以后怎么办？|I'm glad. What will he do now?
+# IMalUnsure|我不知道他会去哪里。
+E2|以后再见到他，也帮帮他吧。|Let's help him if we see him again.
+# IMalPromise|好，我答应你。
+E2|嗯。说好了。|It's a promise.
+# IFindMal
+E2|记得吗？我们答应过帮他。|Remember? We promised to help him.
+# IMalGone|马伯恩死在了大使馆。
+E2|……他没能出来？|He didn't make it out?
+# IFailed|我没能救他。
+E2|我知道你想救他。|I know you wanted to.
+# IRememberMal|他是为了帮我们才死的。
+E2|……我会记得他的。|I'll remember him.
+# IRiften|看来得去趟裂谷城。
+E2|好！我想好要问伊思本什么了。|Good! I know what to ask Esbern.
+# IAdvisor|你可以扮成我的私人魔法顾问。
+E2|可以。|I could.
+# IGiftBottle
+E2|这个，带上吧。|Take this with you.
+# IForMe|这瓶药水是专门给我准备的？
+E2|……嗯。|Yes.
+# ITakeBottle|谢谢，我收下了。
+E2|好。希望用不上。|Good. I hope you won't need it.
+# IKeepBottle|你留着吧。
+E2|我还有。你再想想。|I have more. Think about it.
+# IPromiseBottle|没用上就回来还给你。
+E2|……说好了。|It's a promise.
+# IGiveBack|冰霜，药水还给你。
+E2|没用上？|You didn't need it?
+# IKeptWord|说好了要还给你的。
+E2|……真好。|I'm glad.
+# IJustPotion|一瓶药水而已。
+E2|嗯。真好。|Yes. I'm glad.
+# IUsedBottle|那瓶药水救了我，没法还你了。
+E2|我就是给你用的。下次多准备几瓶。|That's what it was for. Next time I'll bring more.
+# INoPotion|我没让他带治疗药水。
+E2|带一瓶吧。就一瓶。|Take one. Just one.
+# IHeal
+E2|如果有一天，我能弄懂那条龙是怎么复活的……|If I ever work out how that dragon came back...
+# ITryIt|你想试试？
+E2|我想知道，这种力量还能做到什么。|I wonder what else that power could do.
+# IExample|比如？
+E2|治好那些现在没法治的伤。或者，让一些人能多活几年。|Heal wounds we can't heal now. Give someone a few more years.
+# IHelpWho|你想帮谁？
+E2|……需要帮助的人。|Someone who needs it.
+# IUnfair
+E2|它死了很久。也许几百年。也许更久。|It was dead a long time. Hundreds of years. Maybe more.
+E2|可是有人叫了它一声，它就醒了。|Someone called its name and it woke up.
+E2|……真不公平。|It's not fair.
+# IIceName|冰霜……
+E2|我知道。我知道它们跟我们不一样。……我知道的。|I know. I know they're different. I know.
+# IStayQuiet|（静静地陪着她。）
+E2|你可以……再待一会儿吗？|Would you stay a little longer?
+# IAskMasters
+E2|你觉得……灰胡子会知道吗？|Do you think the Greybeards would know?
+# IKnowWhatWord|知道什么？
+E2|让那条龙重新活过来的龙吼。|The Shout that brought the dragon back.
+# ILearnThat|你想学它？
+E2|我知道龙和人不一样。也许根本没用。可是，我还是想问问。|I know people and dragons are different. It might be useless. I still want to ask.
+# IHelpLook|我陪你一起想办法。
+E2|……谢谢你。|Thank you.
+# IRisky|我们不能确定它是否安全。
+E2|我知道。我只是不想漏掉任何一种可能。|I know. I don't want to miss a single possibility.
+# IDislikeWaiting
+E2|我发现了一件事。|I learned something.
+# IWhatWait|什么？
+E2|我不喜欢等。|I don't like waiting.
+# ITooLong|等得太久了吗？
+E2|和时间没关系。如果在你身边，我知道自己可以做什么。|It isn't how long. When I'm with you I know what I can do.
+E2|有人攻击你，我可以挡住。你受伤了，我可以想办法帮你。|If someone attacks, I can stop them. If you're hurt, I can help.
+E2|可是刚才……我什么也做不了。|Back there... I couldn't do anything.
+# IWaitHome|知道你在等我，我就会想办法回来。
+E2|真的？……那我以后会等你的。|Really? Then I'll wait for you.
+# IBringYou|下次尽量带上你。
+E2|嗯。说好了。|Good. It's a promise.
+# ITrustMe|你也该相信我能保护自己。
+E2|我相信。……可是我还是会担心。|I do. I still worry.

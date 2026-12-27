@@ -32,7 +32,11 @@ def validate(check_dev=False):
         with ZipFile(OUT / f"{name}-{prev}.zip") as old, ZipFile(OUT / f"{name}-{version}.zip") as new:
             before, after = set(old.namelist()), set(new.namelist())
             assert before <= after
-            assert all("Claw.esp/" in k and k.endswith((".wav", ".lip")) for k in after - before)
+            assert all(
+                k in {"CompanionStoriesBlade.esp", "SEQ/CompanionStoriesBlade.seq"}
+                or (("Claw.esp/" in k or "CompanionStoriesBlade.esp/" in k) and k.endswith((".wav", ".lip")))
+                for k in after - before
+            ), [k for k in after-before if not k.endswith((".wav", ".lip"))]
             if check_dev:
                 actual = {f.relative_to(live).as_posix() for f in live.rglob("*") if f.is_file()}
                 # Keep the local outfit trial, including its extra model and texture files.
@@ -65,7 +69,7 @@ def validate(check_dev=False):
                     assert chapter_records(data).items() <= chapter_records(new.read(k)).items(), k
             old_voices += sum("Claw.esp/" in k and k.endswith(".wav") for k in before)
             new_voices += sum(k.endswith(".wav") for k in after - before)
-    assert (old_voices, new_voices) == (741, 363)
+    assert (old_voices, new_voices) == (1104, 760)
     print("Unchanged chapter voices:", old_voices, "added:", new_voices, flush=True)
     return manifest, preserved
 

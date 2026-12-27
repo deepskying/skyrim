@@ -1,0 +1,198 @@
+# SCellar
+plain|以后要是哪家旅店没有密室，我恐怕会有点失望。|I'll be a little disappointed if the next inn doesn't have a secret room.
+# SWhoBlade|你觉得她是什么人？
+plain|藏得很好的一个人。|Someone very good at hiding.
+# SMapStone|龙石上刻的是龙冢的位置。还记得吗？
+plain|那块要命的石头。至少这趟没白跑。|That dreadful stone. At least the trip was worth it.
+# SProof
+plain|她想让你杀一条龙，证明你能杀一条龙。我听明白了。|She wants you to kill a dragon to prove you can kill one. Got it.
+# SExplainProof|戴尔芬说下一条龙会在凯娜之林复活。她要看我吸收龙魂。
+plain|真会挑试验的地方。|What a place for a test.
+# SWeSaw|你在西部哨塔见过。
+plain|我去作证？我这么诚实的一张脸，她一定相信。|Shall I testify? With this honest face she's bound to believe me.
+# SNoProof|我不需要证明什么。
+plain|同意。咱们可以为了村子去。|Agreed. We can go for the village.
+# SHurry|得赶快过去。
+plain|这回你带路。|Lead the way.
+# SAnother|再杀一条龙而已。
+plain|而已？你真是越来越有出息了。|Is that all? Listen to you.
+# SRealLife|复活和死灵魔法一样吗？
+plain|我能让死者走路，战斗。可我不会说那人回来了。|I can make the dead walk and fight. I wouldn't say I'd brought someone back.
+# SWhatMagic|如果龙真的能复活，是什么魔法？
+plain|我最想知道灵魂在哪里。|What I'd like to know is where the soul is.
+# SAlong
+plain|至少我现在相信她是真着急。|Well, I believe she's in a hurry.
+# SApart|我和戴尔芬约好分头走。
+plain|好。能清静一会儿了。|Good. A little peace and quiet.
+# SVillageAlarm
+plain|听见了？咱们动作得快。|Hear that? We'd better move.
+# SDarkSky
+plain|山上那条黑龙在干什么？|What's that black dragon doing up there?
+# SHelgenBeast|就是它摧毁了海尔根。
+plain|……你确定？|You're sure?
+# SEarth
+plain|地底下有东西！|Something's under the ground!
+# SBones
+plain|诸神啊……|Gods...
+# SProtectYou
+plain|先顾好自己！|Look after yourself!
+# STwice
+plain|它这次活了多久？几分钟？|How long did it live this time? Minutes?
+# SSecondSoul
+plain|我记得上次。这回等你自己走过来。|I remember last time. I'll wait for you to come to me.
+# SSecondFine|我没事。
+plain|好。你的声音听着也不错。|Good. You sound all right, too.
+# SFirstSoul
+plain|说句话。让我知道你还是你。|Say something. Let me know you're still you.
+# SAnalyze|刚才看清复活的过程了吗？
+plain|那跟我会的死灵魔法差得很远。|That was a world away from the necromancy I know.
+# SRecognition|听见它回答那条黑龙了？
+plain|它一醒来，就知道在跟谁说话。想想看。|It woke up knowing who it was talking to. Think about that.
+# SCanDo|你能做到吗？
+plain|不能。我从它站起来就一直在想。|No. I've been thinking about it since it stood up.
+# SSoulAgain|我吸收了它的灵魂，还能再复活吗？
+plain|不知道。我想咱们得留意天空了。|I don't know. We'd better watch the sky.
+# SBlades
+plain|她说她保护龙裔。打算什么时候开始？|She protects the Dragonborn. When does she plan to start?
+# STellBlades|戴尔芬说她是刀锋卫士，负责保护龙裔。
+plain|真巧。我还以为你一直在保护她。|Funny. I thought you were protecting her.
+# SJoinedFight|她也参战了。
+plain|好吧。这点我承认。|I'll give her that.
+# SNeedNobody|我不需要别人保护。
+plain|那就当我喜欢跟着你吧。|Let's say I like your company, then.
+# SEnough|有你就够了。
+plain|这话挺好听。要不要再说一遍？|I like the sound of that. Say it again?
+# SThalmor|戴尔芬怀疑梭默和巨龙复活有关。
+plain|她倒是很讨厌他们。证据呢？|She certainly hates them. Any proof?
+# SNoEvidence|暂时没有。
+plain|嗯。我就猜到了。|I thought as much.
+# SWrongGuess|她可能猜错了。
+plain|我也只看见了龙。|All I saw was a dragon.
+# SInvestigate|还是去查一下吧。
+plain|先问清楚她要你怎么查。|Find out how she wants you to do it first.
+# SReportRise|我在凯娜之林看见一条黑龙用龙吼复活了另一条龙。
+plain|复活？你怎么知道它真的活过来了？|Back to life? How could you tell it was really alive?
+# SPartyPlan
+plain|她这回挑了个好地方让你冒险。|She's picked a lovely place to risk your neck this time.
+# SPartyExplain|我要扮成宾客进梭默大使馆找文件。
+plain|宴会上偷文件。请告诉我你有个好计划。|Stealing papers at a party. Please tell me you've got a plan.
+# SSoundsEasy|听起来挺简单的。
+plain|你指的是喝酒的部分吧。|You mean the drinking part, I take it.
+# SThoughts|你觉得这计划怎么样？
+plain|我很想知道戴尔芬打算在哪张椅子上等你。|I wonder which comfortable chair Delphine will be waiting in.
+# SMissTombs|总比钻古墓好。
+plain|我倒有点想念尸鬼了。|I rather miss the draugr.
+# SAloneParty|这次得我自己进去。
+plain|我就知道。出去的路想好了吗？|I thought so. Have you worked out how to get out?
+# SEscapePlan|要是我遇到麻烦呢？
+plain|找条近路出来。剩下的我来帮你。|Find a shortcut out. I'll help with the rest.
+# SContact
+plain|我看他比你还紧张。|He looks even more nervous than you.
+# SBrave|他冒了很大的风险。
+plain|尽量让他活着出来。|Try to get him out alive.
+# SPacking|马伯恩能帮我偷运装备。带些什么好？
+plain|武器，开锁器。还有，别忘了药水。|A weapon, lockpicks. And don't forget potions.
+# SDressed
+plain|转过去。嗯，后面看着也不错。|Turn around. Yes, the back looks good, too.
+# SLookGood|怎么样？
+plain|挺好。别一脸想拔剑的样子就更好了。|Good. Better still if you stop looking for your sword.
+# SArmor|我更喜欢穿盔甲。
+plain|等你回来了，记得换上。|Put it back on when you get back.
+# SPartyLater|以后我们一起参加宴会吧。
+plain|不用偷偷溜进别人房间的那种？|One where we stay out of other people's rooms?
+# SOnlyParty|就只是参加宴会。
+plain|好。你请客。|Good. You're paying.
+# SComeBack
+plain|你打算让我等多久？|How long do you plan to keep me waiting?
+# SIfLate|如果我没有按时回来呢？
+plain|那他们就要多招待一位客人了。|Then they'll have one more guest.
+# SNoRisk|别冒险来找我。
+plain|我只能答应你会小心。|I can promise to be careful.
+# SCountOn|遇到麻烦就拜托你了。
+plain|放心。我很会给人添麻烦。|Don't worry. I'm very good at making trouble.
+# SBackSoon|我很快就回来。
+plain|我会记住这句话。|I'll remember that.
+# SReunion
+plain|让我看看。嗯，还好，没少什么东西。|Let me see. Good. All the pieces are there.
+# SImSafe|我没事。
+plain|那我总算能放心了。|Then I can finally relax.
+# SHurtReturn
+plain|谁干的？|Who did this?
+# SMustReport|我得先把消息告诉戴尔芬。
+plain|她等得起。你先坐下。|She can wait. Sit down.
+# SLate
+plain|很快就回来。记得这句话吗？|I'll be right back. Remember that?
+# SSorryWait|抱歉，让你担心了。
+plain|下次别让我等这么久。|Don't keep me waiting so long next time.
+# SHowParty|你想先听什么？
+plain|宴会怎么样？我得知道我错过了什么。|How was the party? I want to know what I missed.
+# SWine|酒不错。
+plain|我就知道。|I knew it.
+# SRatherTomb|我觉得古墓更适合我。
+plain|欢迎回来。|Welcome back.
+# SDrunk|一个醉汉帮我引开了他们。
+plain|告诉我，你是怎么说服他的？|How did you persuade him?
+# SOneDrink|我给了他一杯酒。
+plain|那么大的阵仗。原来一杯酒就够了。|All that planning. One drink would have done it.
+# SBrelas|我引开守卫的时候牵连了一个女仆。她被带走了。
+plain|她只是碰上了一个觉得自己什么都能得到的人。|She met a man who thought he could have anything he wanted.
+# SFreed|后来我救出了她。
+plain|希望她能找到个好点的地方。|I hope she finds somewhere better.
+# SLeftBehind|我走的时候她还被关着。
+plain|听起来，她也需要一位朋友。|Sounds like she needs a friend, too.
+# SPrisoner|他们在地牢里审讯一个叫艾逖恩的人。
+plain|我想知道宴会厅离牢房有多远。|I wonder how far the ballroom is from the cells.
+# SAsLost|文件上说，梭默也在查巨龙回来的原因。
+plain|我真想看看戴尔芬听到这话的表情。|I'd like to see Delphine's face when she hears that.
+# SFileD|梭默档案里说，戴尔芬躲过三次暗杀。
+plain|现在我倒是有点理解她了。|I think I understand her a little better now.
+# SFileU|乌弗瑞克的档案里，梭默不希望战争结束。
+plain|两边继续打，谁最得利？|Who benefits if both sides keep fighting?
+# SFileE|梭默在找伊思本。他是研究龙的刀锋卫士。
+plain|咱们可得赶在梭默前头。|We'd better get there before the Thalmor.
+# SMalAlive|马伯恩活着出来了。
+plain|他恐怕回不去以前的生活了。|He can't go back to his old life.
+# SMalUnsure|我不知道他会去哪里。
+plain|下次见到他，该咱们帮他了。|Next time we meet, it's our turn to help him.
+# SMalPromise|好，我答应你。
+plain|我会记得的。|I'll remember.
+# SFindMal
+plain|轮到咱们还人情了。|Time to return the favor.
+# SMalGone|马伯恩死在了大使馆。
+plain|他知道自己在冒什么风险。|He knew what he was risking.
+# SFailed|我没能救他。
+plain|别急着把所有的错都算在自己头上。|Don't be so quick to take all the blame.
+# SRememberMal|他是为了帮我们才死的。
+plain|别忘了他的名字。|Remember his name.
+# SRiften|看来得去趟裂谷城。
+plain|这次咱们一起去。|This time we go together.
+# SNoble|你可以扮成贵族。
+plain|扮成？……算了。|Pretend? Never mind.
+# SManners|教教我怎么参加宴会吧。
+plain|别让人看出你不想待在那里。别相信表现得特别喜欢你的人。|Don't let anyone see how badly you want to leave. Don't trust anyone who seems particularly fond of you.
+# SNoWeapon|我没让他带武器。
+plain|希望你准备了别的办法让他们闭嘴。|I hope you have another way to shut them up.
+# SFullBag|我交给他一大堆东西。
+plain|你确定他搬得动？|Are you sure he can carry it?
+# SWake
+plain|如果一个人死了很久，久到认识的人都不在了……|If someone had been dead so long that everyone they knew was gone...
+plain|突然有一天，醒了过来。你觉得，那个人会高兴吗？|Then one day they woke up. Do you think they'd be happy?
+# SIfYou|如果是你呢？
+plain|……我想，我会先看看是谁叫醒了我。|I think I'd look to see who woke me up first.
+# SNewLife|活着总能遇到新的事情。
+plain|嗯。有时候，还有些意想不到的人。|Yes. And a few unexpected people.
+# SSomeone|得看有没有人愿意陪着那个人了。
+plain|……是啊。那确实会好很多。|Yes. That would make quite a difference.
+# SBackToMe
+plain|你知道我刚才想起什么了吗？|You know what I was thinking?
+# SAboutWait|什么？
+plain|以前，我总觉得等人是件特别愚蠢的事。|I used to think waiting for someone was terribly foolish.
+# SWhyWait|为什么？
+plain|因为你什么也做不了。只能一直去想，那个人现在在哪儿，遇到了什么。|You can't do anything. You keep wondering where they are, what's happening to them.
+plain|还有……到底会不会回来。|And whether they'll come back at all.
+# SAndNow|那现在呢？
+plain|现在？……现在我觉得，等到的那一刻还不错。|Now? Well, the moment they come back is rather nice.
+# SMyTurn|下次换我等你。
+plain|好啊。不过我可不会让你等这么久。|All right. I won't keep you waiting nearly as long.
+# SYouPromised|我答应过你会回来。
+plain|嗯。你做到了。|Yes. You did.

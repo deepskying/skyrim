@@ -1,0 +1,707 @@
+# Cellar
+plain|一间普通的旅店。|An ordinary inn.
+plain|一个普通的旅店老板。|An ordinary innkeeper.
+plain|还有一间藏在衣柜后面的密室。|And a secret room behind the wardrobe.
+E2|这里还有地图。|There are maps down here.
+plain|当然有。|Of course there are.
+E2|还有武器。|And weapons.
+plain|冰霜，我看见了。|Ice, I saw them.
+E2|你刚才不是在看书架吗？|Weren't you looking at the shelves?
+plain|我可以同时看很多东西。|I can look at more than one thing at a time.
+# WhoBlade|你们觉得她是什么人？
+E2|这些东西她应该研究很久了。|She's been studying this for a long time.
+plain|而且很擅长不让别人发现。|And she's good at keeping it quiet.
+# EveryInn|也许每个旅店老板都有这样的密室。
+plain|那我以前可错过了不少好东西。|I've been missing out.
+E2|……应该没有吧？|They don't, do they?
+# Touch|你们俩别乱碰东西。
+E2|嗯。|All right.
+plain|为什么你说这句话的时候一直看着她？|Why were you looking at her the whole time you said that?
+E2|……我只是想看一眼书名。|I just wanted to see the title.
+# MapStone|龙石上刻的是龙冢的位置。还记得那块石头吗？
+E2|原来是这样。|So that's what it was.
+plain|怎么会忘。费了那么大的力气，替别人找了一张地图。|How could I forget? All that work to fetch somebody a map.
+E2|一张很重要的地图。|A very important map.
+plain|谢谢你的补充。|Thank you for clearing that up.
+# WhyBarrow|还记得当初为什么去那儿吗？
+E2|黄金龙爪。|The Golden Claw.
+plain|我开始怀念那个时候了。|I'm starting to miss those days.
+E2|为什么？|Why?
+plain|那时候咱们最大的麻烦，还是一只蜘蛛。|Back then our biggest problem was a spider.
+# Proof
+plain|她想让你杀一条龙。|She wants you to kill a dragon.
+E2|嗯。|Yes.
+plain|好证明你能杀一条龙。|To prove you can kill a dragon.
+E2|准确地说，她想看你吸收龙魂。|To be precise, she wants to see you absorb its soul.
+plain|我知道。我就想听听，说出来有多荒唐。|I know. I just wanted to hear how ridiculous it sounded.
+# ExplainProof|戴尔芬说下一条龙会在凯娜之林复活。她要看我吸收龙魂。
+plain|她挑的地方可真够远的。|She's picked quite a spot for a demonstration.
+E2|凯娜之林……那里还有人住。|Kynesgrove... People live there.
+# WeSaw|你们在西部哨塔都见过。
+E2|我们可以告诉她。|We could tell her.
+plain|冰霜，她连灰胡子的话都未必相信。|Ice, I'm not sure she'd take the Greybeards' word for it.
+E2|……那确实有点麻烦。|That does complicate things.
+# NoProof|我不需要向她证明什么。
+plain|我同意。|Agreed.
+E2|可是，凯娜之林的人怎么办？|But what about the people at Kynesgrove?
+plain|……嗯。那是另一件事。|Well. That's another matter.
+# Hurry|如果她说的是真的，我们得赶快过去。
+E2|我也是这么想的。|I was thinking the same thing.
+plain|那就走吧。|Let's go, then.
+# Another|再杀一条龙而已。
+plain|而已？|Is that all?
+E2|……啊。|Oh.
+plain|你最近是不是有点太习惯这件事了？|Aren't you getting a little too used to this?
+# LastTime
+plain|上次你可不是这么说的。|That's not what you said last time.
+# RaiseDragon
+E2|瑟拉娜。|Serana?
+plain|嗯？|Hmm?
+E2|你能让一条死去的龙重新站起来吗？|Could you make a dead dragon stand up again?
+plain|……你今天的问题倒是挺直接。|Right to the point today, aren't we?
+E2|能吗？|Could you?
+plain|我没试过。|I've never tried.
+E2|那如果……|What if...
+plain|也没打算试。|And I'm not going to.
+E2|我还什么都没说。|I haven't said anything yet.
+plain|我知道你接下来想说什么。|I know what's coming.
+# CuriousToo|我其实也挺好奇的。
+plain|好极了。现在你们两个都想让我找一条死龙做实验。|Wonderful. Now you both want me to go find a dead dragon to practice on.
+E2|前面应该就有一条。|There should be one just up ahead.
+plain|冰霜。|Ice.
+# RealLife|戴尔芬说的复活，和死灵魔法一样吗？
+plain|我让一具尸体站起来。它会走路，会战斗，会听我的命令。|I raise a body. It walks, it fights, it does as I say.
+plain|可你觉得，它还是原来那个人吗？|Would you say it's still the person it was?
+E2|……不是。|No.
+plain|至少，我不会这么认为。|I wouldn't either.
+E2|如果它还记得自己是谁呢？|What if it remembers who it is?
+plain|那就有意思了。|Now that would be interesting.
+E2|如果它还记得以前发生的事，还能认出自己认识的人……|If it remembered what happened to it, if it recognized the people it knew...
+plain|你想问的，是那条龙吗？|Are we still talking about the dragon?
+E2|……嗯。|Yes.
+plain|好吧。|All right.
+# WhatMagic|如果巨龙真的能复活，那是什么魔法？
+E2|我不知道。|I don't know.
+plain|难得听你这么说。|I don't hear that from you very often.
+E2|我还没见过。|I haven't seen it yet.
+plain|这倒也是。|Fair enough.
+E2|那些龙已经死了很久。有些恐怕连完整的尸体都没留下。|Those dragons have been dead a long time. There may not even be a whole body left.
+plain|所以你觉得，关键在灵魂上？|So you think the soul's the key?
+E2|可能。|Perhaps.
+plain|等到了那里，咱们一起看看。|Let's have a look together when we get there.
+E2|好。|I'd like that.
+# SafeSpot
+plain|冰霜，先说好一件事。|Ice, let's settle something now.
+E2|什么？|What?
+plain|要是真有一条龙从地下爬出来，你打算站在哪儿？|If a dragon crawls out of the ground, where are you going to stand?
+E2|能看清楚的地方。|Somewhere I can see clearly.
+plain|重新回答。|Try again.
+E2|……安全的地方。|Somewhere safe.
+plain|很好。|Good.
+# MindHer|你什么时候开始替我管着她了？
+plain|总得有人记得她答应过什么。|Someone has to remember what she promised.
+E2|我记得。|I remember.
+plain|那就更好了。|Even better.
+# Along
+plain|她走得倒是挺快。|She sets quite a pace.
+E2|她很着急。|She's in a hurry.
+plain|至少现在，我相信她是真的想找到那条龙。|Well, now I believe she really does want to find that dragon.
+E2|那就够了吗？|Is that enough?
+plain|暂时够了。|For now.
+# Apart|我和戴尔芬约好分头走，在凯娜之林见。
+E2|你觉得她会先到吗？|Think she'll get there first?
+plain|希望不会。|I hope not.
+E2|为什么？|Why?
+plain|她要是又把咱们要找的东西带走了怎么办？|What if she takes what we're looking for again?
+E2|……那可是一条龙。|It's a dragon.
+plain|嗯。这次确实有点困难。|Yes. A little harder this time.
+# VillageAlarm
+E2|他们说龙在山上。|They said the dragon's up the hill.
+plain|看来咱们没来早。|Looks like we're right on time.
+E2|……也许已经晚了。|We might already be too late.
+# UpHill|赶紧过去！
+plain|当心头顶。|Watch the sky.
+# Villagers|先确认村里的人是否安全。
+E2|好。|All right.
+plain|我留意山上的动静。|I'll watch the hill.
+# DarkSky
+plain|山上还有一条。|There's another one up there.
+E2|黑色的……|A black one...
+plain|它在做什么？|What's it doing?
+# HelgenBeast|就是它。摧毁海尔根的那条龙。
+plain|……你确定？|Are you sure?
+# Certain|我不会认错。
+E2|那我们得小心。|Then we'd better be careful.
+# Earth
+E2|……下面！|Underneath us!
+# Bones
+plain|诸神啊……|Gods...
+# Retreat
+plain|冰霜，回来！|Ice, get back!
+# WingsBack
+E2|它的翅膀已经长好了！|Its wings have grown back!
+# ProtectIce
+plain|冰霜！退后！|Ice! Get back!
+# ProtectNight
+E2|瑟拉娜，小心！|Serana, look out!
+# ProtectYou
+E2|回来！别一个人过去！|Come back! Don't go in alone!
+# Twice
+E2|……它刚刚才活过来。|It only just came back to life.
+plain|……嗯。|Yes.
+E2|然后又死了。|And now it's dead again.
+# SecondSoul
+E2|又来了……|There it is again.
+plain|这次我知道了。|I know what to do this time.
+E2|什么？|What?
+plain|等你自己走过来。|Wait for you to come to us.
+# SecondFine|我没事。
+E2|真的？|Really?
+plain|……那就好。|Good.
+# FirstSoul
+plain|那道光……全进你身体里了。|That light... It went right into you.
+E2|你听得见我们吗？|Can you hear us?
+# Analyze|刚才从龙冢里爬出来的东西，你们看清了吗？
+E2|瑟拉娜，你看到了吗？|Serana, did you see?
+plain|从头到尾。|Every bit of it.
+E2|那是死灵魔法吗？|Was that necromancy?
+plain|至少和我知道的死灵魔法完全不同。|Nothing like any necromancy I know.
+E2|它的骨骼，血肉，还有翅膀……全部重新长出来了。|Bones, flesh, even the wings... It all grew back.
+# Recognition|你们也听见它回答那条黑龙了？
+plain|嗯。我更在意这件事。它醒来以后，知道自己在跟谁说话。|Yes. That's what struck me. It woke up and knew who it was talking to.
+E2|……它还记得自己是谁。|It remembered who it was.
+plain|很可能。|I think so.
+E2|那么久了……居然还记得。|After all that time... It still remembered.
+# OnWay
+plain|还记得来的路上，你问过我什么吗？|Remember what you asked me on the way here?
+E2|记得。现在我又有别的问题了。|I do. Now I have more questions.
+# CanDo|你们能做到这样的事情吗？
+E2|不能。|No.
+plain|不能。|No.
+E2|……我以为你会考虑一下。|I thought you'd give it some thought.
+plain|我考虑过了。|I did.
+E2|什么时候？|When?
+plain|从它站起来的时候开始。|The moment it stood up.
+E2|……我也是。|So did I.
+plain|想到什么了吗？|Any ideas?
+E2|十几种办法。|A dozen or so.
+plain|然后呢？|And?
+E2|都不行。|None of them work.
+plain|……你比我多想了不少。|You got a lot further than I did.
+# SoulAgain|我吸收了它的灵魂，它还能再被复活吗？
+plain|我不知道。|I don't know.
+E2|如果那条黑龙需要它原本的灵魂，那现在……|If the black dragon needed its original soul, then now...
+plain|现在，那个灵魂在你身上。|Now that soul's in you.
+E2|嗯。|Yes.
+# OnlyMe|也就是说，只有我能真正杀死它们？
+plain|也许戴尔芬就是这么想的。|Maybe that's what Delphine thinks.
+E2|……啊。|Oh.
+plain|冰霜？|Ice?
+E2|如果是这样，那条黑龙会不会来找你？|If that's true, will the black dragon come looking for you?
+plain|……咱们得留意天空了。|We'd better keep an eye on the sky.
+# Blades
+E2|刀锋卫士……|The Blades...
+plain|保护龙裔的人？|The ones who protect the Dragonborn?
+E2|她是这么说的。|That's what she said.
+plain|嗯。|Hmm.
+E2|怎么了？|What?
+plain|我在想，她打算什么时候开始？|I was wondering when she plans to start.
+E2|开始什么？|Start what?
+plain|保护你。|Protecting you.
+# TellBlades|戴尔芬说她是刀锋卫士，职责之一是保护龙裔。
+E2|那她为什么要先试探你？|Why did she test you first?
+plain|大概得确定自己保护的是谁吧。|I suppose she wanted to know who she was protecting.
+# JoinedFight|她刚才也参战了。
+plain|好吧。这点我承认。|All right. I'll give her that.
+E2|她也没躲在后面。|She didn't hang back, either.
+# NeedNobody|我不需要谁保护。
+plain|哦？|Really?
+E2|……啊。|Oh.
+plain|冰霜，你有什么想说的吗？|Anything you'd like to add, Ice?
+E2|有。|Yes.
+E2|你可以需要的。|You're allowed to need us.
+# Enough|有你们两个就够了。
+plain|这句话倒是挺好听的。|I like the sound of that.
+E2|嗯。|So do I.
+# EnoughFriends
+plain|看来咱们的朋友又给咱们找了份工作。|Looks like our friend found us another job.
+E2|我愿意。|I'll take it.
+plain|……好吧。我也是。|Well, so will I.
+# Thalmor|戴尔芬怀疑梭默和巨龙复活有关。
+E2|她有什么证据吗？|What evidence does she have?
+# NoEvidence|目前还没有。
+plain|她很讨厌那些人。这一点我看出来了。|She really hates them. I worked that much out.
+E2|我也是。|So did I.
+plain|至于他们有没有本事让一条龙复活……|As for whether they can bring a dragon back to life...
+E2|我想看看他们是怎么做到的。|I'd like to see how they do it.
+plain|我就知道。|I knew it.
+# WrongGuess|我觉得戴尔芬可能猜错了。
+E2|刚才复活那条龙的，是另一条龙。|It was another dragon that brought that one back.
+plain|至少这件事，我们亲眼看见了。|That much we saw for ourselves.
+# Investigate|去调查一下总不会有错。
+plain|可以。不过先弄清楚，她打算让你怎么查。|Fine. Find out how she wants you to do it first.
+# ReportRise|我在凯娜之林见到一条黑龙用龙吼复活了另一条龙。
+E2|复活？你能从头讲一遍吗？|Brought it back? Could you start from the beginning?
+plain|慢点。先让人喘口气。|Easy. Give our storyteller a moment to breathe.
+# Exchange
+plain|还在想那条龙？|Still thinking about the dragon?
+E2|嗯。|Yes.
+plain|想出什么了吗？|Any luck?
+E2|没有。|No.
+plain|我倒是想到了一件事。|Something occurred to me.
+E2|什么？|What?
+plain|我想让一具尸体动起来，得知道自己要控制什么。|To get a body moving I have to know what I'm taking hold of.
+E2|嗯。|Yes.
+plain|可那条黑龙，只说了几个字。|That black dragon spoke a few words.
+E2|龙吼。|A Shout.
+plain|嗯。|Right.
+E2|我一直在想它用了多少魔力。|I've been wondering how much magicka it used.
+E2|也许我一开始就想错了。|Maybe I started with the wrong question.
+plain|我也这么想。|That's what I thought.
+E2|……谢谢。|Thank you.
+plain|嗯？|Hmm?
+E2|你刚才帮了我。|That helped.
+# ReturnLesson
+plain|那就当是还你教我寒霜魔法的人情吧。|Call it repayment for the frost lesson.
+E2|还想继续学吗？|Would you like another lesson?
+plain|当然。|Of course.
+E2|那下次，我教你同时控制两处寒霜。|Next time I'll show you how to hold frost in two places at once.
+plain|等等。我只帮你想了一个问题。|Wait. I helped with one question.
+E2|嗯。|Yes.
+plain|你打算给我留多少功课？|How much work are you going to give me?
+# CloseFriends|你们俩什么时候变得这么熟了？
+plain|我们很熟吗？|Are we that close?
+E2|嗯。|Yes.
+plain|真的？|Really?
+E2|你已经知道我什么时候想问问题了。|You know when I want to ask a question.
+plain|那倒是。|That's true.
+E2|我也知道你什么时候其实愿意回答。|And I know when you really want to answer.
+# WhenAsk|什么时候？
+E2|她说，最后一个问题，的时候。|When she says, just one more question.
+plain|冰霜。|Ice.
+E2|嗯？|Yes?
+plain|今天没有最后一个问题了。|No more questions today.
+E2|那明天呢？|What about tomorrow?
+# ThirtySeven
+E2|我又想到一种可能。|I've thought of another possibility.
+plain|……关于什么？|About what?
+E2|那条龙。|The dragon.
+plain|你还在想？|You're still working on it?
+E2|嗯。|Yes.
+plain|第几种了？|How many is that?
+E2|第三十七种。|Thirty seven.
+# ThirtyEight|有成功的可能吗？
+E2|没有。|No.
+plain|那怎么还在想？|Then why keep going?
+E2|因为还有第三十八种。|Because there's a thirty eighth.
+plain|……好吧。说来听听。|All right. Let's hear it.
+# PartyPlan
+plain|等等。我想确认一下，有没有听错。|Wait. Let me make sure I heard that right.
+E2|什么？|What?
+plain|她打算让你去参加一场宴会？|She's sending you to a party?
+E2|嗯。|Yes.
+plain|梭默举办的宴会？|A Thalmor party?
+E2|嗯。|Yes.
+plain|然后偷偷溜进去翻他们的机密文件？|And sneak off to go through their secret papers?
+E2|……嗯。|Yes.
+plain|看来我没听错。|So I did hear right.
+# PartyExplain|我要扮成宾客，混进梭默大使馆找文件。
+plain|宴会。你可真会挑地方。|A party. You do pick your spots.
+E2|……你的东西能带进去吗？|Will they let you take your things in?
+# SoundsEasy|听起来挺简单的。
+E2|哪里简单？|Which part?
+plain|参加宴会的部分吧。|The party, I imagine.
+E2|……你参加过这样的宴会吗？|Have you been to a party like that?
+plain|好问题。|Good question.
+# Thoughts|你们觉得计划怎么样？
+E2|有很多地方可能出问题。|A lot could go wrong.
+plain|我挺佩服戴尔芬。她总能想出让别人冒险的办法。|I admire Delphine. She can always find a way for someone else to risk their neck.
+# MissTombs|至少这次不用钻进古墓。
+plain|我现在有点想念那些尸鬼了。|I'm starting to miss the draugr.
+E2|为什么？|Why?
+plain|至少我知道它们想干什么。|At least I know what they want.
+# AloneParty|这次我得自己进去。
+E2|……自己？|Alone?
+plain|我想也是。|I thought so.
+E2|不能多弄两张邀请函吗？|Couldn't we get two more invitations?
+plain|你打算以什么身份进去？|And who would you go as?
+E2|法师。|A mage.
+plain|哪儿的法师？|From where?
+E2|……一定要有个地方吗？|Do I have to be from somewhere?
+plain|通常来说，是的。|Generally, yes.
+# Advisor|冰霜可以扮成我的私人魔法顾问。
+E2|可以。|I could.
+plain|答应得真快。|That was quick.
+# Noble|瑟拉娜可以扮成贵族。
+plain|扮成？|Pretend?
+plain|……算了。|Never mind.
+# Pretty|带两位漂亮姑娘参加宴会，很合理吧？
+plain|哦？冰霜，你听见了吗？|Oh? Did you hear that, Ice?
+E2|听见了。|I did.
+plain|有什么想说的吗？|Any thoughts?
+E2|……那样会更引人注意。|We'd attract more attention.
+plain|我就知道你会认真考虑。|I knew you'd give it some thought.
+# EscapePlan|如果我在里面遇到麻烦呢？
+E2|如果能提前知道里面的布局，我们可以找一处靠近外墙的地方。|If we knew the layout, we could find a spot near the outer wall.
+E2|万一出事，从那里走。|If anything goes wrong, leave that way.
+plain|你打算怎么穿过外墙？|How are you getting through the wall?
+E2|看是什么材料。|Depends what it's made of.
+plain|你是认真的？|You're serious?
+E2|嗯。|Yes.
+plain|我突然觉得，戴尔芬只准备一张邀请函，可能是对的。|Suddenly I'm glad Delphine only got one invitation.
+# DontBreak|不到万不得已，别拆大使馆。
+E2|好。|All right.
+plain|等等。你刚才是不是允许她在某些情况下拆掉大使馆了？|Wait. Did you just give her permission to tear down the embassy under certain circumstances?
+# CanEscape|有你在，我倒是不担心出不来了。
+E2|嗯。我会想办法的。|I'll find a way.
+# Contact
+plain|他看起来很紧张。|He looks nervous.
+E2|嗯。|Yes.
+plain|你觉得他可靠吗？|Think we can trust him?
+E2|梭默要是发现他在做什么，他可能比咱们更危险。|If the Thalmor find out what he's doing, he may be in more danger than we are.
+plain|……这倒是真的。|That's true.
+# Brave|他愿意冒这么大的风险帮我们。
+E2|应该谢谢他。|We ought to thank him.
+plain|还有，尽量让他活着离开。|And try to get him out alive.
+# UnsureContact|我还不能完全相信他。
+plain|小心一点没有坏处。|A little caution never hurts.
+E2|那你打算带什么进去？|What will you take in?
+# Packing|马伯恩能帮我偷运装备。带点什么好？
+E2|治疗药水。|Healing potions.
+plain|嗯。|Right.
+E2|恢复魔力的药水。|Something to restore magicka.
+plain|嗯。|Right.
+E2|解毒药。|Cure poison.
+plain|还有一把趁手的武器。|A good weapon.
+E2|抵抗火焰的药水。|Fire resistance.
+plain|开锁器。|Lockpicks.
+E2|抵抗闪电的药水。|Shock resistance.
+# HowMuch|等等，你们打算让我带多少？
+E2|能带多少？|How much can you carry?
+plain|她是真的在问你。|She really wants to know.
+# NoWeapon|我没让他带武器。
+plain|是不是忘了什么？能让梭默闭嘴的东西。|Forget something? Something to shut the Thalmor up with?
+E2|还可以用魔法。|There's always magic.
+plain|希望里面没人能让你用不了魔法。|Let's hope nobody in there can take that away.
+# NoPotion|我没让他带治疗药水，我会治疗魔法。
+E2|如果魔力用完了呢？|What if you run out of magicka?
+E2|带一瓶吧。就一瓶。|Take one. Just one.
+# FullBag|我给了他一大堆东西。
+plain|你确定他能把这些全带进去？|Are you sure he can get all that inside?
+E2|要不要帮他拿一点？|Should we carry some for him?
+plain|冰霜，那就没意义了。|Ice, that defeats the purpose.
+# GiftBottle
+E2|等一下。这个，带上吧。|Wait. Take this with you.
+# ForMe|这瓶药水是专门给我准备的？
+E2|……嗯。|Yes.
+# TakeBottle|谢谢，我收下了。
+E2|好。希望用不上。|Good. I hope you won't need it.
+# KeepBottle|你自己留着吧。
+E2|我还有。|I have more.
+plain|收下吧。不然她能在这儿跟你说一整天。|Take it. She'll stand here all day if you don't.
+# PromiseBottle|要是没用上，回来以后还给你。
+E2|嗯。说好了。|All right. It's a promise.
+# Dressed
+plain|嗯……|Hmm...
+E2|……啊。|Oh.
+plain|转过去。让我看看后面。|Turn around. Let me see the back.
+plain|还不错。|Not bad.
+E2|嗯。|Yes.
+# LookGood|就这样？
+E2|……很好看。|You look very nice.
+plain|哦？|Oh?
+E2|怎么了？|What?
+plain|没什么。|Nothing.
+# Armor|我还是更喜欢穿盔甲。
+E2|我也是。|So do I.
+plain|因为盔甲更好看？|Because it looks better?
+E2|因为更安全。|Because it's safer.
+plain|……嗯。我也是。|Yes. Me too.
+# PartyLater|以后有机会，我们三个一起参加宴会吧。
+E2|不用偷东西的那种？|One where we don't have to steal anything?
+plain|也不用偷偷溜进别人的房间。|Or sneak into anyone's room.
+# OnlyParty|就只是参加宴会。
+E2|好。|All right.
+plain|听起来倒是不错。|That sounds rather nice.
+# Manners|瑟拉娜，教教我怎么参加宴会吧。
+plain|第一件事，别让人看出你根本不想待在那里。|First, don't let anyone see how badly you want to leave.
+E2|还有呢？|What else?
+plain|别相信那些表现得特别喜欢你的人。|Don't trust anyone who seems particularly fond of you.
+E2|……参加宴会这么麻烦吗？|Are parties always this much trouble?
+plain|现在知道我为什么不喜欢了吧。|Now you know why I don't like them.
+# ComeBack
+E2|你什么时候回来？|When will you be back?
+# DontKnowWhen|我不知道。
+E2|……天黑以前？|Before dark?
+plain|冰霜。|Ice.
+E2|我只是想知道，要等多久。|I just want to know how long we'll be waiting.
+# IfLate|如果我没有按时回来呢？
+E2|去找你。|We'll come looking for you.
+plain|嗯。|Yes.
+# ThatFast|就这么决定了？
+plain|你还想让我们讨论多久？|How long would you like us to discuss it?
+# NoRisk|不管发生什么，都不要冒险来找我。
+plain|你知道自己在要求什么吗？|Do you realize what you're asking?
+# NoDanger|我不想让你们遇到危险。
+E2|我们也是。|Neither do we.
+plain|我们会小心的。|We'll be careful.
+# CountOn|遇到麻烦就拜托你们了。
+E2|好。|All right.
+plain|放心吧。我们俩加起来，够他们忙一阵的。|Don't worry. Between us we can keep them pretty busy.
+# BackSoon|我很快就回来。
+E2|嗯。|All right.
+plain|我们会记住这句话的。|We'll remember that.
+# DragonExcuse|我可是龙裔。
+plain|是啊。一位穿着礼服，连武器都得让别人偷偷带进去的龙裔。|Yes. A Dragonborn in party clothes who needs someone else to sneak in a weapon.
+E2|……小心一点。|Be careful.
+# Reunion
+E2|……你回来了。|You're back.
+plain|让我看看。|Let me see.
+E2|受伤了吗？|Are you hurt?
+# MissingWhat|你在看什么？
+plain|看看有没有少什么东西。|Checking for missing pieces.
+# ImSafe|我很好。
+plain|听见了吧？|You heard that?
+E2|听见了。|I did.
+plain|那你怎么还在看？|Then why are you still looking?
+E2|……你也在看。|So are you.
+plain|……好吧。|Fair enough.
+# HurtReturn
+E2|别动。先别说话。|Hold still. Don't try to talk yet.
+plain|谁干的？|Who did this?
+# DoneWith|已经解决了。
+plain|……最好是。|I hope so.
+E2|你先坐下来。|Sit down for a moment.
+# MustReport|我得把消息告诉戴尔芬。
+E2|她可以等。|She can wait.
+plain|听她的。|Listen to her.
+# Late
+plain|还记得出发以前说过什么吗？|Remember what you said before you left?
+plain|我很快就回来。是你说的吧？|I'll be right back. That was you, wasn't it?
+# SorryWait|抱歉，让你们担心了。
+E2|没关系。|It's all right.
+plain|……下次别让我们等这么久。|Don't keep us waiting so long next time.
+# GiveBack|冰霜，这瓶药水还给你。
+E2|……没用上？|You didn't need it?
+# KeptWord|嗯。说好了要还给你的。
+E2|……真好。|I'm glad.
+# JustPotion|一瓶药水而已。
+E2|嗯。真好。|Yes. I'm glad.
+# UsedBottle|那瓶药水还不了了。它帮了我很大的忙。
+E2|用掉了？|You used it?
+E2|……那就好。|Good.
+# NoMind|你不介意吗？
+E2|我就是给你用的。|That's what it was for.
+E2|下次我多准备几瓶。|Next time I'll bring a few more.
+# HowParty|好了，你们想先听什么？
+E2|梭默知道巨龙的事情吗？|What do the Thalmor know about the dragons?
+plain|等等，我先问。|Wait. My turn first.
+E2|嗯？|Hmm?
+plain|宴会怎么样？|How was the party?
+E2|……啊。|Oh.
+plain|我等了那么久，总得知道错过了什么。|After all that waiting, I want to know what I missed.
+# Wine|酒不错。
+plain|我就知道。|I knew it.
+E2|……你还喝酒了？|You had time for wine?
+# FamiliarFaces|我遇到了不少熟人。
+plain|看来你比我想的更适合这种场合。|You fit in better than I thought.
+E2|他们认出你了吗？|Did they recognize you?
+# RatherTomb|我觉得古墓更适合我。
+plain|欢迎回来。|Welcome back.
+E2|嗯。|Yes.
+plain|我们终于达成一致了。|At last we agree.
+# Drunk|我请一个醉汉帮忙引开了他们。
+plain|哦？|Oh?
+E2|他愿意帮你？|He agreed?
+# OneDrink|我给了他一杯酒。
+plain|所以戴尔芬准备了邀请函，马伯恩冒险替你偷运装备……|So Delphine got the invitation, Malborn risked his neck smuggling things in...
+plain|最后帮你解决问题的，是一杯酒？|And in the end all you needed was one drink?
+E2|……那杯酒是什么酒？|What kind of drink was it?
+plain|冰霜！|Ice!
+# Brelas|我引开守卫的时候，牵连了一个女仆。她被带走了。
+E2|……她做错了什么？|What did she do wrong?
+plain|她只是碰上了一个觉得自己什么都能得到的人。|She met a man who thought he could have anything he wanted.
+# Freed|我后来找到她，把她救出来了。
+E2|真的？……那就好。|Really? I'm glad.
+plain|希望她能找到一个好点的地方。|I hope she finds a better place.
+# LeftBehind|我走的时候，她还被关着。
+E2|我只是……希望她也能出来。|I just hope she gets out, too.
+# Prisoner|他们在地牢里审讯一个叫艾逖恩的人。
+plain|他们的宴会厅离牢房有多远？|How far is the ballroom from the cells?
+E2|你是想知道，楼上的人听不听得见？|You want to know if anyone upstairs could hear?
+plain|……嗯。|Yes.
+# Report
+E2|你找到他们调查龙的记录了吗？|Did you find their notes on the dragons?
+# AsLost|梭默也在查巨龙复活的原因。从文件看，他们跟我们一样。
+E2|他们也不知道？|They don't know either?
+plain|我真想看看戴尔芬听见这句话时的表情。|I'd like to see Delphine's face when she hears that.
+E2|她猜错了。|She guessed wrong.
+plain|看来是的。|So it seems.
+# OwnChoice|也许没人指使那条黑龙。
+E2|也许，是它自己想这么做。|Maybe it wanted to do it.
+plain|……我突然有点希望戴尔芬猜对了。|Suddenly I wish Delphine had been right.
+# FileD|我还读了梭默关于戴尔芬的档案。你们看看。
+plain|真的？|Really?
+E2|三次暗杀……|Three attempts on her life...
+plain|嗯。|Yes.
+E2|其中一次，她杀死了所有来暗杀她的人。|Once she killed every assassin they sent.
+plain|……我在想，要不要对那位旅店老板客气一点。|I'm wondering if I should be nicer to our innkeeper.
+E2|他们一直在找她。这么多年……|They've been looking for her all these years...
+plain|现在我倒有点明白，她为什么不轻易相信别人了。|I can see why she doesn't trust people easily.
+# Cautious|所以她的谨慎是有原因的。
+plain|是啊。以前有些话，我可能说得太早了。|Yes. I may have spoken too soon.
+# NotOrders|理解她，不代表我要听她的。
+plain|这两件事，你分得很清楚。|Good to see you know the difference.
+E2|嗯。|Yes.
+# ByHerself|她一直都是一个人吗？
+E2|档案上是这么猜的。|That's what they think.
+plain|一个人躲这么多年，可不容易。|That's a long time to hide alone.
+# FileU|我还找到了乌弗瑞克的档案。看看他们对战争的打算。
+plain|风盔城的那位领主？|The Jarl of Windhelm?
+E2|……他们不希望战争结束？|They don't want the war to end?
+plain|看起来是这样。|That's how it reads.
+E2|那他们希望哪一边赢？|Which side do they want to win?
+plain|也许哪一边都不希望。|Maybe neither.
+E2|……可是每天都有人死。|But people die every day.
+plain|我知道。|I know.
+# FileE|梭默在找伊思本。他是刀锋卫士的知识大师，研究巨龙。
+E2|知识大师？|A loremaster?
+plain|……啊。|Oh.
+E2|他研究龙族多久了？|How long has he studied dragons?
+# NoAnswers|我不知道。
+E2|他还知道些什么？|What else does he know?
+plain|冰霜。等找到了，你可以自己问。|Ice. When we find him, you can ask him yourself.
+E2|……好。|All right.
+E2|他住在哪里？|Where does he live?
+plain|我就知道。|There it is.
+# MalAlive|马伯恩活着出来了。
+E2|那就好。|I'm glad.
+plain|他接下来打算怎么办？|What will he do now?
+# MalUnsure|我不知道他会去哪儿。
+plain|他恐怕不能再过以前的日子了。|He can't go back to his old life.
+E2|因为帮了我们？|Because he helped us?
+plain|嗯。|Yes.
+E2|那以后要是遇见他，咱们也帮帮他吧。|Then if we see him again, let's help him, too.
+# MalPromise|好。
+E2|说好了。|It's a promise.
+# FindMal
+E2|还记得吗？我们答应过要帮他的。|Remember? We promised we'd help him.
+# MalGone|马伯恩死在了大使馆。
+E2|……他没能出来？|He didn't make it out?
+plain|他知道自己在冒什么样的风险。|He knew what he was risking.
+E2|我知道。|I know.
+E2|可在旅馆见到他的时候，他还好好的。|But he was fine when we saw him at the inn.
+# Failed|我没能救他。
+plain|你想救他，对吗？|You wanted to save him, didn't you?
+# YesTried|嗯，我尽力了。
+plain|那就别急着把所有的错都算在自己头上。|Then don't be so quick to take all the blame.
+# RememberMal|他是为了帮我们才死的。
+E2|嗯。……我会记得他的。|Yes. I'll remember him.
+# BackInn
+plain|至少这回，她知道你带回来什么了。|At least she knows what you brought back this time.
+E2|她认识伊思本。好像没想到他还活着。|She knows Esbern. I don't think she expected him to be alive.
+plain|一个你以为已经死了很久的人，突然又有了消息……|Imagine hearing about someone you thought was dead all these years.
+plain|我大概也会有很多问题。|I'd have a lot of questions myself.
+# NotAlone
+E2|她终于不用一个人了。|She won't have to be alone anymore.
+plain|……希望如此。|I hope so.
+# Riften|看来我们得去趟裂谷城。
+E2|嗯！|Yes!
+plain|你刚才是不是有点太高兴了？|A little too happy about that, aren't you?
+E2|没有。|No.
+plain|已经想好要问他什么了？|Got your questions ready?
+E2|……暂时只有六个。|Only six so far.
+plain|暂时。|So far.
+# SixQuestions|哪六个？
+E2|第一个是关于龙魂。第二个是关于那条黑龙用的龙吼。还有……|The first is about dragon souls. The second is about that black dragon's Shout. Then...
+plain|等等，至少等咱们上路再说。|Wait. At least let us get on the road first.
+# Waiting|我走以后，你们两个做了些什么？
+plain|没什么特别的。|Nothing special.
+E2|我们讨论了怎么救你。|We talked about rescuing you.
+plain|……我以为我们说好不告诉你的。|I thought we agreed to keep that to ourselves.
+E2|什么时候？|When?
+plain|……看来是我忘了说。|Must have slipped my mind.
+# RescuePlan|你们真打算闯进大使馆？
+E2|如果有必要。|If we had to.
+plain|她问我能对付多少人。我说，得看他们有多少法师。|She asked how many I could take. I said it depended on how many mages they had.
+E2|法师可以交给我。|I'd take the mages.
+plain|全部。|All of them.
+E2|其他人归她。|She'd take the rest.
+plain|最奇怪的是，我居然觉得真能行。|The funny thing is, I actually thought we could do it.
+# ExpectedRescue|我还以为你们会来救我。
+E2|我们准备去了。|We were getting ready to.
+plain|再晚一点，你就能看见一座少了半边墙的大使馆了。|Any later and you'd have seen an embassy missing half a wall.
+E2|……应该不用那么多。|I doubt we'd need that much.
+# GotAlong|我不在的时候，你们相处得怎么样？
+E2|很好。|Very well.
+plain|嗯。|Yes.
+# Quarrel|没吵架？
+plain|你为什么觉得我们会吵架？|Why would we argue?
+E2|只是在什么时候进去这件事上，意见不太一样。|We disagreed about when to go in.
+plain|她想早点进去。|She wanted to go in early.
+# Earlier|那你呢？
+plain|……比她再早一点。|A little earlier than that.
+# WorriedBoth|原来你们这么担心我。
+plain|别太得意。|Don't let it go to your head.
+E2|……确实很担心。|We really were worried.
+plain|冰霜。|Ice.
+# TellWait|你们一直在等我？
+E2|嗯。|Yes.
+plain|也没一直等。我们还练了一会儿魔法。|Not the whole time. We practiced a little magic.
+E2|嗯。|We did.
+plain|……然后继续等。|Then we waited some more.
+# WaitMagic|这次练了什么？
+E2|把指尖的魔力分成两股，同时控制两处寒霜。|Splitting the magicka at the fingertips. Holding frost in two places at once.
+plain|这次她记得放慢了。|She remembered to slow down this time.
+E2|你是故意的吧？|You did that on purpose, didn't you?
+plain|什么？|What?
+E2|让我找点别的事情做。我一直在想，你在里面有没有受伤。|Giving me something to do. I kept wondering if you'd been hurt in there.
+plain|有用吗？|Did it help?
+E2|……有一点。|A little.
+# Standing|我走的时候，你们站在那里，一直看着马车。
+E2|后来已经看不见了。|Eventually I couldn't see it anymore.
+plain|我说，找个地方坐坐吧。她说，这里就可以。|I suggested we find somewhere to sit. She said she was fine there.
+E2|我说你可以先回去。|I said you could go on ahead.
+plain|我知道。我也想在那里待一会儿。|I know. I wanted to stay a little longer, too.
+# WhatDoing|你们猜我在里面做什么？
+E2|和穿得很体面的人聊天。|Talking to someone very well dressed.
+plain|我还记得你问我，你觉得咱们这位朋友擅长这个吗？|I remember you asking if our friend was any good at that.
+E2|你说，希望对方擅长。|You said you hoped the other person was.
+plain|我还说，咱们见过你从更糟糕的地方活着出来。|I also said we'd seen you walk away from worse.
+# SitDown|你们聊过什么？
+plain|我让她坐下。再走下去，地上都要多出一条路了。|I told her to sit down before she wore a new trail in the dirt.
+E2|然后我问你，以前有没有等过一个人回来。|Then I asked if you'd ever waited for someone to come back.
+plain|……有时候等到了。有时候没有。|Sometimes they came back. Sometimes they didn't.
+E2|你说这次能等到。|You said this time we'd see our friend again.
+plain|嗯。因为你知道我们在等你。|Yes. You knew we were waiting.
+# TogetherNext
+E2|下次……要是还有这样的事，能不能提前告诉我？|Next time something like this comes up, could you tell me a little sooner?
+# WhyNext|为什么？
+E2|我可以多准备一些东西。|I could get a few more things ready.
+plain|还有，多弄两张邀请函。|And get two more invitations.
+E2|嗯。|Yes.
+# WantParty|真想参加那种宴会？
+plain|不想。|No.
+E2|不想。|No.
+# WhyThen|那为什么？
+E2|因为你要去。|Because you're going.
+plain|……嗯。就是这个意思。|Yes. That's it exactly.
+# SitQuiet
+plain|这儿有人吗？|Is this seat taken?
+E2|没有。|No.
+E2|你有问题想问我吗？|Did you want to ask me something?
+plain|没有。|No.
+E2|想继续学寒霜魔法？|Another frost lesson?
+plain|今天不想。|Not today.
+E2|那你……|Then why...
+plain|我就不能坐一会儿？|Can't I just sit with you?
+E2|……可以。|Of course.
+# Tomorrow
+E2|瑟拉娜。|Serana?
+plain|嗯？|Hmm?
+E2|……没什么。|Nothing.
+plain|嗯。|All right.
+E2|你明天还想学吗？|Would you like a lesson tomorrow?
+plain|想。|Yes.
+E2|那我明天教你。|Then I'll teach you tomorrow.
+plain|好。|Good.
