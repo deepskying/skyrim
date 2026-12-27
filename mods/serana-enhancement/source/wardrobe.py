@@ -101,13 +101,31 @@ def path(row):
     return dict(row)["MODL"][:-1].decode()
 
 
-def load():
+class Serana:
+    name = NAME
+    root = ROOT
+    slots = SLOTS
+    dint = DINT
+    ks = KS
+    yun = YUN
+    namespace = PREFIX
+    editor = "SNHair"
+    preset = "serana"
+    primary = 0x19
+    races = (NORD, CURED)
+    masters = MASTERS
+    scripts = ROOT / "source"
+
+
+def load(config=Serana):
     tables = {name: table(name) for name in ("SGHairPackAIO.esp", "KS Hairdo's.esp")}
     sg = table("SGHairPackBase.esm")
     ks = table("KSHairdosSMP.esp")
     folder = MO / "overwrite/SKSE/Plugins/CharGen/Presets"
-    for n in SLOTS:
-        slot = json.loads((folder / f"serana-{n}.jslot").read_text("utf-8-sig"))
+    for n in config.slots:
+        slot = json.loads(
+            (folder / f"{config.preset}-{n}.jslot").read_text("utf-8-sig")
+        )
         (key,) = [
             a["formIdentifier"]
             for a in slot["headParts"]
@@ -120,18 +138,18 @@ def load():
         title = Path(path(row)).stem
         if plugin.startswith("SG"):
             title = title.removeprefix("hair")
-        match = {**DINT, **YUN, **KS}.get(n)
+        match = {**config.dint, **config.yun, **config.ks}.get(n)
         if match:
-            assert title.lower().replace(" ", "") == match.lower()
-        if n in DINT:
+            assert title.lower().replace(" ", "") == match.lower().replace(" ", "")
+        if n in config.dint:
             files = [
                 f"KS Hairdo's\\HDT_dint999\\wig\\{match}.nif",
                 "KS Hairdo's\\HDT_dint999\\wig\\_CollisionBodyX_1.nif",
             ]
-        elif n in YUN:
+        elif n in config.yun:
             files = [f"YunDao_Hdt\\Hair\\{match}.nif"]
         else:
-            if n in KS:
+            if n in config.ks:
                 rows = ks
                 (row,) = [
                     v
@@ -146,10 +164,10 @@ def load():
         yield n, title, key, files
 
 
-def model(n, files, assets):
+def model(n, files, assets, config=Serana):
     meshes = [parse(read("meshes/" + file)) for file in files]
     collision = None
-    if n in DINT:
+    if n in config.dint:
         # The original two-slot wig puts the body collider on 41. Fold the
         # collider and its XML into the main rig to leave slot 41 available.
         extra = meshes[1]
@@ -158,7 +176,7 @@ def model(n, files, assets):
         extra.blocks[0] = extra.blocks[0][:4] + p(0) + extra.blocks[0][12:]
         extra.names[u(extra.blocks[1], 4)] = b"SNMergedBody"
     expected = sum(t in SHAPES for m in meshes for t in m.types)
-    data = meshes[0].encode() if n in YUN else combine(meshes)
+    data = meshes[0].encode() if n in config.yun else combine(meshes)
     configs = []
 
     def rewrite(v):
@@ -167,7 +185,7 @@ def model(n, files, assets):
             return v
         root = "textures" if value.endswith(".dds") else "meshes"
         rel = value.removeprefix(root + "\\")
-        key = root + "\\" + PREFIX + rel
+        key = root + "\\" + config.namespace + rel
         source = read(root + "\\" + rel)
         if root == "textures":
             assert source.startswith(b"DDS ")
@@ -186,7 +204,7 @@ def model(n, files, assets):
                     assert prefix + b" 1" in mesh_names
                     source = source.replace(prefix + b"0 ", prefix + b" ")
             xml = ET.fromstring(source)
-            if n in (369, 398, 468, 623):
+            if n in (150, 369, 398, 468, 623):
                 # The source XML also covers longer rigs and elven variants.
                 # Keep external skeleton nodes, cut only absent style-specific links.
                 for parent in list(xml.iter()):
@@ -220,7 +238,7 @@ def model(n, files, assets):
     result = nif(data, rewrite)
     m = parse(result)
     assert sum(t in SHAPES for t in m.types) == expected
-    assert len(configs) == int(n in DINT or n in KS or n in YUN)
+    assert len(configs) == int(n in config.dint or n in config.ks or n in config.yun)
     if configs:
         assert b"HDT Skinned Mesh Physics Object" in result
         if collision:
@@ -232,7 +250,7 @@ def model(n, files, assets):
     return result
 
 
-def plugin(assets):
+def plugin(assets, config=Serana):
     groups = defaultdict(list)
 
     def add(kind, ident, body, flags=0):
@@ -241,13 +259,13 @@ def plugin(assets):
     def ed(name):
         return sub("EDID", z(name))
 
-    body = sub("BOD2", p(2) + p(2)) + sub("RNAM", p(0x19))
-    script = NAME.encode()
+    body = sub("BOD2", p(2) + p(2)) + sub("RNAM", p(config.primary))
+    script = config.name.encode()
     vmad = st.pack("<4H", 5, 2, 1, len(script)) + script + bytes(3)
     add(
         "QUST",
         0x800,
-        ed("SNHairManager")
+        ed(config.editor + "Manager")
         + sub("VMAD", vmad)
         + sub("DNAM", st.pack("<HBBII", 0x11, 10, 0, 0, 0))
         + sub("NEXT", b"")
@@ -256,29 +274,30 @@ def plugin(assets):
     add(
         "GLOB",
         0x801,
-        ed("SNHairStyle") + sub("FNAM", b"f") + sub("FLTV", st.pack("<f", -1.0)),
+        ed(config.editor + "Style")
+        + sub("FNAM", b"f")
+        + sub("FLTV", st.pack("<f", -1.0)),
     )
     add(
         "FLST",
         0x802,
-        ed("SNHairChoices")
-        + b"".join(sub("LNAM", p(LOCAL + 0x900 + n)) for n in SLOTS),
+        ed(config.editor + "Choices")
+        + b"".join(sub("LNAM", p(LOCAL + 0x900 + n)) for n in config.slots),
     )
     manifest = []
-    for n, title, key, files in load():
-        name = PREFIX + str(n) + ".nif"
-        assets["meshes\\" + name] = model(n, files, assets)
+    for n, title, key, files in load(config):
+        name = config.namespace + str(n) + ".nif"
+        assets["meshes\\" + name] = model(n, files, assets, config)
         addon = (
-            ed(f"SNHairModel{n}")
+            ed(f"{config.editor}Model{n}")
             + body
             + sub("DNAM", bytes([10, 10]) + bytes(10))
             + sub("MOD3", z(name))
-            + sub("MODL", p(NORD))
-            + sub("MODL", p(CURED))
+            + b"".join(sub("MODL", p(r)) for r in config.races)
         )
         add("ARMA", 0xC00 + n, addon)
         armor = (
-            ed(f"SNHair{n}")
+            ed(f"{config.editor}{n}")
             + sub("OBND", bytes(12))
             + sub("FULL", z(title))
             + body
@@ -288,18 +307,22 @@ def plugin(assets):
             + sub("DNAM", p(0))
         )
         add("ARMO", 0x900 + n, armor, 4)
-        mode = "SMP" if n in DINT or n in YUN or n in KS else "Static"
+        mode = (
+            "SMP" if n in config.dint or n in config.yun or n in config.ks else "Static"
+        )
         manifest.append(f"{n}\t{title}\t{mode}\t{key}\t{files[0]}")
-    assert len(set(x.split("\t")[3] for x in manifest)) == len(SLOTS)
-    header = sub("HEDR", st.pack("<fII", 1.7, 62, 0xF00)) + sub("CNAM", z(NAME))
-    for master in MASTERS:
+    assert len(set(x.split("\t")[3] for x in manifest)) == len(config.slots)
+    header = sub("HEDR", st.pack("<fII", 1.7, 8 + 2 * len(config.slots), 0xF00)) + sub(
+        "CNAM", z(config.name)
+    )
+    for master in config.masters:
         header += sub("MAST", z(master)) + sub("DATA", bytes(8))
     plugin = record("TES4", 0, 0x200, header) + b"".join(
         group(t.encode(), 0, b"".join(groups[t]))
         for t in ("GLOB", "ARMO", "QUST", "ARMA", "FLST")
     )
     rows = {j: (t, f, dict(fields(b))) for t, j, f, b in records(plugin)}
-    for n in SLOTS:
+    for n in config.slots:
         t, f, r = rows[LOCAL + 0x900 + n]
         assert (t, f) == ("ARMO", 4) and u(r["BOD2"]) == 2
         typ, _, addon = rows[u(r["MODL"])]
@@ -307,15 +330,15 @@ def plugin(assets):
     return plugin, "\n".join(manifest) + "\n"
 
 
-def build():
-    dest = ROOT / "build"
+def build(config=Serana):
+    dest = config.root / "build"
     dest.mkdir(exist_ok=True)
     ck = GAME / "TOOLS/+creation kit"
     inc = ";".join(
         map(
             str,
             [
-                ROOT / "source",
+                config.scripts,
                 GAME / "SkyrimSE/Data/source/scripts",
                 ck / "Data/Source/Scripts",
             ],
@@ -324,7 +347,7 @@ def build():
     subprocess.run(
         [
             str(ck / "Papyrus Compiler/PapyrusCompiler.exe"),
-            NAME,
+            config.name,
             "-i=" + inc,
             "-o=" + str(dest),
             "-f=" + str(ck / "Data/Source/Scripts/TESV_Papyrus_Flags.flg"),
@@ -332,12 +355,14 @@ def build():
         check=True,
     )
     assets = {}
-    data, manifest = plugin(assets)
-    assets[NAME + ".esp"] = data
-    assets["Scripts/" + NAME + ".pex"] = (dest / (NAME + ".pex")).read_bytes()
-    assets["SEQ/" + NAME + ".seq"] = p(LOCAL + 0x800)
-    assets["docs/" + NAME + ".tsv"] = manifest.encode("utf-8-sig")
-    archive = dest / f"{NAME}-{VERSION}.zip"
+    data, manifest = plugin(assets, config)
+    assets[config.name + ".esp"] = data
+    assets["Scripts/" + config.name + ".pex"] = (
+        dest / (config.name + ".pex")
+    ).read_bytes()
+    assets["SEQ/" + config.name + ".seq"] = p(LOCAL + 0x800)
+    assets["docs/" + config.name + ".tsv"] = manifest.encode("utf-8-sig")
+    archive = dest / f"{config.name}-{VERSION}.zip"
     with ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=2) as out:
         for k, v in assets.items():
             out.writestr(k.replace("\\", "/"), v)
