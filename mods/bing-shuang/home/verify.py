@@ -6,6 +6,7 @@ import io
 import wave
 
 from forms import fields, records, p
+from bs_scene_audio import check_scene_audio
 from package import WORK, H, archive, collections, count, re, read, u, z, zipfile
 from speech import lips
 
@@ -16,6 +17,12 @@ def verify():
     answers = {int(n) for n in re.findall(r"ask\((\d+)\)", source)}
     with zipfile.ZipFile(archive) as bundle:
         assert not bundle.testzip()
+        types = {"I": "BSIceVoice", "M": "FemaleOldKindly", "S": "DLC1SeranaVoice"}
+        check_scene_audio(
+            bundle,
+            "BSHome.esp",
+            {H + 0x1000 + int(key): types[row[0]] for key, row in lines.items()},
+        )
         names = set(bundle.namelist())
         assert len(names) == len(bundle.namelist())
         assert not any(n.endswith(".esm") for n in names)
@@ -83,7 +90,7 @@ def verify():
             assert inf["NAM1"] == z(cn)
             assert u(inf["TPIC"]) == H + 0x1000 + n
             assert item(0x1000 + n, "DIAL")["SNAM"] == b"SCEN"
-            stem = f"bsh_bh{key}_{0x1200 + n:08x}_1"
+            stem = f"bshtalk__{0x1200 + n:08x}_1"
             (name,) = [f for f in names if f.endswith("/" + stem + ".wav")]
             with wave.open(io.BytesIO(bundle.read(name))) as w:
                 assert (

@@ -141,7 +141,7 @@ def add_dialogue(groups, rows):
         groups[k].append(record(k, H + n, 0, data))
 
     owner = (
-        ed("BSHConversation")
+        ed("BSHTalk")
         + sub("DNAM", st.pack("<HBBII", 0x8010, 85, 0, 0, 0))
         + sub("NEXT", b"")
         + sub("ANAM", p(3))

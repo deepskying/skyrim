@@ -129,9 +129,8 @@ def build():
         dial = H + 0x1000 + n
         info = H + 0x1200 + n
         body = (
-            ed("BH" + code)
-            + sub("PNAM", st.pack("<f", 60))
-            + sub("QNAM", p(H + 0x80F))
+            sub("PNAM", st.pack("<f", 60))
+            + sub("QNAM", p(H + 0x1502))
             + sub("DATA", bytes.fromhex("00020e00"))
             + sub("SNAM", b"SCEN")
             + sub("TIFC", p(1))
@@ -157,7 +156,7 @@ def build():
         folder.mkdir(exist_ok=True, parents=True)
         for path in pair(row):
             shutil.copyfile(
-                path, folder / f"bsh_bh{code}_{info - H:08x}_1{path.suffix}"
+                path, folder / f"bshtalk__{info - H:08x}_1{path.suffix}"
             )
     order = [
         "GLOB",

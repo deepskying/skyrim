@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.5.0"
+VERSION = "2.5.1"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 VT = LOCAL + 0xA01
@@ -179,9 +179,12 @@ def sequences():
     return paths
 
 
+SCENE_TOPICS = {n for route in sequences().values() for n in route}
+
+
 def scene_owner():
     body = (
-        sub("EDID", z("BS00Conversations"))
+        sub("EDID", z("BS00Talk"))
         + sub("DNAM", st.pack("<HBBII", 0x8010, 65, 0, 0, 0))
         + sub("NEXT", b"")
         + sub("ANAM", p(2))
@@ -311,7 +314,7 @@ def compile_esp(base, graph):
         greeting = 153 <= n <= 155
         goodbye = 167 <= n <= 169
         tag = f"BSN{n:03}"
-        dial = sub("EDID", z(tag))
+        dial = b"" if n in SCENE_TOPICS else sub("EDID", z(tag))
         if root:
             add(
                 "DLBR",
@@ -327,7 +330,7 @@ def compile_esp(base, graph):
         if root:
             dial += sub("BNAM", p(B + n))
         dial += (
-            sub("QNAM", p(Q))
+            sub("QNAM", p(Q + 4 if n in SCENE_TOPICS else Q))
             + sub(
                 "DATA",
                 p(0)
@@ -384,7 +387,22 @@ def stem(n, pos):
     voice = (
         "Sound/Voice/BingShuang.esp/DLC1SeranaVoice" if n in SERANA_TOPICS else VOICE
     )
+    if n in SCENE_TOPICS:
+        return f"{voice}/bs00talk__{0xC00 + n:08x}_{pos}"
     return f"{voice}/bs00_bsn{n:03}_{0xC00 + n:08x}_{pos}"
+
+
+def verify_audio(bundle):
+    from bs_scene_audio import check_scene_audio
+
+    check_scene_audio(
+        bundle,
+        PLUGIN,
+        {
+            D + n: "DLC1SeranaVoice" if n in SERANA_TOPICS else "BSIceVoice"
+            for n in SCENE_TOPICS
+        },
+    )
 
 
 def verify(esp, graph):
@@ -463,6 +481,7 @@ def build():
     with zipfile.ZipFile(OUTPUT) as check:
         assert check.testzip() is None
         assert len(check.namelist()) == len(set(check.namelist()))
+        verify_audio(check)
         print(OUTPUT, len(check.namelist()))
 
 

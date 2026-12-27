@@ -39,7 +39,7 @@ def install():
     ):
         raise ValueError("Unexpected MO2 path")
     original = digest(current)
-    with zipfile.ZipFile(BASE.with_name("BingShuang-2.4.2.zip")) as baseline:
+    with zipfile.ZipFile(BASE.with_name("BingShuang-2.5.0.zip")) as baseline:
         for name in baseline.namelist():
             if not name.endswith("/") and hashlib.sha256(
                 baseline.read(name)
@@ -55,10 +55,17 @@ def install():
                     raise ValueError(name)
             archive.extractall(stage)
         removed = set(baseline.namelist()) - set(archive.namelist())
-        assert not removed
+        for name in removed:
+            assert re.fullmatch(
+                r"Sound/Voice/BingShuang\.esp/[^/]+/bs00_bsn\d{3}_[a-f0-9]{8}_\d+\.(wav|lip)",
+                name,
+            )
+            replacement = re.sub(r"bs00_bsn\d{3}_", "bs00talk__", name)
+            assert (stage / name).read_bytes() == (stage / replacement).read_bytes()
+            (stage / name).unlink()
         meta = stage / "meta.ini"
         data, n = re.subn(
-            rb"(?m)^version=2\.4\.2(?=\r?$)",
+            rb"(?m)^version=2\.5\.0(?=\r?$)",
             b"version=" + VERSION.encode(),
             meta.read_bytes(),
         )
