@@ -52,14 +52,16 @@ for line in (ROOT / "story/Voice-Family.md").read_text("utf8").splitlines():
 assert sorted(LINES) == list(range(1, 209))
 
 
-for line in (ROOT / "story/Voice-Promise.md").read_text("utf8").splitlines():
+for line in (ROOT / "story/Voice-Promise.md").read_text("utf8").splitlines() + (
+    ROOT / "story/Voice-Accord.md"
+).read_text("utf8").splitlines():
     if line.startswith("| BS00-"):
         key, role, cn, en = line.strip("| ").split(" | ")
         num = int(key[5:])
         if role != "E2":
             SERANA.add(num)
         LINES[num] = cn, en
-assert sorted(LINES) == list(range(1, 223))
+assert sorted(LINES) == list(range(1, 228))
 
 
 def pair(i):
@@ -75,6 +77,8 @@ def pair(i):
         source = TAKES.parent / "Family230/wav"
     if i >= 209:
         source = TAKES.parent / "Promise/wav"
+    if i >= 223:
+        source = TAKES.parent / "Accord/wav"
     shutil.copyfile(source / (key + ".wav"), dest)
     return lips.generate(key, LINES[i][1])[:2]
 

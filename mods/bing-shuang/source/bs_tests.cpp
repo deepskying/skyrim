@@ -10,10 +10,32 @@
 #include <cstring>
 using namespace bs00;
 int main(int argc, char **argv) {
+    if (argc == 2 && std::strcmp(argv[1], "--scene-routes") == 0) {
+        for (unsigned mask = 0; mask < 8; mask++) {
+            for (unsigned slot = 130; slot <= 214; slot++) {
+                if (slot == 134 || slot == 135 || (slot > 152 && slot < 200))
+                    continue;
+                Exchange x{};
+                x.next = static_cast<uint16_t>(slot);
+                x.introduced = (mask & 1) != 0;
+                x.deferred = (mask & 4) != 0;
+                bool knows = (mask & 2) != 0;
+                std::printf("%d", x.sceneOffset(knows));
+                for (int step = 0; x.next && step < 20; step++) {
+                    std::printf(" %u", unsigned(x.next));
+                    x.advance(x.next, knows);
+                }
+                if (x.next)
+                    return 117;
+                std::puts("");
+            }
+        }
+        return 0;
+    }
     // Read-only smoke test for the v1 Progress payload extracted from an affected co-save.
     if (argc == 2 && std::strcmp(argv[1], "--check-skipped") == 0) {
 #ifdef _WIN32
-        _setmode(_fileno(stdin),_O_BINARY);
+        _setmode(_fileno(stdin), _O_BINARY);
 #endif
         Progress saved{};
         if (std::fread(&saved, 1, sizeof(saved), stdin) != sizeof(saved))
@@ -33,7 +55,37 @@ int main(int argc, char **argv) {
         return 0;
     }
     static_assert(sizeof(Progress) == 144);
+    {
+        Progress saved{};
+        saved.heard[61] = 1;
+        Exchange x{};
+        x.offered = true;
+        Accord menu{};
+        menu.migrate(saved, x);
+        if (x.next != 212 || x.offered)
+            return 110;
+        x.advance(213, true);
+        if (x.next != 212)
+            return 111;
+        for (unsigned n : {212, 213, 214})
+            x.advance(n, true);
+        if (!x.offered || x.next)
+            return 112;
+        menu.ask(216);
+        if (menu.show(216) || !menu.show(215) || !menu.show(217))
+            return 113;
+        menu.ask(215);
+        if (menu.show(215) || !menu.show(217))
+            return 114;
+        saved.heard[124] = 1;
+        menu.migrate(saved, x);
+        if (x.next || !x.offered)
+            return 115;
+    }
     Gaze gaze{};
+    gaze.begin(10, 214, false);
+    if (gaze.ice != Gaze::To::Player || gaze.serana != Gaze::To::None)
+        return 116;
     if (!Gaze::shared(16) || !Gaze::shared(272) || Gaze::shared(102) || Gaze::shared(15) ||
         Gaze::shared(273) || !Gaze::exchange(151) || Gaze::exchange(134) || Gaze::exchange(153))
         return 60;
@@ -443,7 +495,7 @@ int main(int argc, char **argv) {
                         take(61);
                         Exchange x{};
                         x.plan(m, c, false, true);
-                        for (int slot : {151, 130, 200, 201, 202, 131, 132, 203, 133}) {
+                        for (int slot : {151, 130, 200, 201, 202, 131, 132, 203, 133, 212, 213, 214}) {
                             auto pending = choices(m, c, x);
                             if (pending[124] || pending[125] || pending[127] || pending[126])
                                 return 96;

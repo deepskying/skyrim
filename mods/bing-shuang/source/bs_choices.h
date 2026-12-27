@@ -116,6 +116,9 @@ struct Exchange {
             next = 0;
             break;
         case 133:
+            next = 212;
+            break;
+        case 214:
             offered = true;
             next = 0;
             break;
@@ -150,6 +153,18 @@ struct Exchange {
         default:
             ++next;
         }
+    }
+    int sceneOffset(bool knowsName) const {
+        if (next < 136 || next > 150)
+            return next;
+        int mask = int(introduced) + 2 * int(knowsName) + 4 * int(deferred);
+        if (next == 147 || next == 148)
+            mask = 0;
+        if (next >= 142 && next <= 146)
+            mask &= ~2;
+        if (next >= 141 && next <= 149)
+            mask &= ~4;
+        return 0xa10 + 16 * mask + next - 136 - 0xf00;
     }
     bool complete() const { return delivered && finished; }
     void plan(const Progress &m, Context c, bool atDoor, bool recovered, bool researched = true) {
@@ -186,6 +201,22 @@ struct Exchange {
     }
 };
 static_assert(sizeof(Exchange) == 8);
+struct Accord {
+    uint8_t questions{}, greetings{};
+    void migrate(const Progress &m, Exchange &x) const {
+        if (m.heard[61] && !m.heard[124] && x.offered && !x.next && !x.delivered && !x.deferred) {
+            x.offered = false;
+            x.next = 212;
+        }
+    }
+    bool show(unsigned id) const {
+        return id == 217 || (id >= 215 && id <= 216 && !(questions & (1u << (id - 215))));
+    }
+    void ask(unsigned id) {
+        if (id == 215 || id == 216)
+            questions |= 1u << (id - 215);
+    }
+};
 struct Pact {
     bool researched{}, repair{};
     // Only reopen the lost BS00 branch. Do not clear the road/family or Dawnguard history.

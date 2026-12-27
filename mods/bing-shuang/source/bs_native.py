@@ -27,7 +27,7 @@ change(
     "return SKSE::GetMessagingInterface()",
     "bs00::saveHooks();\n    return SKSE::GetMessagingInterface()",
 )
-change("version 2.0.3", "version 2.4.2")
+change("version 2.0.3", "version 2.5.0")
 change(
     "auto *skill = spells[id];",
     "auto *skill = spells[id];\n            if (id >= Drain) { if(c->HasSpell(skill)) c->RemoveSpell(skill); continue; }",

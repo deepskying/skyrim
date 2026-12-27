@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.4.2"
+VERSION = "2.5.0"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 VT = LOCAL + 0xA01
@@ -18,7 +18,9 @@ Q = LOCAL + 0xA00
 D, I, G, B = [LOCAL + x for x in (0xB00, 0xC00, 0xD00, 0xE00)]
 F = LOCAL + 0xF00
 VOICE = "Sound/Voice/BingShuang.esp/BSIceVoice"
-SERANA_TOPICS = {key + 17 if key <= 135 else key - 9 for key in SERANA}
+SERANA_TOPICS = {
+    212 if key == 223 else key + 17 if key <= 135 else key - 9 for key in SERANA
+}
 OBJECTIVES = {
     10: "在黎明守卫堡垒下方的空地与冰霜交谈",
     20: "接下调查幽窟地穴的任务，回堡垒下方的空地找冰霜",
@@ -28,8 +30,8 @@ OBJECTIVES = {
     51: "和冰霜谈谈她的母亲",
     52: "与冰霜探索幽窟地穴，留意冰晶上的纹路",
     60: "与冰霜谈谈石棺里的发现",
-    65: "结束对话，带冰霜走近瑟拉娜，听她请求血样",
-    66: "瑟拉娜提出交易。与冰霜确认一同护送她回家",
+    65: "陪冰霜走近瑟拉娜，听她们商量血样和护送的条件",
+    66: "冰霜答应了瑟拉娜的条件。与冰霜确认是否同行",
     70: "和冰霜一起护送瑟拉娜，在沃基哈尔城堡正门前稍候",
     71: "等瑟拉娜恢复，听她与冰霜完成血样交接",
     72: "与瑟拉娜会合，和冰霜一起补谈血样的约定",
@@ -55,6 +57,7 @@ ADVANCE = {
     117,
     123,
     124,
+    217,
     191,
     192,
     198,
@@ -122,6 +125,129 @@ def npc(blob):
     return record(t, j, f, result)
 
 
+# SCEN records keyed by first INFO. A new scene can resume at every phase
+# without replaying earlier lines, including saves from the old Say dispatcher.
+def sequences():
+    paths = {}
+    for route in (
+        (151, 130, 200, 201, 202, 131, 132, 203, 133, 212, 213, 214),
+        (204, 205, 206, 207, 208),
+        (211, 209, 210),
+        (152,),
+        (18, 19, 23, 30, 34),
+        (57,),
+        (94, 34),
+        (38,),
+        (40,),
+        (48,),
+        (51,),
+        (39,),
+        (115,),
+        (182,),
+        (183,),
+    ):
+        for pos, n in enumerate(route):
+            assert paths.setdefault(n, route[pos:]) == route[pos:]
+    # Select the complete handoff before it starts. Scene IDs A10..A8E
+    # encode the same three facts as Exchange::sceneOffset.
+    for mask in range(8):
+        introduced, knows, deferred = mask & 1, mask & 2, mask & 4
+        for n in range(136, 151):
+            if (
+                (n in (147, 148) and mask)
+                or (142 <= n <= 146 and mask & 2)
+                or (141 <= n <= 149 and mask & 4)
+            ):
+                continue
+            route = []
+            cursor = n
+            while cursor:
+                route.append(cursor)
+                cursor = {
+                    136: 138,
+                    137: 138,
+                    139: 140,
+                    150: 140,
+                    140: 149 if deferred else 141,
+                    141: 142 if knows else 144,
+                    149: 142 if knows else 144,
+                    146: 147 if introduced else 148,
+                    147: 0,
+                    148: 0,
+                }.get(cursor, cursor + 1)
+            paths[0xA10 + mask * 16 + n - 136 - 0xF00] = tuple(route)
+    return paths
+
+
+def scene_owner():
+    body = (
+        sub("EDID", z("BS00Conversations"))
+        + sub("DNAM", st.pack("<HBBII", 0x8010, 65, 0, 0, 0))
+        + sub("NEXT", b"")
+        + sub("ANAM", p(2))
+    )
+    for slot, name, ref in [(0, "Ice", LOCAL + 0x898), (1, "Serana", 0x01002B74)]:
+        # Allow disabled/reserved refs without reserving them from Dawnguard.
+        body += (
+            sub("ALST", p(slot))
+            + sub("ALID", z(name))
+            + sub("FNAM", p(0x280))
+            + sub("ALFR", p(ref))
+            + sub("VTCK", p(0))
+            + sub("ALED", b"")
+        )
+    return body
+
+
+def scene(start, route):
+    body = sub("EDID", z(f"BS00Conversation{0xF00 + start:03X}")) + sub("FNAM", p(2))
+    phase = (
+        sub("HNAM", b"")
+        + sub("NAM0", z(""))
+        + sub("NEXT", b"") * 2
+        + sub("WNAM", p(200))
+        + sub("HNAM", b"")
+    )
+    body += phase * len(route)
+    duo = (
+        any(n in SERANA_TOPICS for n in route)
+        or 130 <= route[0] <= 152
+        or 200 <= route[0] <= 214
+    )
+    for actor in range(2 if duo else 1):
+        # Prevent activation during the exchange. End on combat or death.
+        stationary = duo and not 204 <= route[0] <= 208
+        body += (
+            sub("ALID", p(actor))
+            + sub("LNAM", p(5 if stationary else 1))
+            + sub("DNAM", p(0x1A))
+        )
+    for pos, n in enumerate(route):
+        actor = int(n in SERANA_TOPICS)
+        target = 1 - actor if duo and n not in (152, 214) else 0xFFFFFFFF
+        body += (
+            sub("ANAM", b"\0\0")
+            + sub("NAM0", z(""))
+            + sub("ALID", p(actor))
+            + sub("INAM", p(pos + 1))
+            + sub("SNAM", p(pos))
+            + sub("ENAM", p(pos))
+            + sub("DATA", p(D + n))
+            + sub("HTID", p(target))
+            + sub("DMAX", st.pack("<f", 10))
+            + sub("DMIN", st.pack("<f", 1))
+            + sub("DEMO", p(0))
+            + sub("DEVA", p(0))
+            + sub("ANAM", b"")
+        )
+    return (
+        body
+        + sub("PNAM", p(Q + 4))
+        + sub("INAM", p(len(route)))
+        + sub("VNAM", p(3) * 4)
+    )
+
+
 def compile_esp(base, graph):
     groups = defaultdict(list)
     offset = 24 + u(base, 4)
@@ -169,6 +295,10 @@ def compile_esp(base, graph):
         Q + 3,
         sub("EDID", z("BS00PromiseState")) + sub("FNAM", b"f") + sub("FLTV", p(0)),
     )
+    add("QUST", Q + 4, scene_owner())
+    for start, route in sequences().items():
+        assert all(graph[n][0] == "-" for n in route)
+        add("SCEN", F + start, scene(start, route))
     groups["PACK"].append(follow())
     for n in [0, *graph]:
         add(
@@ -219,7 +349,10 @@ def compile_esp(base, graph):
             + sub("TIFC", p(1))
         )
         info = (
-            sub("ENAM", p(0x201 if n in (61, 123, 124) or 156 <= n <= 161 else 0x200))
+            sub(
+                "ENAM",
+                p(0x201 if n in (61, 123, 124, 217) or 156 <= n <= 161 else 0x200),
+            )
             + sub("TPIC", p(D + n))
             + sub("PNAM", p(0))
             + sub("CNAM", b"\0")
@@ -238,12 +371,12 @@ def compile_esp(base, graph):
             record("DIAL", D + n, 0, dial)
             + group(p(D + n), 7, record("INFO", I + n, 0, info))
         )
-    order = "GLOB TXST HDPT RACE MGEF SPEL ARMO NPC_ CELL DIAL QUST PACK FLST ARMA VTYP SHOU DLBR RELA OTFT CLFM".split()
+    order = "GLOB TXST HDPT RACE MGEF SPEL ARMO NPC_ CELL DIAL QUST PACK FLST ARMA VTYP SHOU DLBR RELA SCEN OTFT CLFM".split()
     assert set(order) == set(groups)
     body = b"".join(group(k.encode(), 0, b"".join(groups[k])) for k in order)
     count = len(list(records(body))) + len(groups) + 4 + len(graph)
     head = bytearray(base[: 24 + u(base, 4)])
-    st.pack_into("<II", head, 34, count, 0xF01)
+    st.pack_into("<II", head, 34, count, 0xF01 + max(sequences()))
     return bytes(head) + body
 
 
@@ -260,7 +393,15 @@ def verify(esp, graph):
     assert len(byid) == len(rows)
     assert dict(byid[LOCAL + 0x805][1])["VTCK"] == p(VT)
     assert byid[VT] == ("VTYP", [("EDID", z("BSIceVoice")), ("DNAM", b"\x02")])
-    assert max(j for _, j, _, _ in rows) == F
+    assert max(j for _, j, _, _ in rows) == F + max(sequences())
+    for start, route in sequences().items():
+        kind, parts = byid[F + start]
+        assert kind == "SCEN" and dict(parts)["PNAM"] == p(Q + 4)
+        assert [u(v) - D for k, v in parts if k == "DATA"] == list(route)
+        assert [u(v) for k, v in parts if k == "SNAM"] == list(range(len(route)))
+        assert [u(v) for k, v in parts if k == "ALID"][-len(route) :] == [
+            int(n in SERANA_TOPICS) for n in route
+        ]
     assert dict(byid[LOCAL + 0x898][1])["NAME"] == p(LOCAL + 0x805)
     assert [u(v) for k, v in byid[LOCAL + 0x805][1] if k == "PKID"] == [F, 0x2AC7B]
     assert [u(v) - LOCAL for k, v in byid[LOCAL + 0x805][1] if k == "SPLO"] == [

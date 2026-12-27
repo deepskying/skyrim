@@ -72,3 +72,26 @@ Function Journal(Quest story, Int old, Int target) Global
         EndIf
     EndIf
 EndFunction
+
+; Start only when both actors are available. Never force-stop Dawnguard scenes.
+Function BeginScene(Scene sequence, Actor ice, Actor serana) Global
+    If !sequence || sequence.IsPlaying() || !ice || ice.IsInCombat() || Game.GetPlayer().IsInCombat() || Utility.IsInMenuMode()
+        Return
+    EndIf
+    Quest owner = sequence.GetOwningQuest()
+    If !owner.IsRunning()
+        If !owner.Start()
+            Return
+        EndIf
+    EndIf
+    If ice.GetCurrentScene() || (serana && (serana.GetCurrentScene() || serana.IsInCombat())) || Game.GetPlayer().IsInCombat() || Utility.IsInMenuMode()
+        Return
+    EndIf
+    sequence.Start()
+EndFunction
+
+Function EndScene(Scene sequence) Global
+    If sequence && sequence.IsPlaying()
+        sequence.Stop()
+    EndIf
+EndFunction

@@ -7,6 +7,16 @@ constexpr uint32_t tag = 0x42533030;
 Progress m;
 Exchange gift;
 Pact pact;
+Accord accord;
+constexpr uint32_t accordTag = 0x42534131;
+RE::FormID sceneBase{};
+bool ownScene(A *a) {
+    auto scene = a ? a->GetCurrentScene() : nullptr;
+    if (!scene)
+        return false;
+    auto id = scene->GetFormID();
+    return (id > sceneBase && id <= sceneBase + 214) || (id >= sceneBase - 0x4f0 && id <= sceneBase - 0x472);
+}
 constexpr uint32_t pactTag = 0x42535032;
 RE::TESQuest *recovery{};
 RE::TESGlobal *promiseState{};
@@ -20,6 +30,7 @@ constexpr bool seranaLine(unsigned i) {
     switch (i) {
     case 200:
     case 202:
+    case 212:
     case 203:
     case 204:
     case 206:
@@ -46,14 +57,15 @@ RE::TESQuest *story{}, *vq1{}, *vq2{};
 RE::TESGlobal *homeMode{}, *homeSample{};
 RE::FormID returnLast{}, returnShort{};
 RE::TESObjectREFR *marker{};
-std::array<RE::TESGlobal *, Family::last + 1> gates{};
-std::array<RE::TESTopic *, 212> topics{};
+std::array<RE::TESGlobal *, 218> gates{};
+std::array<RE::TESTopic *, 218> topics{};
 RE::TESObjectREFR *door{};
 float exchangeRetry{};
 Daily daily;
 bool friendlyHit{};
 void clearExchange() {
     pact = {};
+    accord = {};
     resumePromise = false;
     travelQuestion = 0;
     family = {};
@@ -81,6 +93,7 @@ void saveHooks() {
     s->SetSaveCallback([](Serial *io) {
         io->WriteRecord(tag, 1, m);
         io->WriteRecord(exchangeTag, 1, gift);
+        io->WriteRecord(accordTag, 1, accord);
         io->WriteRecord(pactTag, 1, pact);
         io->WriteRecord(familyTag, 1, family);
     });
@@ -98,8 +111,10 @@ void saveHooks() {
         m = {};
         nextTick = quiet = retry = idle = 0;
         uint32_t id, v, n;
-        bool old = true;
+        bool old = true, legacy = true;
         while (io->GetNextRecordInfo(id, v, n)) {
+            if (id == accordTag && v == 1 && n == sizeof(accord))
+                legacy = io->ReadRecordData(accord) != sizeof(accord);
             if (id == pactTag && v == 1 && n == sizeof(pact))
                 old = io->ReadRecordData(pact) != sizeof(pact);
             if (id == tag && v == 1 && n == sizeof(m) && io->ReadRecordData(m) != sizeof(m))
@@ -112,6 +127,8 @@ void saveHooks() {
         }
         if (old)
             resumePromise = pact.restore(m, gift);
+        if (legacy)
+            accord.migrate(m, gift);
     });
 }
 Context context() {
@@ -132,6 +149,7 @@ void refresh() {
     auto c = context();
     auto g = family.filter(choices(m, c, gift), m, c);
     g[0] = m.owned && !m.waiting;
+    const bool directing = gift.next || ownScene(RE::TESForm::LookupByID<A>(refID));
     const bool atHome = homeMode && (homeMode->value == 2 || homeMode->value == 3);
     for (unsigned i = 0; i < gates.size(); ++i) {
         if (!gates[i])
@@ -145,8 +163,14 @@ void refresh() {
             show = daily.select(153 + (i - 153) / 3 * 3, m) == i;
         else if (i >= 167 && i <= 169)
             show = daily.select(167, m) == i;
+        else if (i >= 215)
+            show = g[124] && accord.show(i);
         else if (i >= Family::first)
             show = family.offer(i, m, c);
+        if (g[124] && i != 0 && i != 124 && i < 215)
+            show = false;
+        if (directing && ((i >= 153 && i <= 155) || (i >= 167 && i <= 169)))
+            show = false;
         gates[i]->value = float(show && !atHome);
     }
 }
@@ -195,7 +219,8 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             (e->topicInfoFormID == returnLast || e->topicInfoFormID == returnShort))
             homeMode->value = 1;
         eyes.topic(e->topicInfoFormID, e->speakerRef->GetFormID(), end);
-        quiet = now + (end ? 4 : 30);
+        if (!gift.next || e->speakerRef->GetFormID() == refID || e->speakerRef->GetFormID() == dg + 0x2b74)
+            quiet = now + (end ? 4 : 30);
         unsigned i = e->topicInfoFormID - info;
         if (!i || i >= topics.size() || !topics[i] ||
             e->speakerRef->GetFormID() != (seranaLine(i) ? dg + 0x2b74 : refID))
@@ -252,6 +277,16 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
                 return done;
             }
         }
+        if (i >= 215) {
+            if (!choices(m, context(), gift)[124] || !accord.show(i))
+                return done;
+            if (i != 217) {
+                accord.ask(i);
+                refresh();
+                return done;
+            }
+            i = 124;
+        }
         if (i >= 130) {
             if (i != gift.next)
                 return done;
@@ -263,9 +298,12 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             }
             quiet = now + ((i == 139 || i == 150) ? 2.5f : .45f);
             exchangeRetry = quiet;
-            if (i == 133) {
+            if (i == 212)
+                RE::DebugNotification("冰霜低头看了看冰晶，又抬起头。");
+            if (i == 214 && !context().escorted) {
+                talkUntil = now + 25;
                 journal(66);
-                RE::DebugNotification("瑟拉娜提出了交易。与冰霜确认护送约定。");
+                RE::DebugNotification("冰霜答应了瑟拉娜。和冰霜确认是否同行。");
             }
             if (i == 210) {
                 h[124] = 1;
@@ -294,6 +332,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             journal(context().escorted ? 72 : 65);
         }
         if (i == 124) {
+            talkUntil = 0;
             journal(70);
             travelQuestion = now + 14;
         }
@@ -357,6 +396,9 @@ void init(RE::TESDataHandler *d) {
         return;
     }
     dg = vq1->GetFormID() - 0x352a;
+    sceneBase = d->LookupFormID(0xf00, file);
+    for (unsigned i = 215; i <= 217; i++)
+        gates[i] = d->LookupForm<RE::TESGlobal>(0xd00 + i, file);
     info = d->LookupFormID(0xc01, file) - 1;
     if (d->LookupModByName("CompanionStories.esp")) {
         auto first = d->LookupFormID(0xa10, "CompanionStories.esp");
@@ -391,7 +433,7 @@ void exchangeTick(A *p, A *a, Context c) {
         (p->GetPosition() - s->GetPosition()).Length() > 780 ||
         (a->GetPosition() - s->GetPosition()).Length() > 920)
         return;
-    if (s->GetCurrentScene() || a->GetCurrentScene())
+    if (s->GetCurrentScene() || a->GetCurrentScene() || p->GetCurrentScene())
         return;
     bool nearDoor = door && p->GetWorldspace() && p->GetWorldspace() == door->GetWorldspace() &&
                     (p->GetPosition() - door->GetPosition()).Length() < 1850;
@@ -410,9 +452,9 @@ void exchangeTick(A *p, A *a, Context c) {
         return;
     if (i == 150 && !recovered)
         return;
-    auto speaker = seranaLine(i) ? s : a;
-    if (dispatch("Invite", speaker, topics[i])) {
-        exchangeRetry = now + 14.f;
+    auto scene = RE::TESForm::LookupByID<RE::BGSScene>(sceneBase + gift.sceneOffset(m.heard[87] != 0));
+    if (scene && dispatch("BeginScene", scene, a, s)) {
+        exchangeRetry = now + 5.f;
         spdlog::info("BS00 exchange queued {}", i);
     }
 }
@@ -473,6 +515,17 @@ void tick(A *p, float delta) {
                      a->IsPlayerTeammate());
     }
     refresh();
+    if (ownScene(a)) {
+        friendlyHit = false;
+        auto partner = gift.next ? RE::TESForm::LookupByID<A>(dg + 0x2b74) : nullptr;
+        if (p->IsInCombat() || p->IsDead() || !a->Is3DLoaded() ||
+            (partner && (!partner->Is3DLoaded() || partner->IsInCombat() || partner->IsDead() ||
+                         (partner->GetPosition() - p->GetPosition()).Length() > 1400)) ||
+            (p->GetParentCell() != a->GetParentCell() && (!w || a->GetWorldspace() != w)) ||
+            (a->GetPosition() - p->GetPosition()).Length() > 1400)
+            dispatch("EndScene", a->GetCurrentScene());
+        return;
+    }
     const bool struck = friendlyHit;
     friendlyHit = false;
     if (!a->Is3DLoaded() || !a->GetParentCell() ||
@@ -622,7 +675,27 @@ void tick(A *p, float delta) {
     bool ignored = false;
     if (!a->HasLineOfSight(p, ignored))
         return;
-    if (dispatch("Invite", a, topics[i]))
-        retry = now + 25;
+    if (i == 113 || i == 114 || i == 116) {
+        // These have real player questions (15, 1 and 46). Never consume them as barks.
+        unsigned flag = i == 114 ? 4 : i == 113 ? 1 : 2;
+        if (!(accord.greetings & flag) && dist <= 300 && !a->GetCurrentScene() && !p->GetCurrentScene() &&
+            !p->IsOnMount() && !p->AsActorState()->IsSwimming() && !p->AsActorState()->IsSprinting() &&
+            gates[i == 114   ? 1
+                  : i == 113 ? 15
+                             : 46]
+                    ->value > 0 &&
+            dispatch("FamilyTalk", a))
+            accord.greetings |= flag;
+        return;
+    }
+    if (i >= 90 && i <= 112 && i != 94) {
+        if (dispatch("Invite", a, topics[i]))
+            retry = now + 25;
+        return;
+    }
+    auto sequence = RE::TESForm::LookupByID<RE::BGSScene>(sceneBase + i);
+    if (sequence && !a->GetCurrentScene() && !p->GetCurrentScene() &&
+        dispatch("BeginScene", sequence, a, static_cast<A *>(nullptr)))
+        retry = now + 8;
 }
 } // namespace bs00

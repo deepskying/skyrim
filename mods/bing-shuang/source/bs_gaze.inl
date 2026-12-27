@@ -20,7 +20,7 @@ struct EyeContact {
     }
     static bool available(A *a, A *p) {
         return a && !a->IsDisabled() && a->Is3DLoaded() && a->GetHighProcess() && !a->IsDead() &&
-               !a->IsInCombat() && !a->GetCurrentScene() && !a->IsInKillMove() &&
+               !a->IsInCombat() && (!a->GetCurrentScene() || ownScene(a)) && !a->IsInKillMove() &&
                !a->AsActorState()->IsBleedingOut() && a->GetParentCell() &&
                (a->GetParentCell() == p->GetParentCell() ||
                 (p->GetWorldspace() && p->GetWorldspace() == a->GetWorldspace())) &&
@@ -54,7 +54,8 @@ struct EyeContact {
         bool fixed = a->AsActorState()->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal ||
                      a->IsSneaking() || a->AsActorState()->IsSwimming() || a->IsOnMount() ||
                      a->AsActorState()->IsWeaponDrawn() || a->IsInRagdollState();
-        float turn = cue.turn(error, dt, walking || fixed || to == Gaze::To::Player);
+        float turn =
+            cue.turn(error, dt, walking || fixed || (to == Gaze::To::Player && cue.line != info + 214));
         if (turn != 0)
             a->SetHeading(a->GetAngleZ() + turn * std::numbers::pi_v<float> / 180.f);
         if (!cue.glance(walking, error)) {
