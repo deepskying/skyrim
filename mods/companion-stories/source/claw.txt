@@ -1,0 +1,105 @@
+# Job|你们怎么看这桩失窃案？
+plain|一家杂货店，丢了一只金子做的龙爪？|Someone stole a solid gold dragon claw from a general store?
+E2|那么多货，偏偏挑了这一件。|Of all the things in that shop, they picked just one.
+plain|金子。你听见我说金子了吗？|Gold. Did you hear the part about the gold?
+E2|听见了。我在想，他们会不会知道那只爪子是做什么用的。|I did. I wonder if they knew what the claw was for.
+# Money|我比较关心路坎打算付多少钱。
+plain|终于有人提到正事了。|Finally, someone gets to the point.
+E2|……你们两个。|The two of you...
+# Craft|冰霜，你想研究它？
+E2|嗯。我想看它磨损最厉害的地方。|Yes. I want to see where it's worn the most.
+plain|好知道它以前用来做什么？|To find out what it was used for?
+E2|也可能只是看看，原来的人习惯用哪只手。|Or just to see which hand its owner favored.
+# Simple|先帮他把东西找回来吧。
+E2|好。等拿到手再说。|All right. We'll see when we find it.
+# Trail
+plain|你喜欢这儿吧？|You like it up here, don't you?
+E2|还好。|It's all right.
+plain|刚才一上山，你就笑了。|You smiled the moment we started up the mountain.
+E2|你一直在看我？|Have you been watching me?
+plain|……现在没有了。|Not anymore.
+# Web|要放那个人下来吗？
+E2|他能动手指吗？|Can he move his fingers?
+plain|隔着那么多蛛丝，我看不清。怎么了？|I can't see through all that webbing. Why?
+E2|那他能不能先把龙爪扔下来？|Then couldn't he toss us the claw first?
+# Run
+plain|我想他刚才已经回答你了。|Well, there's your answer.
+# Dead|阿维尔死了。你们还想搜些什么？
+plain|找找他有没有留下什么笔记。|See if he left any notes.
+E2|比如，他费这么大劲来这儿找什么。|Like what he came all this way to find.
+# Draugr|这些尸鬼怎么还能动？
+E2|要是有人一直在维持这道咒，得耗多少魔力？|How much magicka would it take to keep a spell like that going?
+plain|你觉得它一直在起作用？|What makes you think it was running the whole time?
+E2|你是说……我们进来的时候才唤醒了它？|You think we woke it when we came in?
+plain|我想说，你每走近一步，我就得再看一眼它的手。|I mean every step you take toward it, I have to check its hands again.
+E2|……我退两步。|I'll take two steps back.
+# Hint|两位魔法大师，这扇门有什么窍门？
+plain|恐怕根本用不着魔法。|I doubt we'll need magic for this one.
+E2|让我看看你握着龙爪的那一面？|Could I see the side of the claw you're holding?
+plain|先让人自己想想。|Give our friend a chance to work it out.
+E2|我只是想让人把手翻过来。|I just wanted to see the other side.
+plain|……你已经说出来了。|And there goes the surprise.
+# Solved
+E2|你什么时候发现的？|When did you spot it?
+plain|我猜，比你准备开口的时候早一点。|Just before you were about to say something, I'd guess.
+# Wall
+E2|……你刚才听见什么了？|What did you hear just now?
+plain|你也察觉了？|You felt it too?
+E2|有股力量从墙上过来了。|Something came out of the wall.
+plain|先等等。你还好吗？|Hold on. Are you all right?
+# Sound|我听见了一个声音。
+plain|像有人在念给你听？|As if someone was reading it to you?
+E2|你要是再听见，先告诉我从哪边传来。|If you hear it again, tell me which way it's coming from.
+# Read|我从没学过，却突然懂了墙上的一个字。
+E2|一个字……你再看旁边那个呢？|One word... What about the one next to it?
+plain|冰霜，先让人喘口气。|Ice, give our friend a moment to breathe.
+E2|嗯。我在想，刚才究竟是学会了一个字……|Right. I was wondering if you just learned a word...
+E2|还是想起了一个字。|Or remembered one.
+# Unsure|我也不知道。让我缓一缓。
+plain|好。我守着这边。|All right. I'll keep watch here.
+# Worried|你们两个怎么都这么紧张？
+plain|因为你一直盯着墙。|Because you were staring at the wall.
+E2|你一直没回头。|You never looked back.
+plain|我都想过去挡在墙前面了。|I nearly stepped between you and the wall.
+# Stone|这块石头上刻的是什么？
+E2|你看这几道线。把石头横过来……像不像山脊？|Look at these lines. Turn it sideways. Don't they look like ridges?
+plain|想带回去慢慢看？|Want to take it home for a closer look?
+E2|嗯。|Yes.
+plain|那你背？|Will you carry it?
+E2|……我们先出去吧。|Let's get out of here first.
+# Mage|法仁加要找的就是这块龙石。
+plain|他有张够大的桌子吗？|Does he have a table big enough for it?
+E2|有张纸也行。把图拓下来，他看一份，我们也能留一份。|Paper will do. We could make a rubbing. One for him and one for us.
+# Out
+E2|墙上那个字，你现在还记得吗？|Do you still remember that word on the wall?
+# Remember|记得。想听吗？
+E2|想。|I do.
+plain|等等。至少等我站到你身后去。|Wait. At least let me get behind you first.
+# Quiet|我还不想念出来。
+E2|好。等你想念了，我再听。|All right. I'll listen when you're ready.
+# Return
+plain|我想问问路坎，这回打算把它放在哪儿。|I'd love to ask Lucan where he's going to put it this time.
+E2|你想替他挑个地方？|Do you want to pick a spot for him?
+plain|我想看看，他会不会挑跟上次一样的地方。|I want to see if he picks the same spot.
+# Counter
+E2|你上回想问的事，有答案了。|There's the answer to your question.
+plain|嗯。看得够清楚。站在门口就看得清。|Yes. Perfectly clear. You can see it from the door.
+# Shout
+plain|还记得我在古坟外面说过什么吗？|Remember what I said outside the barrow?
+E2|……记得。|I do.
+plain|现在知道我为什么要站到后面了吧？|Now you know why I wanted to stand behind you.
+E2|嗯。不过下次，我想站在侧面。|Yes. Next time I'd like to stand to one side.
+plain|为什么？|Why?
+E2|站在后面看不清。|I can't see properly from behind.
+# Tale|我在荒瀑古坟找到过一只金爪子。它是把钥匙。
+E2|那爪尖上一定留了磨痕。你注意到了吗？|There must have been wear on the tips. Did you notice?
+plain|你先问问，那扇门后头有什么。|You might want to ask what was behind the door first.
+# Recall|荒瀑古坟里有一面墙。我靠近时，忽然懂了一个字。
+plain|就这么一个字？|Just the one word?
+E2|我想问件奇怪的事。那一刻，像学会了什么，还是像想起了什么？|This might sound odd. Did it feel like learning something, or remembering it?
+# Familiar|像是很久以前就会了。
+E2|那你当时一定很想再读下去。|You must have wanted to keep reading.
+plain|我倒想知道，读到自己的名字会是什么滋味。|I wonder how it would feel to find your own name there.
+# NewWord|很陌生。像有人把一个字塞进了我脑子里。
+plain|嗯。这种事，我宁愿先有人问问我。|I'd rather someone asked me first.
+E2|……那我就先不问你怎么念了。|Then I won't ask you to say it just yet.

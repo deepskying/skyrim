@@ -88,10 +88,14 @@ def magic_audio(batch=4):
 def cond(fn,arg):
     return sub("CTDA",st.pack("<IfIIIIII",0,1.,fn,arg,0,0,0,0xffffffff))
 
-def make(main,files):
-    name,tag=("BingShuangReturn","BSR") if main else ("CompanionStories","CS1")
+def make(main,files,*,chapter=None,groups=groups,rows=rows,choices=choices,extra=extra):
+    if chapter:
+        name,tag,master,version,caption=chapter
+    else:
+        name,tag=("BingShuangReturn","BSR") if main else ("CompanionStories","CS1")
+        master,version,caption="BingShuang.esp",VERSION,"下山的人 · "+("归途" if main else "同行")
     chunks={k:[] for k in ["GLOB","DIAL","QUST","DLBR"]}
-    chunks["QUST"].append(record("QUST",QUEST,0,sub("EDID",z(tag))+sub("FULL",z("下山的人 · "+("归途" if main else "同行")))+sub("DNAM",st.pack("<HBBII",0x8011,50,0,0,0))+sub("NEXT",b"")+sub("ANAM",p(0))))
+    chunks["QUST"].append(record("QUST",QUEST,0,sub("EDID",z(tag))+sub("FULL",z(caption))+sub("DNAM",st.pack("<HBBII",0x8011,50,0,0,0))+sub("NEXT",b"")+sub("ANAM",p(0))))
     assets={}
     for idx,(scene,keys) in enumerate(groups.items()):
         if (scene in titles)!=main: continue
@@ -102,7 +106,7 @@ def make(main,files):
             d,i,g,b=forms(n)
             ed=f"{tag}N{n:03}"
             dial=sub("EDID",z(ed))
-            custom=main or scene in choices
+            custom=main or (scene in choices and run[0]==keys[0])
             if custom:
                 chunks["GLOB"].append(record("GLOB",g,0,sub("EDID",z(ed+"Gate"))+sub("FNAM",b"f")+sub("FLTV",p(0))))
                 chunks["DLBR"].append(record("DLBR",b,0,sub("EDID",z(ed+"Branch"))+sub("QNAM",p(QUEST))+sub("TNAM",p(0))+sub("DNAM",p(1))+sub("SNAM",p(d))))
@@ -123,14 +127,16 @@ def make(main,files):
             chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
     body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
     count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
-    head=sub("HEDR",st.pack("<fII",1.7,count,0xfff))+sub("CNAM",z("Companion Stories "+VERSION))
-    for m in ["Skyrim.esm","Dawnguard.esm","BingShuang.esp"]:
+    head=sub("HEDR",st.pack("<fII",1.7,count,0xfff))+sub("CNAM",z("Companion Stories "+version))
+    for m in ["Skyrim.esm","Dawnguard.esm",master]:
         head+=sub("MAST",z(m))+sub("DATA",bytes(8))
     assets[name+".esp"]=record("TES4",0,0x200,head)+body
     assets["SEQ/"+name+".seq"]=p(QUEST)
     ids=[j for t,j,_,_ in records(body)]
     assert len(ids)==len(set(ids)) and all(QUEST<=j<BASE+0x1000 for j in ids)
     if main: assets["SKSE/Plugins/BSReturn.dll"]=(ROOT/"native/build/windows/x64/release/BSReturn.dll").read_bytes()
+    if chapter:
+        return assets
     with zipfile.ZipFile(OUT/(name+"-"+VERSION+".zip"),"w",zipfile.ZIP_DEFLATED) as archive:
         for path,data in assets.items(): archive.writestr(path,data)
     print(name,len(ids),len(assets))

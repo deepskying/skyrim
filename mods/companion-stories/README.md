@@ -1,6 +1,6 @@
 # 冰霜与瑟拉娜 · 同行剧情
 
-0.4.1 配音试玩版 · Skyrim SE 1.5.97、SKSE、Dawnguard、冰霜（含 BS00Bridge 和求血事件）与归途组件。见[安装、触发和验收](PLAYTEST.md)、[首批配音表](source/lines.txt)与[战后魔法中英台词](source/magic.txt)。
+0.5.0 配音试玩版 · Skyrim SE 1.5.97、SKSE、Dawnguard、冰霜（含 BS00Bridge 和求血事件）与归途组件。见[安装、触发和验收](PLAYTEST.md)、[首批配音表](source/lines.txt)与[战后魔法中英台词](source/magic.txt)。
 
 ## 范围
 
@@ -9,6 +9,8 @@
 人物档案、声音基准和已确认的创作约定统一维护在[剧情和配音设定](../../docs/companion-dialogue/README.md)。
 
 ## 创作进度
+
+[奥杜因主线第一章 · 黄金龙爪与荒瀑古坟](quests/03-claw.md) 从河木镇延伸到不卸之力的首次有效回访。三人版 77 句，两位随从各有 21 句独立对白。本章以附加插件发布，安装和验收见章节说明。
 
 [战后谈魔法第五篇 · 最后一个字](source/word.txt) 已接入 0.4.1。M28–M31 轮到龙裔教课。冰霜想知道龙吼说到一半还能不能改主意，瑟拉娜想听听一句话少了最后一个字会变成什么。共 25 句随从配音和 10 个龙裔选项。
 

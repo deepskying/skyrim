@@ -1,0 +1,397 @@
+#include "pch.h"
+#include "claw_rules.h"
+
+namespace
+{
+using A = RE::Actor;
+using ID = RE::FormID;
+using IO = SKSE::SerializationInterface;
+using R = RE::BSEventNotifyControl;
+constexpr auto pass = R::kContinue;
+constexpr ID recordID = 0x43434331;
+constexpr ID shop = 0x133c9, tomb = 0x371de, sanctum = 0x371dd;
+constexpr auto count = std::size(speaker);
+RE::TESTopic *topics[count]{};
+RE::TESGlobal *gates[count]{};
+ID infos[count]{}, actors[3]{};
+RE::TESQuest *ms{}, *mq{}, *rising{};
+RE::TESBoundObject *gold{}, *tablet{};
+bool enabled[4]{}, loaded{};
+Chronicle history;
+ClawContext context;
+struct Visit
+{
+    ID cell{};
+    int ran{}, draugr{}, door{}, wall{}, outside{}, pending{}, conversation{}, lastParty{};
+    float delay{}, wallDelay{}, missing{}, elapsed{}, still{}, timeout{}, idle{}, runTime{}, exitTime{}, noise{};
+    bool barrow{};
+} visit;
+REL::Relocation<void (*)(RE::PlayerCharacter *,float)> previous;
+
+template<class T>
+T *form(ID id) { return RE::TESForm::LookupByID<T>(id); }
+auto player() { return RE::PlayerCharacter::GetSingleton(); }
+ID cellID()
+{
+    auto cell = player() ? player()->GetParentCell() : nullptr;
+    return cell ? cell->GetFormID() : 0;
+}
+bool nearby(RE::TESObjectREFR *r, float distance)
+{
+    auto p = player();
+    return p && r && !r->IsDisabled() && r->Is3DLoaded() &&
+           (r->GetParentCell()==p->GetParentCell() || (p->GetWorldspace() && p->GetWorldspace()==r->GetWorldspace())) &&
+           (r->GetPosition()-p->GetPosition()).Length() < distance;
+}
+int witnesses()
+{
+    int result=0;
+    for (int i : {1,2})
+        if (auto a=form<A>(actors[i]); a && (enabled[i] || enabled[3]) && nearby(a,850) &&
+            a->IsPlayerTeammate() && !a->IsDead() && !a->AsActorState()->IsBleedingOut())
+            result |= i;
+    return result;
+}
+bool stage(int n)
+{
+    if (ms->executedStages)
+        for (const auto &s : *ms->executedStages)
+            if (s.data.index==n) return true;
+    return false;
+}
+bool scene(ID id)
+{
+    auto s=form<RE::BGSScene>(id);
+    return s && s->isPlaying;
+}
+void hide()
+{
+    for (auto gate:gates)
+        if (gate) gate->value=0;
+}
+void reset()
+{
+    history={};
+    visit={};
+    context={};
+    hide();
+}
+void abandon()
+{
+    history.next=history.last=history.team=0;
+    visit.pending=0;
+    visit.delay=2;
+}
+struct Events : RE::BSTEventSink<RE::TESQuestStageEvent>, RE::BSTEventSink<RE::TESDeathEvent>,
+                RE::BSTEventSink<RE::TESSpellCastEvent>, RE::BSTEventSink<RE::TESTopicInfoEvent>
+{
+    R ProcessEvent(const RE::TESQuestStageEvent *e, RE::BSTEventSource<RE::TESQuestStageEvent> *) override
+    {
+        if (!e || !loaded || e->formID!=0x39645) return pass;
+        auto cell=cellID();
+        auto team=witnesses();
+        if (cell==shop && e->stage==10) history.job |= team;
+        if (cell==shop && (e->stage==100 || e->stage==110) && nearby(form<A>(0x13487),950))
+            history.returned |= team;
+        if (cell==sanctum && e->stage==50)
+        {
+            history.opened=true;
+            history.door=visit.door=team;
+        }
+        if (cell==sanctum && e->stage==60)
+        {
+            history.learned=true;
+            history.wall=visit.wall=team;
+            visit.wallDelay=8;
+        }
+        spdlog::info("MS13 stage {} nearby {}",e->stage,team);
+        return pass;
+    }
+    R ProcessEvent(const RE::TESDeathEvent *e, RE::BSTEventSource<RE::TESDeathEvent> *) override
+    {
+        if (!loaded || !e || !e->dead || !e->actorDying || !e->actorKiller ||
+            (cellID()!=tomb && cellID()!=sanctum)) return pass;
+        auto a=e->actorDying->As<A>();
+        auto killer=e->actorKiller->GetFormID();
+        if (a && a->GetRace() && nearby(a,1350) && (killer==0x14 || killer==actors[1] || killer==actors[2]))
+        {
+            auto race=a->GetRace()->GetFormID();
+            if (race==0xd53 || race==0xf71dc) visit.draugr |= witnesses();
+        }
+        return pass;
+    }
+    R ProcessEvent(const RE::TESSpellCastEvent *e, RE::BSTEventSource<RE::TESSpellCastEvent> *) override
+    {
+        if (!loaded || !e || e->object.get()!=player() || !rising || !rising->GetCurrentStageID()) return pass;
+        int team=history.done(Beat::Remember);
+        if (team && (witnesses() & team)==team &&
+            (e->spell==0x13e07 || e->spell==0x13e09 || e->spell==0x13f39 || e->spell==0x13f3a))
+            history.shout=team;
+        return pass;
+    }
+    R ProcessEvent(const RE::TESTopicInfoEvent *e, RE::BSTEventSource<RE::TESTopicInfoEvent> *) override
+    {
+        if (!loaded || !e || !e->speakerRef) return pass;
+        auto who=e->speakerRef->GetFormID();
+        bool end=e->type==RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd;
+        if (nearby(e->speakerRef.get(),1100)) visit.noise=end ? 1.2f : 12.f;
+        if (who!=actors[1] && who!=actors[2]) return pass;
+        for (const auto &b:blocks)
+        {
+            if (!enabled[b.team]) continue;
+            int n=visit.pending ? visit.pending : b.first;
+            if (n<b.first || n>b.last || infos[n]!=e->topicInfoFormID || who!=actors[speaker[n]]) continue;
+            if (!visit.pending && (!b.prompt || history.next || history.started(b.beat))) return pass;
+            if (!end && !visit.pending && (!gates[n] || gates[n]->value==0)) return pass;
+            if (!end)
+            {
+                visit.conversation=n;
+                visit.timeout=30;
+                hide();
+                return pass;
+            }
+            if (visit.conversation!=n && visit.pending!=n) return pass;
+            visit.conversation=visit.pending=0;
+            if ((witnesses() & b.team)!=b.team) return pass;
+            history.finish(b,n);
+            hide();
+            visit.delay=history.next ? .6f : 9.f;
+            visit.noise=.6f;
+            spdlog::info("Claw heard {} team {}",n,b.team);
+            return pass;
+        }
+        return pass;
+    }
+} events;
+
+void say(int n)
+{
+    auto vm=RE::BSScript::Internal::VirtualMachine::GetSingleton();
+    if (!vm || !topics[n]) return;
+    RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+    visit.pending=n;
+    visit.timeout=8;
+    hide();
+    if (!vm->DispatchStaticCall("CSClawBridge","Invite",
+        RE::MakeFunctionArguments(static_cast<A *>(form<A>(actors[speaker[n]])),
+                                  static_cast<RE::TESTopic *>(topics[n])),cb))
+    {
+        visit.pending=0;
+        visit.delay=5;
+    }
+}
+void tick(RE::PlayerCharacter *p)
+{
+    auto &v=visit;
+    auto cell=cellID();
+    auto team=witnesses();
+    if (!cell || !team)
+    {
+        hide();
+        // Followers may stream in several ticks after the player uses the exit.
+        if ((v.missing+=.25f)>15) v={};
+        return;
+    }
+    v.missing=0;
+    bool inside=p->GetParentCell()->IsInteriorCell();
+    bool dungeon=cell==tomb || cell==sanctum;
+    if (v.cell!=cell)
+    {
+        if (v.barrow && !inside && history.done(Beat::Read))
+        {
+            v.outside=team & v.lastParty;
+            v.exitTime=120;
+        }
+        if (inside && !dungeon) v.outside=0;
+        v.barrow=dungeon;
+        if (cell!=sanctum) v.door=v.wall=0;
+        if (!dungeon) v.draugr=v.ran=0;
+        v.cell=cell;
+        v.idle=v.still=0;
+    }
+    v.lastParty=team;
+    if (cell!=shop && history.returned) history.leftShop=true;
+    if (cell==shop && scene(0x3839b)) history.job |= team;
+    auto arvel=form<A>(0x39655);
+    auto spider=form<A>(0x3a1e1);
+    bool close=cell==tomb && nearby(arvel,950);
+    if (close && !arvel->IsDead() && scene(0x3a1e4))
+    {
+        v.ran=team;
+        v.runTime=20;
+    }
+    if ((v.runTime-=.25f)<=0) v.ran=0;
+    if ((v.exitTime-=.25f)<=0) v.outside=0;
+    v.wallDelay-=.25f;
+    if (v.pending || v.conversation)
+    {
+        hide();
+        if ((v.timeout-=.25f)<=0)
+        {
+            v.pending=v.conversation=0;
+            v.delay=5;
+        }
+        return;
+    }
+    bool safe=!p->IsInCombat() && !p->GetCurrentScene() && !p->IsSneaking() && !p->IsOnMount() &&
+              !p->AsActorState()->IsSwimming() && !p->AsActorState()->IsWeaponDrawn();
+    for (int i:{1,2})
+        if (team&i)
+        {
+            auto a=form<A>(actors[i]);
+            safe=safe && a && !a->IsInCombat() && !a->GetCurrentScene() && !a->IsHostileToActor(p);
+        }
+    if ((cell==shop && (scene(0x3839b) || scene(0x383a3))) ||
+        (cell==tomb && (scene(0x3a17d) || scene(0x3ac45) || scene(0x3a17b) || scene(0x3a1e4))) ||
+        scene(0x5a6bd) || scene(0xd8c40)) safe=false;
+    v.noise-=.25f;
+    v.delay-=.25f;
+    v.still=safe && !p->IsMoving() ? v.still+.25f : 0;
+    v.idle=safe ? v.idle+.25f : 0;
+    if (!safe || v.idle<1.5f)
+    {
+        hide();
+        return;
+    }
+    auto &c=context;
+    c={};
+    c.party=team;
+    c.shared=enabled[3];
+    c.shop=cell==shop;
+    c.dungeon=dungeon;
+    c.mountain=!inside && (cell==0x96f6 || cell==0x96f7 || cell==0x9716 || cell==0x9aec ||
+                             cell==0x9b0d || cell==0x9b0e || cell==0x9b32);
+    c.nearWeb=close && !arvel->IsDead() && spider && spider->IsDead() &&
+              (arvel->GetPosition()-RE::NiPoint3{3822,-3336,-1779}).Length()<230;
+    c.dead=close && arvel->IsDead();
+    c.ran=v.ran;
+    c.draugr=v.draugr;
+    auto key=form<RE::TESObjectREFR>(0x4e2b9);
+    c.puzzle=cell==sanctum && nearby(key,900);
+    c.claw=p->GetItemCount(gold)>0;
+    c.stone=p->GetItemCount(tablet)>0;
+    c.mage=mq && mq->IsRunning() && mq->GetCurrentStageID()>=50 && !mq->IsCompleted();
+    c.sawDoor=v.door;
+    c.sawWall=v.wallDelay>0 ? 0 : v.wall;
+    c.solved=history.opened || stage(50);
+    c.learned=history.learned || stage(60);
+    if (c.shop)
+        if (auto ref=form<RE::TESObjectREFR>(0xac9b6); nearby(ref,650))
+            c.counter=(ref->GetPosition()-RE::NiPoint3{-62,-119,81}).Length()<100;
+    c.outside=v.outside;
+    c.rest=!dungeon && !c.shop && v.still>=5;
+    ClawRules rules{history,c};
+    if (history.next && !rules.local(history.current)) abandon();
+    if (history.next && (!enabled[history.team] || (team & history.team)!=history.team))
+        abandon();
+    for (const auto &b:blocks)
+        if (auto gate=gates[b.first])
+            gate->value=enabled[b.team] && !history.next && rules.allowed(b) ? 1.f : 0.f;
+    if (v.wallDelay>0 || v.delay>0 || v.noise>0 || RE::UI::GetSingleton()->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) return;
+    if (history.next)
+    {
+        say(history.next);
+        return;
+    }
+    for (const auto &b:blocks)
+        if (enabled[b.team] && !b.prompt && rules.allowed(b))
+        {
+            say(b.first);
+            return;
+        }
+}
+
+void update(RE::PlayerCharacter *p,float dt)
+{
+    previous(p,dt);
+    auto ui=RE::UI::GetSingleton();
+    if (!loaded || !p || !ui || ui->GameIsPaused() || dt<=0) return;
+    if ((visit.elapsed-=dt)<=0)
+    {
+        visit.elapsed=.25f;
+        tick(p);
+    }
+}
+bool ready{};
+void message(SKSE::MessagingInterface::Message *e)
+{
+    using M=SKSE::MessagingInterface;
+    if (e->type==M::kPreLoadGame) loaded=false;
+    if (e->type==M::kPostLoadGame || e->type==M::kNewGame)
+    {
+        hide();
+        loaded=ready;
+    }
+    if (e->type!=M::kDataLoaded) return;
+    auto d=RE::TESDataHandler::GetSingleton();
+    ms=form<RE::TESQuest>(0x39645);
+    mq=form<RE::TESQuest>(0xd0800);
+    rising=form<RE::TESQuest>(0x2610c);
+    gold=form<RE::TESBoundObject>(0x39647);
+    tablet=form<RE::TESBoundObject>(0xdf202);
+    if (!ms || !gold || !tablet) return;
+    if (d->LookupModByName("BingShuang.esp")) actors[1]=d->LookupFormID(0x898,"BingShuang.esp");
+    actors[2]=d->LookupFormID(0x2b74,"Dawnguard.esm");
+    constexpr const char *files[]={"","BingShuangClaw.esp","SeranaNocturneClaw.esp","CompanionStoriesClaw.esp"};
+    for (int team:{1,2,3})
+    {
+        auto name=files[team];
+        if (!d->LookupModByName(name)) continue;
+        enabled[team]=true;
+        for (const auto &b:blocks)
+        {
+            if (b.team!=team) continue;
+            if (b.prompt)
+            {
+                gates[b.first]=d->LookupForm<RE::TESGlobal>(0xb00+b.first,name);
+                enabled[team] &= gates[b.first]!=nullptr;
+            }
+            for (int n=b.first;n<=b.last;++n)
+            {
+                topics[n]=d->LookupForm<RE::TESTopic>(0x900+n,name);
+                infos[n]=d->LookupFormID(0xa00+n,name);
+                enabled[team] &= topics[n] && infos[n];
+            }
+        }
+    }
+    if (!enabled[1] && !enabled[2] && !enabled[3]) return;
+    auto src=RE::ScriptEventSourceHolder::GetSingleton();
+    src->AddEventSink<RE::TESQuestStageEvent>(&events);
+    src->AddEventSink<RE::TESDeathEvent>(&events);
+    src->AddEventSink<RE::TESSpellCastEvent>(&events);
+    src->AddEventSink<RE::TESTopicInfoEvent>(&events);
+    REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
+    previous=table.write_vfunc(0xAD,update);
+    hide();
+    ready=loaded=true;
+    spdlog::info("CSClaw 0.5.0 Ice {} Serana {} shared {}",enabled[1],enabled[2],enabled[3]);
+}
+}
+extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
+{
+    REL::Module::reset();
+    SKSE::Init(skse);
+    if (REL::Module::get().version()!=REL::Version(1,5,97,0)) return false;
+    if (auto dir=SKSE::log::log_directory())
+    {
+        auto sink=std::make_shared<spdlog::sinks::basic_file_sink_mt>((*dir/"CSClaw.log").string(),true);
+        spdlog::set_default_logger(std::make_shared<spdlog::logger>("CSClaw",sink));
+        spdlog::flush_on(spdlog::level::info);
+    }
+    auto io=SKSE::GetSerializationInterface();
+    io->SetUniqueID(recordID);
+    io->SetRevertCallback([](IO *){ reset(); });
+    io->SetSaveCallback([](IO *s){ s->WriteRecord(recordID,1,history); });
+    io->SetLoadCallback([](IO *s){
+        reset();
+        uint32_t id,version,len;
+        while (s->GetNextRecordInfo(id,version,len))
+        {
+            if (id!=recordID || version!=1 || len!=sizeof(history)) continue;
+            if (s->ReadRecordData(history)!=sizeof(history) || history.next<0 || history.next>=int(count) ||
+                unsigned(history.current)>=unsigned(Beat::Count) || history.team<0 || history.team>3)
+                reset();
+        }
+    });
+    return SKSE::GetMessagingInterface()->RegisterListener("SKSE",message);
+}

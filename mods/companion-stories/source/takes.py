@@ -10,11 +10,16 @@ filename,first="lines.txt",1
 if __name__=="__main__":
     if "--magic" in sys.argv:
         OUT,filename,first=OUT/"Batch04","magic.txt",273
+    if "--claw" in sys.argv:
+        OUT,filename,first=OUT/"Claw","claw.txt",1
     if "--word" in sys.argv:
         OUT,filename,first=OUT/"Batch06","word.txt",568
     if "--lessons" in sys.argv:
         OUT,filename,first=OUT/"Batch05","lessons.txt",347
-for line in (ROOT/"source"/filename).read_text("utf-8-sig").splitlines():
+scripts=[ROOT/"source"/filename]
+if filename=="claw.txt":
+    scripts.extend(ROOT.parent/m/"story/Claw.txt" for m in ("bing-shuang","serana-enhancement"))
+for line in "\n".join(p.read_text("utf-8-sig") for p in scripts).splitlines():
     if line.startswith("# "):
         group=line[2:]
         groups[group]=[]
@@ -60,7 +65,7 @@ if __name__=="__main__":
             for k,w in zip(batch,wavs,strict=True):
                 sf.write(OUT/"raw"/f"SN01-{k}.wav",w,sr,subtype="PCM_24")
                 v.finish(ST,OUT,k,rows[k])
-                if k=="CS038":
+                if k=="CS038" and filename=="lines.txt":
                     path=OUT/"takes"/f"SN01-{k}.wav"
                     audio,rate=sf.read(path)
                     if len(audio)/rate>5.5 and max(abs(audio[-8400:]))<.0013:

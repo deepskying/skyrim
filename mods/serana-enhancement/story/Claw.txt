@@ -1,0 +1,42 @@
+# SJob|你怎么看这桩失窃案？
+plain|金爪子。难怪有人惦记。|A golden claw. No wonder someone wanted it.
+# STrail
+plain|我开始希望那只爪子能自己走下山了。|I'm beginning to wish that claw could walk itself down the mountain.
+# SWeb|要放那个人下来吗？
+plain|你去割网。我看着他的脚。|You cut the web. I'll watch his feet.
+# SRun
+plain|瞧。我就知道该看他的脚。|See? I knew I should watch his feet.
+# SDead|阿维尔死了。还要找什么？
+plain|搜搜看。死人有时候比活人诚实。|Search him. Sometimes the dead are more honest.
+# SDraugr|这些尸鬼怎么还能动？
+plain|你想凑近看？先把它手里的剑拿开。|Want a closer look? Take that sword out of its hand first.
+# SHint|这道门有什么窍门？
+plain|钥匙都拿在手里了。还有哪一面你没看过？|You've got the key in your hand. Which side haven't you looked at?
+# SSolved
+plain|还好。我正准备问你要不要帮忙。|Good. I was just about to offer a hint.
+# SWall
+plain|你还好吗？先看着我，别看墙。|Are you all right? Look at me for a moment, away from the wall.
+# SRead|我从没学过，却突然懂了墙上的一个字。
+plain|我倒想知道，为什么偏偏是那个字？|I wonder why it was that particular word.
+# SUnsure|我也不知道。让我缓一缓。
+plain|慢慢来。我看着入口。|Take your time. I'll watch the entrance.
+# SStone|这块石头上刻的是什么？
+plain|我只知道，刻这东西的人肯定没打算背它下山。|Whoever carved that never meant to carry it down a mountain.
+# SMage|法仁加要的就是这块龙石。
+plain|他最好已经腾出地方了。|I hope he's cleared some space.
+# SOut
+plain|你还记得墙上那个字怎么念吗？|Do you remember how to say that word on the wall?
+# SRemember|记得。想听吗？
+plain|想。等我先站到你身后。|I do. Just let me get behind you first.
+# SQuiet|我还不想念出来。
+plain|随你。反正这儿的回声够响了。|Your choice. We've had enough echoes for one day.
+# SReturn
+plain|我想给这家店推荐一把好锁。你说他会拿什么当钥匙？|I'd recommend a good lock for this shop. What do you think he'd use for a key?
+# SCounter
+plain|站在门口就看得见。你说他愿意听听那把锁的事了吗？|You can see it from the door. Think he's ready to hear about that lock?
+# SShout
+plain|这下你知道，我为什么要站在你身后了吧？|Now you know why I wanted to stand behind you.
+# STale|我在荒瀑古坟找到过一只金爪子。它是把钥匙。
+plain|拿金子做钥匙。那门后面得藏多少好东西？|A key made of gold. What on earth were they keeping behind that door?
+# SRecall|荒瀑古坟里有面墙。我一靠近，忽然懂了一个字。
+plain|那时候有人在你身边吗？|Was anyone with you at the time?

@@ -13,7 +13,7 @@ def timestamp(samples):
     return f"00:{ms//60000:02}:{ms//1000%60:02},{ms%1000:03}"
 
 
-def preview(recordings, name, folder):
+def preview(recordings, name, folder, *, groups=groups, rows=rows, choices=choices):
     stem = "CompanionStories-" + name
     parts, cues = [], []
     pos = 0

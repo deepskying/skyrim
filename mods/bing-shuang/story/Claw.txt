@@ -1,0 +1,42 @@
+# IJob|你怎么看这桩失窃案？
+E2|单挑这一件拿，我想看看它到底有什么特别。|Just the one thing missing. I'd like to see what's so special about it.
+# ITrail
+E2|山上的雪，隔着靴子踩起来都有声音。|Even through my boots I can hear the snow crunch.
+# IWeb|要放那个人下来吗？
+E2|先问问他，能不能把龙爪扔下来。|Ask him if he can toss us the claw first.
+# IRun
+E2|……他跑得还挺快。|He's fast, I'll give him that.
+# IDead|阿维尔死了。还要找什么？
+E2|看看他有没有记下龙爪的用法。|See if he wrote down how to use the claw.
+# IDraugr|这些尸鬼怎么还能动？
+E2|我想知道它们醒来前，魔力藏在什么地方。|I wonder where the magic sits before they wake.
+# IHint|这道门有什么窍门？
+E2|把手翻过来试试。最要紧的几笔，也许正让你挡住了。|Turn your hand over. You might be covering the important part.
+# ISolved
+E2|原来你也看见了。|So you saw it too.
+# IWall
+E2|刚才那股力量……你也感觉到了吗？|That surge of power... Did you feel it too?
+# IRead|我从没学过，却突然懂了墙上的一个字。
+E2|你确定是学会了，还是……想起来了？|Did you learn it, or did you remember it?
+# IUnsure|我也不知道。让我缓一缓。
+E2|好。我就在这儿。|Of course. I'll be right here.
+# IStone|这块石头上刻的是什么？
+E2|看着有点像地图。横过来看看？|It looks a bit like a map. Try turning it sideways.
+# IMage|法仁加要的就是这块龙石。
+E2|到时候，能让我也听听他的解释吗？|Could I stay to hear his explanation?
+# IOut
+E2|墙上那个字，你现在还记得吗？|Do you still remember the word on that wall?
+# IRemember|记得。想听吗？
+E2|嗯。等一下，我站远一点。|Yes. Wait, let me step back a little.
+# IQuiet|我还不想念出来。
+E2|好。我不催你。|All right. There's no hurry.
+# IReturn
+E2|刚才很想再借一会儿。终于能坐下来看看上面的手艺了。|I nearly asked to borrow it. I'd finally have time to study the workmanship.
+# ICounter
+E2|这回隔着柜台慢慢看就行。你先挑东西。|I can study it from here. Go ahead and shop.
+# IShout
+E2|还记得古坟外那次吗？还好我说要站远一点。|Remember outside the barrow? Good thing I said I'd stand back.
+# ITale|我在荒瀑古坟找到过一只金爪子。它是把钥匙。
+E2|用爪尖开锁？真想看看留下的磨痕。|A lock that takes claws? I'd love to see the wear on the tips.
+# IRecall|荒瀑古坟里有面墙。我一靠近，忽然懂了一个字。
+E2|听起来像一段记忆。你当时觉得熟悉吗？|It sounds like a memory. Did it feel familiar?
