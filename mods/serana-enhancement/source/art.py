@@ -94,6 +94,8 @@ def geometry():
 
 
 def assets():
+    import volley_art
+    yield from volley_art.assets(FOLDER, disk)
     yield from textures(FOLDER, ["Void", "Wisp", "Pulse", "Seal", "Hex"])
     for name, mat, mesh, alpha, color in geometry():
         yield f"meshes/{FOLDER}/Magic/{name}.nif", model(
