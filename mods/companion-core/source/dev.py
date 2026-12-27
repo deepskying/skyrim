@@ -138,7 +138,11 @@ def check(base, manifest, preserved=None):
                     f, base / name / f.relative_to(OUT / NAMES[index]), shallow=False
                 ), f
     lines = (PROFILE / "modlist.txt").read_text("utf-8-sig").splitlines()
-    assert all(lines.count("+" + n) == 1 for n in NEW)
+    bundled = (base / NEW[1] / "BSHairWardrobe.esp").is_file()
+    assert all(lines.count("+" + n) == 1 for n in NEW if not (bundled and n == NEW[5]))
+    if bundled:
+        assert "+" + NEW[5] not in lines
+        assert (base / NEW[2] / "SNHairWardrobe.esp").is_file()
     assert all("+" + n not in lines for n in set(OLD) - set(NEW))
     for profile, prefix in [("plugins", "*"), ("loadorder", "")]:
         order = (PROFILE / (profile + ".txt")).read_text("utf-8-sig").splitlines()
@@ -155,6 +159,7 @@ def check(base, manifest, preserved=None):
             "Ice-HairLab.esp",
             "Ice - PostHalloween.esp",
             "BSHairWardrobe.esp",
+            *(["SNHairWardrobe.esp"] if bundled else []),
         ):
             assert order.count(prefix + patch) == 1, patch
     print("Verified dev load order and all four packages")

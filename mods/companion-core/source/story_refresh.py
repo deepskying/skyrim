@@ -3,6 +3,7 @@ import subprocess
 import sys
 import time
 from zipfile import ZipFile
+from bundle_hair import BUNDLES, wardrobe_paths
 
 from dev import MODS, NEW, STAGE, check, install, stage
 from package import NAMES, OUT, PREVIOUS, VERSIONS, fields, records
@@ -39,6 +40,22 @@ def validate(check_dev=False):
             ), [k for k in after-before if not k.endswith((".wav", ".lip"))]
             if check_dev:
                 actual = {f.relative_to(live).as_posix() for f in live.rglob("*") if f.is_file()}
+                # A chapter-only upgrade must retain the bundled wardrobe and private tints.
+                if name in BUNDLES and (live / (BUNDLES[name][0] + ".esp")).is_file():
+                    paths = {p.as_posix() for p in wardrobe_paths(live, name)}
+                    assert paths.isdisjoint(before | after)
+                    actual -= paths
+                    tint_files = {
+                        "Ice": {"Ice.esp", "meshes/bingshuang/YunDao_Hdt/Hair/Angelw.nif",
+                                "meshes/actors/character/FaceGenData/facegeom/Ice.esp/00000805.nif"},
+                        "SeranaNocturne": {"SeranaNocturne.esp",
+                            "meshes/serananocturne/appearance/yundao_hdt/hair/bellaw.nif"},
+                    }[name]
+                    assert tint_files <= before
+                    for k in paths | tint_files:
+                        f = live / k
+                        assert f.resolve() == f and f.is_file(), f
+                        preserved[f.relative_to(MODS)] = f.read_bytes()
                 # Keep the local outfit trial, including its extra model and texture files.
                 if name=="SeranaNocturne":
                     appearance="SeranaNocturne - Appearance.esp"

@@ -1,6 +1,6 @@
-# 冰霜发型轮换 1.0.0
+# 冰霜发型轮换（Ice 3.1.1）
 
-在 dev 中启用 `BingShuang.esp` 和 `BSHairWardrobe.esp`。后者带 ESL 标记，作为独立组件运行。无需瑟拉娜或试发型插件。服装中的 Angelw 留作回退，不删除原件。其他装备占用第 31 槽时暂停更换。
+冰霜本体内置 28 款白色发型、脚本和 `BSHairWardrobe.esp`。MO2 左侧只启用冰霜本体，右侧保留 `Ice.esp` 和 `BSHairWardrobe.esp` 的原有顺序。无需瑟拉娜或试发型插件。服装中的 Angelw 留作回退。其他装备占用第 31 槽时暂停更换。
 
 - `set BSHairStyle to 367` 固定 Anchor。换用下列编号可试其他发型。
 - `set BSHairStyle to 0` 恢复默认 Angelw。

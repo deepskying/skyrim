@@ -14,7 +14,7 @@ from appearance import MO, PROFILE, FORWARD
 from build import fields, records, sub, record, group, u, p, z
 from hair_mesh import parse
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 WHITE = bytes.fromhex("ffffff00")
 COLOR = 0x04000969
 SERANA = 0x02002B6C
@@ -117,9 +117,12 @@ def targets():
         ice / "meshes/bingshuang/YunDao_Hdt/Hair/Angelw.nif",
         sn / "meshes/serananocturne/appearance/yundao_hdt/hair/bellaw.nif",
     ]
-    for suffix, n in (("BSHairWardrobe", 28), ("SNHairWardrobe", 27)):
-        (folder,) = [d for d in dirs if d.name.endswith(suffix)]
-        wigs = list((folder / "meshes").rglob("*.nif"))
+    for suffix, prefix, n in (
+        ("BSHairWardrobe", "bingshuang", 28),
+        ("SNHairWardrobe", "serananocturne", 27),
+    ):
+        (folder,) = [d for d in dirs if (d / (suffix + ".esp")).is_file()]
+        wigs = list((folder / "meshes" / prefix / "wardrobe").rglob("*.nif"))
         assert len(wigs) == n
         files.extend(wigs)
     for path in files:
