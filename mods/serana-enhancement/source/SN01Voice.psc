@@ -34,17 +34,24 @@ Function JournalUpdate(Quest journal, int stageID, int flags, Book orders) Globa
     bool agreed = ((flags / 4) % 2) == 1
     Goal(journal, 10, stageID < 15, stageID >= 15)
     Goal(journal, 15, stageID >= 15 && stageID < 17, stageID >= 17)
-    If orders && stageID >= 15 && stageID < 20 && !readNote && !journal.IsObjectiveDisplayed(16) && !journal.IsObjectiveCompleted(16)
+    If orders && stageID >= 15 && stageID < 20 && !readNote && !journal.IsObjectiveCompleted(16)
+        ; Existing saves may already have filled the alias before it acquired inventory.
+        Actor player = Game.GetPlayer()
         ReferenceAlias guardAlias = journal.GetAlias(15) as ReferenceAlias
+        ObjectReference guard
         If guardAlias
-            ObjectReference guard = guardAlias.GetReference()
-            If guard
-                If guard.GetItemCount(orders) == 0 && Game.GetPlayer().GetItemCount(orders) == 0
-                    guard.AddItem(orders, 1, true)
-                EndIf
-                Goal(journal, 16, true, false)
-            EndIf
+            guard = guardAlias.GetReference()
         EndIf
+        bool reachable = guard && !guard.IsDisabled()
+        If player.GetItemCount(orders) == 0 && reachable && guard.GetItemCount(orders) == 0
+            guard.AddItem(orders, 1, true)
+        EndIf
+        ; A cleaned-up corpse or a failed inventory write must not strand the objective.
+        If (!reachable || guard.GetItemCount(orders) == 0) && player.GetItemCount(orders) == 0
+            player.AddItem(orders, 1, false)
+        EndIf
+        bool available = player.GetItemCount(orders) > 0 || (reachable && guard.GetItemCount(orders) > 0)
+        Goal(journal, 16, available, false)
     ElseIf readNote || stageID >= 20
         Goal(journal, 16, false, readNote)
     EndIf

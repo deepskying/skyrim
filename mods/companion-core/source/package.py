@@ -29,6 +29,7 @@ EXTRA = {
 CHAPTER_VERSIONS = ["1.2.0", "3.2.0", "1.2.0", "1.2.0"]
 VERSIONS = CHAPTER_VERSIONS.copy()
 VERSIONS[1] = "3.3.2"
+VERSIONS[2] = "1.2.1"
 
 
 def core():
@@ -81,6 +82,7 @@ def convert(name, raw):
         # Only these compound subrecords in the pinned inputs carry local references.
         slots = {
             "CTDA": [12],
+            "CNTO": [0] if t == "QUST" else [],
             "INAM": range(0, len(v), 4) if t == "OTFT" else [],
             "MO3S": [13, 30],
             "MO4S": [18, 40],
@@ -341,7 +343,7 @@ def build():
         (1, ICE / "build/BingShuang-2.6.1.zip"),
         (1, ICE / "build/BingShuang-Home-3.0.0.zip"),
         (1, CS / "build/BingShuangReturn-0.4.1.zip"),
-        (2, SN / "build/SeranaNocturne-1.1.0.zip"),
+        (2, SN / "build/SeranaNocturne-1.1.3.zip"),
         (3, CS / "build/CompanionStories-0.4.1.zip"),
         (3, ICE / "build/BingShuang-College-2.0.0.zip"),
         *STORIES,

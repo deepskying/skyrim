@@ -20,7 +20,7 @@ NOTE_TEXT = """<font face='$HandwrittenFont'>守住入口。
 OBJECTIVES = {
     10: "前往幽窟地穴",
     15: "深入幽窟地穴",
-    16: "（可选）阅读入口守卫身上的手令",
+    16: "（可选）搜查入口的吸血鬼，阅读《沾血的手令》",
     17: "调查大厅中央的石台",
     19: "解开石棺的封印",
     30: "查明吸血鬼来幽窟地穴的目的",
@@ -63,6 +63,34 @@ HOME_LOG = {
     5: "她说她叫瑟拉娜，家在天际北岸外的一座岛上。她背上的卷轴引来了那么多吸血鬼，我得亲自送她回去。",
     20: "哈孔开口要赐我他的血。瑟拉娜站在一旁。这一路上我们谈过许多事，唯独没料到，我会在这里决定自己往后究竟是什么人。",
 }
+
+
+GUARD = p(15)
+GUARD_REF = p(0x02002F6D)
+MARKER = ("QSTA", GUARD + p(0))
+
+
+def marker_condition(note):
+    # GetItemCount(note) == 0 on PlayerRef. Stop pointing at the corpse after looting.
+    return ("CTDA", st.pack("<IfIIIIII", 0, 0, 47, note, 0, 2, 0x14, 0xFFFFFFFF))
+
+
+def guard_orders(items, note=NOTE):
+    """Add the orders to Vampire1's inventory without replacing its vanilla items."""
+    result = list(items)
+    start = result.index(("ALST", GUARD))
+    end = result.index(("ALED", b""), start)
+    assert ("ALFR", GUARD_REF) in result[start:end]
+    count = result.index(("COCT", p(1)), start, end)
+    assert result[count + 1][0] == "CNTO"
+    result[count] = ("COCT", p(2))
+    result.insert(count + 2, ("CNTO", p(note) + p(1)))
+    obj = result.index(("QOBJ", st.pack("<H", 16)))
+    assert result[obj + 2][0] == "NNAM" and result[obj + 3][0] == "QOBJ"
+    result[obj + 2 : obj + 3] = [
+        ("NNAM", z(OBJECTIVES[16])), MARKER, marker_condition(note)
+    ]
+    return result
 
 
 def objective(index, texts=OBJECTIVES):
@@ -117,6 +145,8 @@ def override(j, body, local):
                 if index > 40:
                     out += objective(index)
         out += sub(k, v)
+    if j == AWAKE:
+        return b"".join(sub(k, v) for k, v in guard_orders(fields(bytes(out))))
     return bytes(out)
 
 
@@ -164,6 +194,15 @@ def check(rows):
         kind, items = rows[j]
         assert kind == "QUST" and dict(items)["FULL"] == z(title)
         base = original[j]
+        if j == AWAKE:
+            items = list(items)
+            pos = items.index(("QOBJ", st.pack("<H", 16))) + 3
+            assert items[pos : pos + 2] == [MARKER, marker_condition(NOTE)]
+            del items[pos : pos + 2]
+            guard = items.index(("ALST", GUARD))
+            count = items.index(("COCT", p(2)), guard, items.index(("ALED", b""), guard))
+            assert items.pop(count + 2) == ("CNTO", p(NOTE) + p(1))
+            items[count] = ("COCT", p(1))
         for key in ("VMAD", "DNAM", "INDX", "QSTA"):
             assert [v for k, v in items if k == key] == [v for k, v in base if k == key]
         assert (
