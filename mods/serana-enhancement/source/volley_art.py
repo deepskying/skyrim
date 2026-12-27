@@ -26,18 +26,18 @@ def inscriptions(x, y):
     return np.minimum(np.choose(index, cuts), np.hypot(np.maximum(.29 - axis, 0), y) * 1.45)
 
 
-def maps():
+def maps(color):
     n = 512
     y, x = (np.indices((n, n), dtype="f") + .5) / n
     distance = inscriptions(x * 4, (y - .5) * 1.25) / .034
-    # Neutral white strokes with a softer, less emissive white halo.
+    # The emissive tint follows the ink. Keep the softer halo in the alpha channel.
     ink = np.clip((1.3 - distance) * 1.65, 0, 1)
     halo = .70 * np.exp(-.44 * distance) + .30 * np.exp(-1.1 * distance)
     opacity = np.maximum(ink, halo)
     one = np.ones_like(x)
     glow = .48 + .52 * ink
     for tag, channels in (
-        ("", (one, one, one, opacity)),
+        ("", (one * color[0], one * color[1], one * color[2], opacity)),
         ("_n", (.5 * one, .5 * one, one, .15 * one)),
         ("_g", (glow, glow, glow, one)),
     ):
@@ -57,8 +57,14 @@ def band_mesh():
 
 
 def assets(folder):
-    for tag, data in maps():
-        yield f"textures/{folder}/Magic/VolleyBand{tag}.dds", data
-    yield f"meshes/{folder}/Magic/VolleyBand.nif", model(
-        folder, "VolleyBand", "VolleyBand", list(band_mesh()), (1, 1, 1), 1.85, .88
-    )
+    mesh = list(band_mesh())
+    for name, color in (
+        ("VolleyRed", (1, .035, .045)),
+        ("VolleyPurple", (.56, .12, 1)),
+        ("VolleyBand", (1, 1, 1)),
+    ):
+        for tag, data in maps(color):
+            yield f"textures/{folder}/Magic/{name}{tag}.dds", data
+        yield f"meshes/{folder}/Magic/{name}.nif", model(
+            folder, name, name, mesh, color, 1.85, .88
+        )

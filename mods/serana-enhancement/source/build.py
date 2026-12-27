@@ -13,7 +13,7 @@ from art import assets
 from verify import verify
 
 NAME = "SeranaNocturne"
-VERSION = "1.1.6"
+VERSION = "1.1.7"
 LOCAL = 0x03000000
 ORDER = [
     "GLOB",
@@ -231,5 +231,5 @@ if __name__ == "__main__":
         check_chapter(src)
         appearance.check(src)
         assert src.testzip() is None
-    verify(staging, 12)
+    verify(staging, 14)
     staging.replace(dest)

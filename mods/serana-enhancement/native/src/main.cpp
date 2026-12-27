@@ -38,10 +38,10 @@ enum Spell {
     SpellCount
 };
 constexpr bool selfCast(int i) { return i < Damage; }
-enum Model { Bolt, Spear, Seal, Hex, Chain, Stream, Shell, Smoke, Drop, Soul, BloodChain, VolleyBand, ModelCount };
+enum Model { Bolt, Spear, Seal, Hex, Chain, Stream, Shell, Smoke, Drop, Soul, BloodChain, VolleyRed, VolleyPurple, VolleyBand, ModelCount };
 constexpr const char *meshes[] = {"Bolt",  "Spear", "Seal", "Hex",  "Chain",     "Stream",
                                   "Shell", "Smoke", "Drop", "Soul", "BloodChain",
-                                  "VolleyBand"};
+                                  "VolleyRed", "VolleyPurple", "VolleyBand"};
 static_assert(std::size(meshes) == ModelCount);
 std::array<RE::SpellItem *, SpellCount> spells{};
 std::array<RE::NiPointer<RE::NiNode>, ModelCount> models;
@@ -517,7 +517,8 @@ void draw(A *c) {
     if (b.volley > now)
         for (int i = 0; i < 3; ++i) {
             const auto ring = orbit(c, i);
-            scene.draw(VolleyBand, ring.center, ring.radius * .01f, ring.normal, ring.turn);
+            constexpr Model bands[] = {VolleyRed, VolleyPurple, VolleyBand};
+            scene.draw(bands[i], ring.center, ring.radius * .01f, ring.normal, ring.turn);
         }
     if (b.shieldEnd > now && b.shield > 0)
         scene.draw(Shell, p, 1, up, now);
@@ -789,7 +790,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 1.1.3, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 1.1.4, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:
