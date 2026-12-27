@@ -1,0 +1,42 @@
+# M28|这回换我讲讲龙吼？
+E2|我有个问题。三个字的龙吼，你喊到第二个字的时候，还能改主意吗？|I've got a question. With a three word Shout, can you change your mind after the second word?
+# M28Why
+dry|你攒了多久了？|How long have you been sitting on that one?
+E2|从你说「轮到你了」那天。|Since the day you said it was my turn.
+# M29Hold|能。有时两个字就够了，最后一个我留着。
+E2|留在哪儿？|Where do you keep it?
+# M29Tongue
+dry|舌头底下。|Under the tongue.
+E2|……你笑什么？我把冰锥留在手里的时候，指尖真会凉。|Why are you laughing? When I hold a spike in my hand, my fingertips really do get cold.
+# M29First|我开口以前就想好了。你们施法时呢？
+plain|有时候，手都抬起来了，我还在挑咒。|Sometimes I've already raised my hand and I'm still picking a spell.
+# M29Hand
+E2|难怪你总能比我晚半拍。|So that's how you always manage to be half a beat behind me.
+dry|听上去你还挺羡慕。|You sound almost jealous.
+E2|嗯。那半拍里，能看清好多事。|I am. There's a lot you can see in half a beat.
+# M29Stop|我也说不准。今天先欠你一堂课。
+soft|好。我们两个都记着呢。|All right. We'll both remember.
+# M30|上回欠你们那堂课。咱们换个教法？
+plain|行。今天我坐前排。|Fine. I get the front row today.
+# M30Try|试试说三个字。最后一个，等我问了再说。
+E2|雪……落……|Snow... falls...
+# M30Wait
+dry|她都快把第三个字冻住了。|Give her another minute and that last word will freeze solid.
+# M30Where|雪落在哪儿？
+E2|……在你肩上。|On your shoulder.
+# M30Four
+plain|这可不止三个字。|That's more than three words.
+E2|我原来想说「地」。你一问，我就看了你一眼。|I was going to say down. When you asked, I looked at you.
+soft|……换我试试。|Let me try.
+# M31|好，瑟拉娜。前两个字。
+soft|别……走……|Don't... go...
+# M31Ask|还有一个字呢？
+soft|远。|Far.
+# M31Close
+E2|你刚才停的可不止半拍。|That was a lot longer than half a beat.
+soft|嗯。我想听听，少了最后那个字，听起来怎么样。|I know. I wanted to hear how it sounded without the last word.
+# M31Stay|前两个就够了。我不走。
+soft|……好。那最后一个我留着。|All right. I'll keep the last one.
+# M31Home
+E2|留在哪儿？|Where do you keep it?
+soft|舌头底下。|Under my tongue.

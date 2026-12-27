@@ -458,7 +458,7 @@ void tick(RE::PlayerCharacter *p)
         if (scene.first >= M06.first)
         {
             magicOptions(false);
-            while (scene.first < scene.last && memory.heard[scene.first - M06.first])
+            while (scene.first < scene.last && memory.heardLine(scene.first))
                 ++scene.first;
         }
         else if (scene.first >= firstMagic)
@@ -554,7 +554,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.0", cs != 0, magicReady, lessonsReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.1", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
@@ -576,15 +576,19 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
         s->WriteRecord(0x42535231, 1, m);
         s->WriteRecord(0x42535232, 1, travel);
         s->WriteRecord(0x42535233, 1, magic);
-        s->WriteRecord(0x42535234, 1, memory);
+        s->WriteRecord(0x42535234, 1, static_cast<const Lessons040 &>(memory));
+        s->WriteRecord(0x42535235, 1, memory.word);
     });
     io->SetLoadCallback([](IO *s) {
         reset();
         uint32_t type, v, len;
         while (s->GetNextRecordInfo(type, v, len))
         {
-            if (type == 0x42535234 && v == 1 && len == sizeof(memory) && s->ReadRecordData(memory) != sizeof(memory))
-                memory = {};
+            auto &legacy = static_cast<Lessons040 &>(memory);
+            if (type == 0x42535234 && v == 1 && len == sizeof(legacy) && s->ReadRecordData(legacy) != sizeof(legacy))
+                legacy = {};
+            if (type == 0x42535235 && v == 1 && len == sizeof(memory.word) && s->ReadRecordData(memory.word) != sizeof(memory.word))
+                memory.word = {};
             if (type == 0x42535233 && v == 1 && len == sizeof(magic) && s->ReadRecordData(magic) != sizeof(magic))
                 magic = {};
             if (type == 0x42535232 && v == 1 && len == sizeof(travel) && s->ReadRecordData(travel) != sizeof(travel))

@@ -1,6 +1,15 @@
-# 《下山的人》同行与归途 0.4.0 · 试玩说明
+# 《下山的人》同行与归途 0.4.1 · 试玩说明
 
 MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰霜已同行的存档，开启一般字幕和对话字幕。旧存档不会凭任务阶段补写此前没听过的对白。
+
+## 0.4.1 最后一个字
+
+[CS568–592](source/word.txt) 包含冰霜 E2 的 11 句、瑟拉娜 R3 第四版的 14 句和 10 个无配音龙裔选项。对话中的三个字是口头练习，不会替玩家施放龙吼。
+
+- M28 在 M27 任一战后尾声播完、已有三人在附近时使用龙吼的记录后开放。沿用《压低声音》的 VoicePower 记录，不判断玩家掌握了几个字。两人同时在队，收起武器停步四秒，向冰霜提问。
+- M29 选择留下最后一个字、开口前就决定或先欠一堂课。只有第一条路线会听见「舌头底下」。第二条让冰霜说出自己羡慕瑟拉娜的地方。推迟后至少过六个游戏小时，停步找瑟拉娜主动续课。
+- M30 找冰霜试三个字，听完瑟拉娜插话后问雪落在哪儿。M31 再问瑟拉娜。听到「别走」后选追问或留下。只有先听过「舌头底下」又答应留下，才有最后两句回声。没有回答时不代选。
+- 旧版四份记录保持原布局。第五份保存本篇已听台词与推迟日期。需实机核对跨菜单接话、队友离开、读档续接与两种收尾。
 
 ## 0.4.0 魔法续篇
 
@@ -60,7 +69,7 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 | 文件 | 对白 | 安装位置 |
 | --- | --- | --- |
 | BingShuangReturn.esp、BSReturn.dll | 归途 11 个选项，21 句，CS001–015 和 CS102–107 | 冰霜 2.1.x 本体目录内的独立组件，不覆盖原 ESP 和 DLL |
-| CompanionStories.esp | 原 251 句 CS016–101、CS108–272，另有 74 句 CS273–346 和 221 句 CS347–567 | 随从剧情-同行故事-CompanionStories |
+| CompanionStories.esp | 原 251 句 CS016–101、CS108–272，另有 74 句 CS273–346、221 句 CS347–567 和 25 句 CS568–592 | 随从剧情-同行故事-CompanionStories |
 
 两份 ESP 均标记 ESL，加载在 BingShuang.esp 后。只保留归途时可在新档停用公共扩展。公共扩展使用归途组件的调度器和冰霜的 BS00Bridge。重装冰霜若清空原目录，需重新补装归途包。SeranaNocturne 为选装联动，按 0.4.0 的供血与照顾话题识别。
 
@@ -73,9 +82,11 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 - 到 native 目录运行 xmake f -y -m release --skyrim_vr=n 和 xmake build -y BSReturn。回本目录运行 python source/pack.py、python source/verify.py。两个压缩包在 build 中。语音和二进制仅保存在本机。
 - source/install.py 仅供关闭 MO2 和游戏后的首次安装。先备份 dev 的三个列表，只添加新文件。重启后运行 python source/verify.py --installed 逐文件核对。回退时使用对应 mod-backups/CompanionStories 备份中的 added.txt 和当时的列表，注意保留之后的其他改动，读安装前的存档。
 
-### 从 0.3.2 更新
+### 从 0.4.0 更新
 
-保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-040-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.4.0。
+保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-041-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.4.1。
+
+第六批用 VoiceStudio 的 Python 运行 `source/takes.py --word` 和 `source/preview_magic.py --word`，在 build/Batch06 导出 MP3、双语 SRT 和 CSV。CS592 已到当前编号分配的保守上限。下一批需先检查 GLOB、DLBR 与 CS337 起的旧选项是否冲突，并保留现有记录编号。
 
 第五批用 VoiceStudio 的 Python 运行 `source/takes.py --lessons`。显存吃紧时可加 `--cpu-decoder`。用同一环境运行 `source/preview_magic.py --lessons` 生成 build/Batch05 下分篇 MP3、双语 SRT 和 CSV。生成 lines.h 后，在 native 下用 MSVC 开发者命令行执行 `cl /utf-8 /std:c++20 /EHsc tests\lessons.cpp /Fo..\build\test-lessons.obj /Fe..\build\test-lessons.exe`，运行生成的测试程序。
 

@@ -103,6 +103,7 @@ void lessonOptions(RE::PlayerCharacter *p, A *b, A *s, bool finished, bool party
         closeLessons();
         return;
     }
+    c.shouted = travel.shouted;
     c.resting = journey.stopped >= 4;
     c.group = both && obs.idle >= 3;
     c.soloS = later && available(s) && !nearPlayer(b, 1400);

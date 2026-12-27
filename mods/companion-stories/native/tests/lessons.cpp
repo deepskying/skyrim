@@ -9,7 +9,7 @@ int main()
 {
     static_assert(infoID[511] == 0xbff && infoID[512] == 0xf00);
     static_assert(topicID[511] == 0xcff && topicID[512] == 0x810);
-    static_assert(lessonPrompts.size() == 55);
+    static_assert(lessonPrompts.size() == 65);
     LessonContext c{};
     LessonMemory h{};
     LessonRules rules{h,c};
@@ -170,5 +170,53 @@ int main()
     assert(!rules.next().first);
     c.ice = true;
     next(M27Short);
+    assert(!rules.next().first);
+    // Restore the exact 0.4.0 payload without fabricating any later choices.
+    Lessons040 old = h;
+    h = {};
+    static_cast<Lessons040 &>(h) = old;
+    assert(h.done(M27Short) && !h.done(M28) && !rules.ask(M28));
+    c.shouted = true;
+    c.resting = false;
+    assert(!rules.ask(M28));
+    c.resting = true;
+    ask(M28);
+    h.finish(M28Why.first, c.now);
+    assert(!rules.ask(M29Hold));
+    next(M28Why);
+    auto question = h;
+    ask(M29Hold);
+    assert(!rules.ask(M29First) && !rules.ask(M29Stop));
+    next(M29Tongue);
+    auto practice = [&] {
+        ask(M30Try);
+        next(M30Wait);
+        ask(M30Where);
+        c.group = false;
+        assert(!rules.next().first && !rules.ask(M31));
+        c.group = true;
+        next(M30Four);
+        ask(M31);
+    };
+    practice();
+    ask(M31Stay);
+    assert(!rules.ask(M31Ask));
+    next(M31Home);
+    assert(!rules.next().first);
+    h = question;
+    ask(M29First);
+    next(M29Hand);
+    practice();
+    ask(M31Stay);
+    assert(!rules.next().first);
+    h = question;
+    ask(M29Stop);
+    assert(!rules.ask(M30) && !rules.ask(M30Try) && !rules.next().first);
+    c.now += .25f;
+    ask(M30);
+    practice();
+    ask(M31Ask);
+    assert(!rules.ask(M31Stay));
+    next(M31Close);
     assert(!rules.next().first);
 }

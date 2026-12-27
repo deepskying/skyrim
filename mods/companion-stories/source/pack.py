@@ -6,7 +6,7 @@ sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
 from build import sub, z, p, record, records, group
 import lips, csv
 
-VERSION="0.4.0"
+VERSION="0.4.1"
 
 # Retain all original record IDs. Match the new subtitles to the recorded takes.
 extra={}
@@ -52,7 +52,7 @@ titles={
     "回家":"先回去看你母亲吧。",
 }
 choices={}
-scripts = [(ROOT/f"source/{name}.txt").read_text("utf-8-sig") for name in ("magic", "lessons")]
+scripts = [(ROOT/f"source/{name}.txt").read_text("utf-8-sig") for name in ("magic", "lessons", "word")]
 for line in "\n".join(scripts).splitlines():
     if line.startswith("# "):
         scene,_,prompt=line[2:].partition("|")
@@ -66,7 +66,7 @@ for line in "\n".join(scripts).splitlines():
         key=f"CS{len(rows)+1:03}"
         groups[scene].append(key)
         rows[key]=(cn,en,style)
-assert all(len(groups[k])==1 for k in choices) and groups["M06"][0]=="CS347" and len(rows)==567
+assert all(len(groups[k])==1 for k in choices) and groups["M06"][0]=="CS347" and groups["M28"][0]=="CS568" and len(rows)==592
 
 def forms(n):
     # Preserve CS001–511. Reuse free slots below the first shared topic for later DIALs.
@@ -80,7 +80,8 @@ def magic_audio(batch=4):
     lips.BUILD=folder
     lips.CACHE=folder/"lips"
     lips.TAKES=folder/"takes"
-    keys=[k for k in rows if (273<=int(k[2:])<=346 if batch==4 else int(k[2:])>=347)]
+    first,last={4:(273,346),5:(347,567),6:(568,592)}[batch]
+    keys=[k for k in rows if first<=int(k[2:])<=last]
     with ThreadPoolExecutor(4) as pool:
         return dict(zip(keys,pool.map(lambda k:lips.generate(k,rows[k][1]),keys),strict=True))
 
@@ -149,6 +150,7 @@ if __name__=="__main__":
         files=dict(zip(old,pool.map(lambda k:lips.generate(k,rows[k][1]),old)))
     files.update(magic_audio())
     files.update(magic_audio(5))
+    files.update(magic_audio(6))
     if "--lips" not in sys.argv:
         make(True,files)
         make(False,files)

@@ -1,12 +1,32 @@
 #pragma once
 // Only completed INFOs and dates survive a load. Evidence is local to a visit.
-struct LessonMemory
+struct Lessons040
 {
-    bool heard[std::size(seranaLine) - M06.first]{};
+    bool heard[M27Short.last + 1 - M06.first]{};
     float river{}, practice{}, signal{}, door{}, distance{};
-    bool done(Span a) const { return heard[a.last - M06.first]; }
+};
+static_assert(sizeof(Lessons040) == 244);
+
+struct LessonMemory : Lessons040
+{
+    struct Word
+    {
+        bool heard[M31Home.last + 1 - M28.first]{};
+        float postponed{};
+    } word;
+    bool heardLine(int n) const
+    {
+        return n < M28.first ? heard[n - M06.first] : word.heard[n - M28.first];
+    }
+    bool done(Span a) const { return heardLine(a.last); }
     void finish(int n, float now)
     {
+        if (n >= M28.first)
+        {
+            word.heard[n - M28.first] = true;
+            if (n == M29Stop.last) word.postponed = now;
+            return;
+        }
         heard[n - M06.first] = true;
         if (n == M06Later.last || n == M06.last) river = now;
         if (n == M17Drop.last) practice = now;
@@ -20,7 +40,7 @@ struct LessonMemory
 struct LessonContext
 {
     float now{};
-    bool resting{}, group{}, soloS{}, soloB{}, water{}, inn{}, inside{}, reunion{}, exit{}, passing{};
+    bool shouted{}, resting{}, group{}, soloS{}, soloB{}, water{}, inn{}, inside{}, reunion{}, exit{}, passing{};
     bool shoreLesson{}, counted{}, round{}, full{}, iceLesson{}, siphon{}, allowBlood{};
     bool blood{}, ice{}, ward{};
 };
@@ -30,7 +50,7 @@ struct LessonRules
     const LessonMemory &history;
     const LessonContext &c;
     bool has(Span a) const { return history.done(a); }
-    bool heardStart(Span a) const { return history.heard[a.first - M06.first]; }
+    bool heardStart(Span a) const { return history.heardLine(a.first); }
     bool ask(Span a) const
     {
         if (has(a)) return false;
@@ -108,6 +128,16 @@ struct LessonRules
         case M24Ask.first: return c.resting && history.agreed() && !history.passed() && !has(M27Open);
         case M27Me.first:
         case M27Leave.first: return has(M27Wish) && !has(M27Me) && !has(M27Leave) && !heardStart(M27End) && !heardStart(M27Short);
+        case M28.first: return (has(M27End) || has(M27Short)) && c.resting && c.shouted;
+        case M29Hold.first:
+        case M29First.first:
+        case M29Stop.first: return has(M28Why) && !has(M29Hold) && !has(M29First) && !has(M29Stop);
+        case M30.first: return has(M29Stop) && c.resting && c.now - history.word.postponed >= .25f;
+        case M30Try.first: return has(M29Tongue) || has(M29Hand) || has(M30);
+        case M30Where.first: return has(M30Wait);
+        case M31.first: return has(M30Four);
+        case M31Ask.first:
+        case M31Stay.first: return has(M31) && !has(M31Ask) && !has(M31Stay);
         default: return false;
         }
     }
@@ -117,6 +147,8 @@ struct LessonRules
         if (!c.group) return {};
         struct Pair { Span cue, response; };
         constexpr Pair links[] = {
+            {M28,M28Why},{M29Hold,M29Tongue},{M29First,M29Hand},{M30Try,M30Wait},
+            {M30Where,M30Four},{M31Ask,M31Close},
             {M06Count,M06More},{M07Why,M07See},{M07Watch,M07Foam},{M08,M08See},
             {M10Name,M10Echo},{M10Duck,M10Test},{M12,M12Ice},{M12Fee,M12Pay},{M12Rest,M12Seat},
             {M13,M13Learn},{M13Rope,M13Road},{M14,M14Door},{M15,M15Cups},{M16Move,M16Back},
@@ -132,6 +164,7 @@ struct LessonRules
             if ((cue.first == M20.first && !c.inn) || (cue.first == M17.first && c.inside)) continue;
             return response;
         }
+        if (has(M31Stay) && has(M29Tongue) && !has(M31Home)) return M31Home;
         if (has(M21Step) && !has(M22Blood) && !has(M22Ice))
             return (heardStart(M22Blood) || (has(M21Ward) && c.allowBlood && c.siphon)) ? M22Blood : M22Ice;
         if (has(M23Try) && !has(M23Go) && !has(M23Excuse) && !has(M23Behind) && !has(M23Private)) return M23Private;

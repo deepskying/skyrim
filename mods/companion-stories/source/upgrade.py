@@ -19,7 +19,7 @@ def prepare():
     for plugin, folder in mods.items():
         root = MO / "mods" / folder
         assert root.resolve() == root
-        with zipfile.ZipFile(OUT / (plugin + "-0.3.2.zip")) as old, zipfile.ZipFile(
+        with zipfile.ZipFile(OUT / (plugin + "-0.4.0.zip")) as old, zipfile.ZipFile(
             OUT / (plugin + "-" + VERSION + ".zip")
         ) as new:
             names=set(old.namelist())
@@ -48,8 +48,8 @@ def prepare():
     meta = MO / "mods" / mods["CompanionStories"] / "meta.ini"
     raw = meta.read_bytes()
     version = b"version=" + VERSION.encode()
-    if b"version=0.3.2" in raw:
-        changes[meta] = raw, raw.replace(b"version=0.3.2", version)
+    if b"version=0.4.0" in raw:
+        changes[meta] = raw, raw.replace(b"version=0.4.0", version)
     else:
         assert version in raw
     return changes
@@ -60,7 +60,7 @@ def apply(changes):
     if not changes:
         verify(True)
         return
-    backup = MO.parent / "mod-backups" / datetime.now().strftime("CompanionStories-before-040-%Y%m%d-%H%M%S")
+    backup = MO.parent / "mod-backups" / datetime.now().strftime("CompanionStories-before-041-%Y%m%d-%H%M%S")
     backup.mkdir()
     print("Backup", backup, flush=True)
     for path, (old, data) in changes.items():

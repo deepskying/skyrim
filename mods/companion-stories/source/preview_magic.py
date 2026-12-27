@@ -57,7 +57,9 @@ def preview(recordings, name, folder):
 
 
 if __name__ == "__main__":
-    if "--lessons" in sys.argv:
+    if "--word" in sys.argv:
+        preview(magic_audio(6), "06", OUT/"Batch06")
+    elif "--lessons" in sys.argv:
         recordings = magic_audio(5)
         for name, start, stop in [("05A","M06","M14"),("05B","M14","M21Ward"),("05C","M21Ward",None)]:
             preview({k:v for k,v in recordings.items() if k>=groups[start][0] and

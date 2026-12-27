@@ -10,6 +10,8 @@ filename,first="lines.txt",1
 if __name__=="__main__":
     if "--magic" in sys.argv:
         OUT,filename,first=OUT/"Batch04","magic.txt",273
+    if "--word" in sys.argv:
+        OUT,filename,first=OUT/"Batch06","word.txt",568
     if "--lessons" in sys.argv:
         OUT,filename,first=OUT/"Batch05","lessons.txt",347
 for line in (ROOT/"source"/filename).read_text("utf-8-sig").splitlines():
