@@ -33,24 +33,27 @@ WAKE_STEM = "dlc1vq01rn_dlc1vq01seranao_000008a0_1"
 
 
 def opening(slot):
-    return slot <= 54 or 416 <= slot <= 422
+    return slot <= 54 or slot in (381, 382, 383) or 416 <= slot <= 422
 
 
 EXTRA = {
-    0xB668: [1, 6],
+    0xB668: [1, 6, 383],
     0x1195E: [421],
     0x11965: [12],
     0x11972: [12],
     0x1197C: [12],
-    0x11977: [7, 11, 14, 15, 19, 26, 30, 422],
-    0x1196F: [7, 11, 14, 15, 19, 26, 30, 422],
-    0x11962: [13, 15, 19, 26, 30, 422],
-    0x11963: [13, 15, 19, 26, 30, 422],
+    0x11977: [7, 11, 14, 15, 19, 26, 30, 422, 381, 382],
+    0x1196F: [7, 11, 14, 15, 19, 26, 30, 422, 381, 382],
+    0x11962: [13, 15, 19, 26, 30, 422, 381, 382],
+    0x11963: [13, 15, 19, 26, 30, 422, 381, 382],
     0x1197E: [34, 35, 36],
     0x1197F: [24, 25, 33, 43, 46, 49],
-    0x1197A: [37, 40, 52, 43, 46, 49],
+    0x1197A: [37, 40, 52, 43, 46, 49, 381, 382],
 }
 SPECIAL = {
+    381,
+    382,
+    383,
     4,
     11,
     23,
@@ -77,7 +80,7 @@ SPECIAL = {
 
 def graph():
     voices = script()
-    players = {}
+    players = {"N01": "我找到一张手令。我想知道那些吸血鬼为什么要找你。"}
     for path in STORY.glob("01?-*.md"):
         for key, line in re.findall(
             r"^\| ([A-M]\d\d) \| 玩 \| (.*?) \|", path.read_text("utf-8-sig"), re.M
@@ -130,10 +133,7 @@ def stock(groups, voices):
             for j in range(8, 8 + 8 * u(buf), 8):
                 if u(buf, j) == idx:
                     off = (
-                        8
-                        + 8 * u(buf)
-                        + u(buf, j + 4)
-                        + (4 if ext == "ILSTRINGS" else 0)
+                        8 + 8 * u(buf) + u(buf, j + 4) + (4 if ext != "STRINGS" else 0)
                     )
                     return buf[off : buf.index(b"\0", off) + 1]
             raise KeyError(idx)
@@ -142,6 +142,10 @@ def stock(groups, voices):
 
     local = {"NAM1": table("ILSTRINGS"), "FULL": table("STRINGS")}
     master = (data / "Dawnguard.esm").read_bytes()
+    import journal
+
+    local["CNAM"] = table("DLSTRINGS")
+    journal.add(groups, master, local)
     start = 24 + u(master, 4)
     while master[start + 8 : start + 12] != b"DIAL":
         assert master[start : start + 4] == b"GRUP" and u(master, start + 4) >= 24
@@ -171,7 +175,7 @@ def stock(groups, voices):
                 if k == "TRDT" and more:
                     out += b"".join(sub("TCLT", p(fid(TOPIC, i))) for i in more)
                     more = ()
-                out += sub(k, local[k](u(v)) if k in local else v)
+                out += sub(k, local[k](u(v)) if k in ("NAM1", "FULL") else v)
             assert not more
             return out
 

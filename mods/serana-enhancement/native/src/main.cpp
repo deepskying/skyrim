@@ -766,7 +766,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 0.5.1, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 0.6.0, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:

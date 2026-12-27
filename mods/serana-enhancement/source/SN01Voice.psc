@@ -5,3 +5,65 @@ Function Invite(Actor speaker, Topic line) Global
         speaker.Say(line)
     EndIf
 EndFunction
+
+; Only touch new objectives. The stock fragments own 30, 40, and the handoff.
+Function Goal(Quest journal, int number, bool show, bool done) Global
+    If journal.IsObjectiveCompleted(number)
+        Return
+    EndIf
+    bool visible = journal.IsObjectiveDisplayed(number)
+    If show && !visible
+        journal.SetObjectiveDisplayed(number)
+        visible = true
+    EndIf
+    If visible
+        If done
+            journal.SetObjectiveCompleted(number)
+        ElseIf !show
+            journal.SetObjectiveDisplayed(number, false)
+        EndIf
+    EndIf
+EndFunction
+
+Function JournalUpdate(Quest journal, int stageID, int flags, Book orders) Global
+    If !journal || !journal.IsRunning() || journal.GetCurrentStageID() != stageID || stageID < 10 || stageID >= 200
+        Return
+    EndIf
+    bool readNote = (flags % 2) == 1
+    bool solved = ((flags / 2) % 2) == 1
+    bool agreed = ((flags / 4) % 2) == 1
+    Goal(journal, 10, stageID < 15, stageID >= 15)
+    Goal(journal, 15, stageID >= 15 && stageID < 17, stageID >= 17)
+    If orders && stageID >= 15 && stageID < 20 && !readNote && !journal.IsObjectiveDisplayed(16) && !journal.IsObjectiveCompleted(16)
+        ReferenceAlias guardAlias = journal.GetAlias(15) as ReferenceAlias
+        If guardAlias
+            ObjectReference guard = guardAlias.GetReference()
+            If guard
+                If guard.GetItemCount(orders) == 0 && Game.GetPlayer().GetItemCount(orders) == 0
+                    guard.AddItem(orders, 1, true)
+                EndIf
+                Goal(journal, 16, true, false)
+            EndIf
+        EndIf
+    ElseIf readNote || stageID >= 20
+        Goal(journal, 16, false, readNote)
+    EndIf
+    Goal(journal, 17, stageID >= 17 && stageID < 19, stageID >= 19)
+    Goal(journal, 19, stageID == 19, stageID >= 20)
+    If stageID < 20
+        Return
+    EndIf
+    Goal(journal, 41, !solved && !agreed, solved || agreed)
+    Goal(journal, 42, solved, agreed)
+    ; Personal questions enter the journal only when actually explored.
+    int number = 51
+    int choices = flags / 8
+    While number <= 56
+        bool answered = (choices % 2) == 1
+        If answered || number == 56
+            Goal(journal, number, answered || (number == 56 && readNote && !agreed), answered)
+        EndIf
+        choices = choices / 2
+        number += 1
+    EndWhile
+EndFunction

@@ -18,6 +18,8 @@ struct Session {
     bool witnessed{}, hurt{}, awaitHealing{};
     float lastHP{}, lastPlayerHP{};
     unsigned speaking{};
+    int journalKey{};
+    bool handoff{};
 } s;
 void gate(int i, bool yes = true) {
     if (gates[i])
@@ -66,10 +68,15 @@ bool isVamp(A *p) {
     auto race = p->GetRace();
     return p->HasKeyword(vampire) || (race && race->HasKeyword(vampire));
 }
+#include "journal.inl"
 void options() {
     clear();
     auto &h = m.seen;
     auto any = [](std::initializer_list<int> ids) { return m.any(ids); };
+    const bool noteQuestion = orders && orders->IsRead() && !any({381, 383});
+    gate(381, noteQuestion);
+    gate(383, noteQuestion);
+    gate(382, !h[382]);
     gate(416, !alternateGreeting && !h[Awakened] && !h[Intro]);
     gate(30, !s.vamp);
     gate(422, s.vamp);
@@ -213,7 +220,7 @@ void options() {
             gate(164, m.promised());
             gate(165);
             gate(166);
-            gate(167, h[Scroll]);
+            gate(167, h[Scroll] && !h[382]);
             gate(168);
             gate(169);
         }
@@ -268,6 +275,15 @@ void options() {
 void stock(unsigned id) {
     auto &h = m.seen;
     switch (id) {
+    case 0x11962:
+    case 0x11963:
+    case 0x1196f:
+    case 0x11977:
+        h[0] |= 1;
+        break;
+    case 0x1197a:
+        h[0] |= 3;
+        break;
     case 0xb668:
     case 0x1197d:
         h[Awakened] = 1;
@@ -340,6 +356,10 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         auto local = id - infoBase;
         auto i = local >= 0x8a0 && local < 0x8e0 ? 416 + local - 0x8a0 : local - 0xb80;
         if (!end) {
+            if (id == dg + 0x11973) {
+                s.handoff = true;
+                syncJournal();
+            }
             if (i == 94 || i == 95 || i == 469 || i == 470) {
                 s.armed = m.asked() && !m.resolved() && !s.vamp && s.alone && s.healthy;
                 gate(105, s.armed);
@@ -387,6 +407,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             spdlog::info("SN01 completed N{:03}", i);
         } else if (id >= dg && id - dg < 0x1000000)
             stock(id - dg);
+        syncJournal();
         options();
         return done;
     }
@@ -468,6 +489,9 @@ void init(RE::TESDataHandler *d) {
         quest = nullptr;
         return;
     }
+    awakening = d->LookupForm<RE::TESQuest>(0x352a, "Dawnguard.esm");
+    orders = d->LookupForm<RE::TESObjectBOOK>(0x801, file);
+    stance = d->LookupForm<RE::TESGlobal>(0x802, file);
     dg = quest->GetFormID() - 0x2f65;
     alternateGreeting = d->LookupLoadedModByName("SeranaDialogAddon.esp") != nullptr;
     dragonRising = RE::TESForm::LookupByID<RE::TESQuest>(0x2610c);
@@ -661,6 +685,7 @@ void tick(A *p, A *a) {
     float dt = std::min(now - s.last, .3f);
     s.next = now + .25f;
     s.last = now;
+    syncJournal();
     auto stage = quest->GetCurrentStageID();
     auto &h = m.seen;
     if (stage >= 20 || h[Hall] || quest->IsCompleted()) {

@@ -13,7 +13,7 @@ from art import assets
 from verify import verify
 
 NAME = "SeranaNocturne"
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 LOCAL = 0x03000000
 ORDER = [
     "GLOB",
@@ -22,6 +22,7 @@ ORDER = [
     "MGEF",
     "SPEL",
     "ARMO",
+    "BOOK",
     "NPC_",
     "DIAL",
     "QUST",

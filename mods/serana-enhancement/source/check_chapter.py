@@ -1,6 +1,7 @@
 """Check serialized paths, gates and English take coverage in the packaged ESP."""
 
 import io
+import journal
 from lips import validate
 import wave
 from zipfile import ZipFile
@@ -30,6 +31,7 @@ def check(archive):
     assert archive.read("Scripts/SN01Voice.pex").startswith(bytes.fromhex("fa57c0de"))
     assert all(
         t in ("INFO", "DIAL")
+        or (t == "QUST" and j in journal.TITLES)
         or (t, j) in {("NPC_", 0x02002B6C), ("ARMO", 0x0200E6A0)}
         for j, (t, _) in rows.items()
         if 0 < j < 0x03000000
@@ -39,6 +41,7 @@ def check(archive):
     assert {
         j - 0x02000000 for j, (t, _) in rows.items() if t == "INFO" and j < 0x03000000
     } == EXTRA.keys()
+    journal.check(rows)
     wake = rows[fid(INFO, WAKE)][1]
     vanilla = rows[0x0200B668][1]
     assert [v for k, v in wake if k == "CTDA"][:-1] == [
@@ -109,7 +112,9 @@ def check(archive):
             a.startswith("@") or returns_to_stock(int(a)) for a in links
         )
 
-    assert all(returns_to_stock(i) for i in [*range(1, 55), *range(417, 423)])
+    assert all(
+        returns_to_stock(i) for i in [*range(1, 55), 381, 382, 383, *range(417, 423)]
+    )
     # No direct jump from an inquiry to the personal handover.
     parents = lambda i: {j for j, (_, _, _, edges) in routes.items() if str(i) in edges}
     assert parents(105) == {94, 95, 469, 470} and parents(106) == {94, 95, 469, 470}
