@@ -6,7 +6,9 @@ from forms import GAME
 from speech import lips, pair, trim
 from voice import HERE, WORK, read
 
-VERSION = "2.5.1"
+from home_dialogue import expand, MENUS, ROLES
+
+VERSION = "2.6.0"
 OUT = WORK / f"data-{VERSION}"
 
 
@@ -14,22 +16,41 @@ def compile_story():
     trim()
     rows = read()
 
+    cursor = 0
+
     def convert(m):
+        nonlocal cursor
         indent = m[1]
-        output = []
-        for span in m[2].split():
-            ends = list(map(int, span.split("-")))
-            for i in range(ends[0], ends[-1] + 1):
-                row = rows[str(i)]
-                dur = lips.duration(pair(row)[0])
-                actor = {"I": "ice", "M": "mother", "S": "serana"}[row[0]]
-                output.append(f"{indent}speak({actor}, {i}, {dur + 0.46:.3f})")
+        ids = expand(m[2])
+        output = [f"{indent}resetLine({n})" for n in ids]
+        for pos, i in enumerate(ids):
+            row = rows[str(i)]
+            dur = lips.duration(pair(row)[0])
+            actor = {"I": "ice", "M": "mother", "S": "serana"}[row[0]]
+            roles = set(rows[str(n)][0] for n in ids[pos:])
+            flags = ",".join(str(r in roles) for r in ROLES)
+            output.append(
+                f"{indent}speak({actor}, {i}, {dur + 0.46:.3f}, {cursor}, {flags})"
+            )
+            cursor += 1
+        output.append(f"{indent}closeBlock()")
         return "\n".join(output)
 
     code = re.sub(
         r"(?m)^([ \t]*)@([0-9 -]+)$",
         convert,
         (HERE / "BSHomeStory.psc.in").read_text("utf-8-sig"),
+    )
+    code = code.replace(
+        ";MENU_ACTORS",
+        "\n".join(
+            "    If "
+            + " || ".join(f"id=={q}" for q, role in MENUS.items() if r == role)
+            + "\n        return "
+            + a
+            + "\n    EndIf"
+            for r, a in zip(ROLES, ["ice", "serana", "mother"])
+        ),
     )
     ck = GAME / "TOOLS/+creation kit"
     scripts = OUT / "Scripts"

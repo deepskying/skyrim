@@ -1,10 +1,11 @@
 """Verify the playable package and make a short local three-voice audition."""
 
+from home_dialogue import MENUS, blocks, options, actor as role_slot, cond, OWNER
 import array
 import io
 import wave
 
-from forms import fields, records
+from forms import fields, records, p
 from package import WORK, H, archive, collections, count, re, read, u, z, zipfile
 from speech import lips
 
@@ -71,7 +72,7 @@ def verify():
         counts = collections.Counter()
         durations = collections.Counter()
         audio = {}
-        for actor, key, dur in re.findall(r"speak\((\w+), (\d+), ([.0-9]+)\)", source):
+        for actor, key, dur in re.findall(r"speak\((\w+), (\d+), ([.0-9]+),", source):
             role, cn, _en = lines[key]
             assert actor == {"I": "ice", "M": "mother", "S": "serana"}[role]
             if key not in expected:
@@ -129,8 +130,57 @@ def verify():
             "If knows"
             in source.split("Function finishWard()")[1].split("EndFunction")[0]
         )
-        assert source.index("perform()\n                finishWard()") < source.index(
-            "phase==11 && !inside()"
+        assert "If perform()\n                    finishWard()" in source
+        assert "resetRitual()\n                    phase=14" in source
+        assert "return viewing() || cue.GetValue()==-1" in source
+        assert "together=visitPlan!=1 && near(serana)" in source
+        assert ".Say(" not in source and "Utility.Wait(duration)" not in source
+        assert "While heard.GetValue()!=1" in source
+        assert set(MENUS) <= answers
+        assert len(byid) == len(all_records)
+        item(0x1502, "QUST")
+        expected_entries = []
+        segments = list(blocks())
+        for ids in segments:
+            assert len(set(ids)) == len(ids)
+            for pos, n in enumerate(ids):
+                cursor = len(expected_entries)
+                tail = ids[pos:]
+                expected_entries.append((n, cursor))
+                item(0x1600 + n, "GLOB")
+                assert item(0x2000 + cursor, "SCEN")["PNAM"] == p(OWNER)
+                parts = byid[H + 0x2000 + cursor][2]
+
+                def values(key):
+                    return [u(v) for k, v in parts if k == key]
+
+                assert values("DATA") == [H + 0x1000 + t for t in tail]
+                assert values("SNAM") == values("ENAM") == list(range(len(tail)))
+                actors = [role_slot(lines, t) for t in tail]
+                assert values("ALID") == sorted(set(actors)) + actors
+                for who, target in zip(actors, values("HTID"), strict=True):
+                    assert target == 0xFFFFFFFF or (target != who and target in actors)
+        calls = re.findall(r"speak\(\w+, (\d+), [.0-9]+, (\d+),", source)
+        assert [(int(a), int(b)) for a, b in calls] == expected_entries
+        assert len(segments) == source.count("    closeBlock()") - 1
+        for q, idx, title, slot in options():
+            off = q * 8 + idx
+            assert item(0x3400 + off, "DLBR")["SNAM"] == p(H + 0x3800 + off)
+            assert item(0x3800 + off, "DIAL")["FULL"] == z(title)
+            assert item(0x3000 + off, "INFO")["TPIC"] == p(H + 0x3800 + off)
+            assert [v for k, v in byid[H + 0x3000 + off][2] if k == "CTDA"] == [
+                cond(74, H + 0x1500, q)[6:],
+                cond(566, slot)[6:],
+            ]
+        print(
+            len(segments),
+            "blocks",
+            len(expected_entries),
+            "resumption points",
+            len(MENUS),
+            "menus",
+            len(list(options())),
+            "choices",
         )
         for n in range(141, 145):
             assert ("QOBJ", n.to_bytes(2, "little")) in byid[H + 0x801][2]

@@ -107,18 +107,63 @@ struct Director final : RE::BSTEventSink<RE::InputEvent*> {
     }
 } director;
 
-void message(SKSE::MessagingInterface::Message* msg) {
-    using M=SKSE::MessagingInterface;
-    if (msg->type==M::kDataLoaded) {
-        auto* data=RE::TESDataHandler::GetSingleton();
-        if (!data->LookupModByName("BSHome.esp")) return;
-        director.tamriel=RE::TESForm::LookupByID<RE::TESWorldSpace>(0x3C);
-        director.hall=data->LookupForm<RE::TESObjectCELL>(0x804,"BSHome.esp");
-        director.cue=data->LookupForm<RE::TESGlobal>(0xA00,"BSHome.esp");
+// Only acknowledge home INFO records. Menu choices are silent carriers and
+// commit on selection; voiced scenes commit only when their line ends.
+struct HomeTopics final : RE::BSTEventSink<RE::TESTopicInfoEvent> {
+    RE::FormID base{};
+    RE::TESGlobal *question{}, *answer{}, *ready{};
+    RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent *e,
+                                          RE::BSTEventSource<RE::TESTopicInfoEvent> *) override {
+        constexpr auto done = RE::BSEventNotifyControl::kContinue;
+        if (!e || !e->speakerRef)
+            return done;
+        const auto offset = e->topicInfoFormID - base;
+        using Event = RE::TESTopicInfoEvent::TopicInfoEventType;
+        if (offset >= 0x3000 && offset < 0x3400 && question->value > 0 && e->type == Event::kTopicBegin) {
+            const unsigned code = offset - 0x3000;
+            if (code / 8 == static_cast<unsigned>(question->value)) {
+                answer->value = float(code % 8 + 1);
+                question->value = 0;
+            }
+        }
+        if (offset <= 0x1200 || offset >= 0x1400 || e->type != Event::kTopicEnd)
+            return done;
+        auto *actor = e->speakerRef->As<RE::Actor>();
+        auto *player = RE::PlayerCharacter::GetSingleton();
+        if (!actor || actor->IsInCombat() || actor->IsDead() || !player || player->IsInCombat() ||
+            player->IsDead() || !actor->Is3DLoaded() ||
+            (actor->GetParentCell() != player->GetParentCell() &&
+             (!player->GetWorldspace() || actor->GetWorldspace() != player->GetWorldspace())) ||
+            (player->GetPosition() - actor->GetPosition()).Length() > 1550)
+            return done;
+        auto *flag = RE::TESForm::LookupByID<RE::TESGlobal>(e->topicInfoFormID + 0x400);
+        if (flag && flag->value == 0)
+            flag->value = 1;
+        return done;
+    }
+} dialogue;
+
+void message(SKSE::MessagingInterface::Message *msg) {
+    using M = SKSE::MessagingInterface;
+    if (msg->type == M::kDataLoaded) {
+        auto *data = RE::TESDataHandler::GetSingleton();
+        if (!data->LookupModByName("BSHome.esp"))
+            return;
+        dialogue.question = data->LookupForm<RE::TESGlobal>(0x1500, "BSHome.esp");
+        dialogue.answer = data->LookupForm<RE::TESGlobal>(0x1501, "BSHome.esp");
+        dialogue.ready = data->LookupForm<RE::TESGlobal>(0x1503, "BSHome.esp");
+        if (dialogue.question && dialogue.answer && dialogue.ready) {
+            dialogue.ready->value = 1;
+            dialogue.base = dialogue.question->GetFormID() - 0x1500;
+            RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink(&dialogue);
+        }
+        director.tamriel = RE::TESForm::LookupByID<RE::TESWorldSpace>(0x3C);
+        director.hall = data->LookupForm<RE::TESObjectCELL>(0x804, "BSHome.esp");
+        director.cue = data->LookupForm<RE::TESGlobal>(0xA00, "BSHome.esp");
         if (director.cue && director.hall)
             RE::BSInputDeviceManager::GetSingleton()->AddEventSink(&director);
-    } else if (msg->type==M::kPreLoadGame || msg->type==M::kNewGame ||
-               msg->type==M::kPostLoadGame) {
+    } else if (msg->type == M::kPreLoadGame || msg->type == M::kNewGame || msg->type == M::kPostLoadGame) {
+        if(dialogue.ready && msg->type!=M::kPreLoadGame) dialogue.ready->value=1;
         director.release();
         if (director.cue) director.cue->value=0;
     }

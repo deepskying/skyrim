@@ -50,6 +50,13 @@ Int retryTicks
 Int lastCount=-1
 Form gems
 GlobalVariable cue
+Quest castQuest
+Scene activeScene
+Actor looking
+Bool ritualBroken
+Int visitPlan
+Bool soloWait
+Float soloBefore
 
 Form Function local(Int id)
     return Game.GetFormFromFile(id,"BSHome.esp")
@@ -88,34 +95,151 @@ Bool Function calm()
 EndFunction
 
 Bool Function near(Actor who)
-    return who && who.Is3DLoaded() && !who.IsInCombat() && !who.IsDisabled() && !who.IsDead() && !who.IsInDialogueWithPlayer() && !who.GetCurrentScene() && player.GetDistance(who) < 1550.0
+    If !who || (who.GetParentCell()!=player.GetParentCell() && (!player.GetWorldSpace() || who.GetWorldSpace()!=player.GetWorldSpace()))
+        return false
+    EndIf
+    return who.Is3DLoaded() && !who.IsInCombat() && !who.IsDisabled() && !who.IsDead() && !who.IsInDialogueWithPlayer() && (!who.GetCurrentScene() || who.GetCurrentScene()==activeScene) && player.GetDistance(who) < 1550.0
 EndFunction
 
-Function speak(Actor who, Int id, Float duration)
-    If id>=78 && id<=91
-        If !viewing()
-            return
-        EndIf
-        who.Say(local(0x1000+id) as Topic)
-        Utility.Wait(duration)
+Bool Function bindActor(Int slot, Actor who)
+    ReferenceAlias part=castQuest.GetAlias(slot) as ReferenceAlias
+    If part && part.GetReference()!=who
+        part.ForceRefTo(who)
+    EndIf
+    return part && part.GetReference()==who
+EndFunction
+
+Bool Function bindCast()
+    If !castQuest
+        castQuest=local(0x1502) as Quest
+    EndIf
+    If !castQuest.IsRunning() && !castQuest.Start()
+        return false
+    EndIf
+    return bindActor(0,ice) && bindActor(1,serana) && bindActor(2,mother)
+EndFunction
+
+Function resetLine(Int id)
+    GlobalVariable heard=local(0x1600+id) as GlobalVariable
+    heard.SetValue(0)
+EndFunction
+
+Function closeBlock()
+    Int ticks=0
+    While activeScene && activeScene.IsPlaying() && ticks<30
+        Utility.Wait(0.1)
+        ticks+=1
+    EndWhile
+    If activeScene && activeScene.IsPlaying()
+        activeScene.Stop()
+    EndIf
+    activeScene=None
+    If looking
+        looking.ClearLookAt()
+        looking=None
+    EndIf
+EndFunction
+
+Bool Function inRoom()
+    If (phase>=2 && phase<5) || (phase>=7 && phase<11) || phase==15
+        return inside()
+    EndIf
+    return true
+EndFunction
+
+Function speak(Actor who, Int id, Float duration, Int entry, Bool needIce, Bool needSerana, Bool needMother)
+    GlobalVariable heard=local(0x1600+id) as GlobalVariable
+    Bool ritual=id>=78 && id<=91
+    If ritual && ritualBroken
         return
     EndIf
-    While !calm() || !near(who) || (phase >= 2 && phase < 5 && !inside()) || (phase >= 7 && phase < 11 && !inside())
-        If id>=51 && id<=63 && inside() && who.GetParentCell()!=house
-            place(who,0x810)
+    Float elapsed=0.0
+    Int failures=0
+    While heard.GetValue()!=1
+        Bool ready=calm() && inRoom() && (!needIce || near(ice)) && (!needSerana || near(serana)) && (!needMother || near(mother))
+        If !ready || elapsed>duration+8.0 || (ritual && (!viewing() || (activeScene && !activeScene.IsPlaying())))
+            heard.SetValue(-1)
+            If activeScene && activeScene.IsPlaying()
+                activeScene.Stop()
+            EndIf
+            closeBlock()
+            If ritual
+                ritualBroken=cue.GetValue()!=-1
+                return
+            EndIf
+            If id>=51 && id<=63 && inside()
+                If needIce && ice.GetParentCell()!=house
+                    place(ice,0x810)
+                EndIf
+                If needSerana && serana.IsPlayerTeammate() && serana.GetParentCell()!=house
+                    place(serana,0x817)
+                EndIf
+            EndIf
+            Utility.Wait(1.0)
+            heard.SetValue(0)
+            elapsed=0
+        ElseIf !activeScene || !activeScene.IsPlaying()
+            If activeScene
+                failures+=1
+                If failures==3
+                    Debug.Notification("对白暂停，请让交谈者在安全的地方会合。 ")
+                    Debug.Trace("BSHome retry INFO "+id)
+                EndIf
+                Utility.Wait(0.5)
+            EndIf
+            If heard.GetValue()!=1 && bindCast()
+                activeScene=local(0x2000+entry) as Scene
+                If !ritual && !(needIce && needMother) && !(needIce && needSerana) && !(needMother && needSerana)
+                    looking=who
+                    who.SetLookAt(player)
+                EndIf
+                activeScene.Start()
+                elapsed=0
+                Utility.Wait(0.35)
+            Else
+                Utility.Wait(0.5)
+            EndIf
+        Else
+            Utility.Wait(0.1)
+            elapsed+=0.1
         EndIf
-        Utility.Wait(1.2)
     EndWhile
-    Topic speech = local(0x1000 + id) as Topic
-    who.Say(speech)
-    Utility.Wait(duration)
+EndFunction
+
+Actor Function interlocutor(Int id)
+;MENU_ACTORS
+    return None
 EndFunction
 
 Int Function ask(Int id)
-    Message choice = local(0x1400 + id) as Message
-    While !calm()
+    Message choice=local(0x1400+id) as Message
+    Actor partner=interlocutor(id)
+    While !calm() || (partner && (!inRoom() || !near(partner)))
         Utility.Wait(0.5)
     EndWhile
+    If partner && bindCast()
+        GlobalVariable question=local(0x1500) as GlobalVariable
+        GlobalVariable answer=local(0x1501) as GlobalVariable
+        answer.SetValue(0)
+        question.SetValue(id)
+        partner.Activate(player)
+        Int ticks=0
+        While ticks<25 && !partner.IsInDialogueWithPlayer() && answer.GetValue()==0 && !player.IsInCombat()
+            Utility.Wait(0.1)
+            ticks+=1
+        EndWhile
+        While partner.IsInDialogueWithPlayer() && !player.IsInCombat()
+            Utility.Wait(0.2)
+        EndWhile
+        question.SetValue(0)
+        If answer.GetValue()>0
+            return (answer.GetValue() as Int) - 1
+        EndIf
+        ; A cancelled menu never commits option zero. Keep an explicit fallback.
+        While !calm() || !inRoom() || !near(partner)
+            Utility.Wait(0.5)
+        EndWhile
+    EndIf
     return choice.Show()
 EndFunction
 
@@ -273,6 +397,7 @@ Function reunionTalk()
     ask(11)
     @210-212
     Int plan=ask(12)
+    visitPlan=plan
     If plan==0
         @213
     ElseIf plan==1
@@ -674,6 +799,11 @@ Function sendOff()
     Else
         @471
     EndIf
+    If soloWait
+        serana.SetActorValue("WaitingForPlayer",soloBefore)
+        serana.EvaluatePackage()
+        soloWait=false
+    EndIf
     mode.SetValue(4)
     ice.SetPlayerTeammate(true,true)
     ice.EvaluatePackage()
@@ -779,7 +909,7 @@ Function collect()
         retryTicks=12
         return
     EndIf
-    If player.GetItemCount(gems)<30 || !inside()
+    If player.GetItemCount(gems)<30 || !inside() || !near(ice) || !near(mother) || !near(serana) || player.IsInCombat()
         return
     EndIf
     phase=14
@@ -805,10 +935,11 @@ Function shot(Int n)
 EndFunction
 
 Bool Function viewing()
-    return cue.GetValue()>=0 && inside() && calm() && near(ice) && near(serana) && near(mother)
+    return !ritualBroken && cue.GetValue()>=0 && inside() && calm() && near(ice) && near(serana) && near(mother)
 EndFunction
 
-Function perform()
+Bool Function perform()
+    ritualBroken=false
     Int view=ask(76)
     cue=local(0xA00) as GlobalVariable
     cue.SetValue(0)
@@ -817,8 +948,11 @@ Function perform()
         seatedForWatch=ref(0x820).Activate(mother,true)
         Utility.Wait(1.5)
     EndIf
-    If view==2 || !viewing()
-        return
+    If view==2
+        return true
+    EndIf
+    If !viewing()
+        return false
     EndIf
     place(ice,0xA45)
     place(serana,0xA46)
@@ -829,7 +963,7 @@ Function perform()
     EndIf
     @78-80
     If !viewing()
-        return
+        return cue.GetValue()==-1
     EndIf
     shot(2)
     Idle ritual=Game.GetForm(0xF1AA0) as Idle
@@ -845,7 +979,7 @@ Function perform()
     EndWhile
     @81 82
     If !viewing()
-        return
+        return cue.GetValue()==-1
     EndIf
     shot(3)
     serana.PlayIdle(ritual)
@@ -853,7 +987,7 @@ Function perform()
     (Game.GetForm(0xABEFF) as EffectShader).Play(serana,5)
     @83-85
     If !viewing()
-        return
+        return cue.GetValue()==-1
     EndIf
     shot(4)
     ref(0xA52).Disable()
@@ -861,7 +995,7 @@ Function perform()
     ref(0xA52).Enable()
     @86-88
     If !viewing()
-        return
+        return cue.GetValue()==-1
     EndIf
     shot(5)
     ref(0xA44).Enable()
@@ -874,6 +1008,27 @@ Function perform()
         shot(8)
         Utility.Wait(2.6)
     EndIf
+    return viewing() || cue.GetValue()==-1
+EndFunction
+
+Function resetRitual()
+    cue.SetValue(0)
+    ice.ClearLookAt()
+    serana.ClearLookAt()
+    Int i=0
+    While i<6
+        ref(0xA50+i).StopTranslation()
+        ref(0xA50+i).DisableNoWait()
+        ref(0xA50+i).MoveTo(ref(0xA60+i),0,0,-45)
+        i+=1
+    EndWhile
+    ref(0xA41).DisableNoWait()
+    ref(0xA42).DisableNoWait()
+    ref(0xA43).DisableNoWait()
+    ref(0xA44).StopTranslation()
+    ref(0xA44).DisableNoWait()
+    ref(0xA44).MoveTo(ref(0xA41),0,0,16)
+    Debug.Notification("施法已中断。回小屋重新开始即可，无需再交灵魂石。 ")
 EndFunction
 
 Function finishWard()
@@ -970,6 +1125,12 @@ Function goodbye()
 EndFunction
 
 Event OnUpdate()
+    GlobalVariable bridge=local(0x1503) as GlobalVariable
+    If !bridge || bridge.GetValue()!=1
+        Debug.Trace("BSHome paused: BSWatch 2.6 event bridge unavailable")
+        RegisterForSingleUpdate(10)
+        return
+    EndIf
     Float delay=2.0
     If calm()
         If phase==12
@@ -1014,17 +1175,38 @@ Event OnUpdate()
             EndIf
         ElseIf phase==5 && !inside() && reunion.GetStage()>=20 && (near(serana) || reunion.GetStage()>=50)
             signal()
-        ElseIf phase==6 && !inside() && !wardGuest && near(serana) && player.GetDistance(ref(0x819))<1050
+        ElseIf phase==6 && visitPlan==0 && !inside() && !wardGuest && near(serana) && player.GetDistance(ref(0x819))<1050
             threshold(true)
         ElseIf phase==6 && inside()
             Utility.Wait(3)
-            together=near(serana)
-            If !together && serana.IsPlayerTeammate() && !serana.IsInCombat() && !serana.GetCurrentScene()
+            If !inside() || !calm()
+                RegisterForSingleUpdate(3)
+                return
+            EndIf
+            If visitPlan==2
+                Int resume=ask(83)
+                If resume==2
+                    RegisterForSingleUpdate(45)
+                    return
+                EndIf
+                visitPlan=resume
+            EndIf
+            together=visitPlan!=1 && near(serana)
+            If visitPlan==1 && serana.GetParentCell()==house && serana.IsPlayerTeammate() && !serana.IsInCombat() && !serana.GetCurrentScene()
+                soloBefore=serana.GetActorValue("WaitingForPlayer")
+                soloWait=true
+                serana.SetActorValue("WaitingForPlayer",1)
+                If serana.GetParentCell()==house
+                    place(serana,0x81B)
+                EndIf
+                serana.EvaluatePackage()
+            EndIf
+            If visitPlan!=1 && !together && serana.IsPlayerTeammate() && serana.GetActorValue("WaitingForPlayer")==0 && !serana.IsInCombat() && !serana.GetCurrentScene()
                 place(serana,0x817)
                 Utility.Wait(1)
                 together=near(serana)
             EndIf
-            If together || ask(59)==1
+            If together || visitPlan==1 || ask(59)==1
                 If together && !wardGuest
                     place(ice,0x810)
                     threshold(true)
@@ -1051,10 +1233,15 @@ Event OnUpdate()
         ElseIf phase==14 && inside() && near(ice) && near(serana) && near(mother)
             If ask(82)==0
                 phase=15
-                perform()
-                finishWard()
-                phase=10
-                sendOff()
+                If perform()
+                    finishWard()
+                    phase=10
+                    sendOff()
+                Else
+                    resetRitual()
+                    phase=14
+                    retryTicks=4
+                EndIf
             Else
                 retryTicks=12
             EndIf

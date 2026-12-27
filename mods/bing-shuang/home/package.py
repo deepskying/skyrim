@@ -1,3 +1,4 @@
+from home_dialogue import add_dialogue
 import collections
 import re
 import shutil
@@ -119,6 +120,7 @@ def build():
     src = (WORK / "BSHomeStory.psc").read_text("utf8")
     spoken = set(re.findall(r"speak\(\w+, (\d+),", src))
     rows = read()
+    add_dialogue(groups, rows)
     print("reserve:", sorted(set(rows) - spoken))
     assert spoken == set(rows)
     for code, row in rows.items():
@@ -167,11 +169,13 @@ def build():
         "WRLD",
         "DIAL",
         "QUST",
+        "DLBR",
+        "SCEN",
         "MESG",
     ]
     assert set(groups) == set(order)
     body = b"".join(group(k.encode(), 0, b"".join(groups[k])) for k in order)
-    head = sub("HEDR", st.pack("<fII", 1.7, count(body), 0x1500)) + sub(
+    head = sub("HEDR", st.pack("<fII", 1.7, count(body), 0x3C00)) + sub(
         "CNAM", z("BingShuang Home " + VERSION)
     )
     for master in ("Skyrim.esm", "Dawnguard.esm"):
