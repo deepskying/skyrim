@@ -1,6 +1,20 @@
-# 《下山的人》同行与归途 0.3.2 · 试玩说明
+# 《下山的人》同行与归途 0.4.0 · 试玩说明
 
 MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰霜已同行的存档，开启一般字幕和对话字幕。旧存档不会凭任务阶段补写此前没听过的对白。
+
+## 0.4.0 魔法续篇
+
+[CS347–567](source/lessons.txt) 有冰霜 E2 107 句和瑟拉娜 R3 第四版 114 句。55 个龙裔话题只有中文字幕，竖线后的标题是玩家可点选的提问。选项按回答者分布在两个随从的对话菜单中。分支互斥，试听合集会连续播放不同走法。
+
+三篇均在送回瑟拉娜、两人重新入队后开放，避开城堡、码头交接、战斗和个人线的求血对话。玩家可分别向两人提问。自动闲聊不抢对话菜单，选项只有在对应角色的回答结束后才计入记忆。读档保留逐句进度、选择、日期和累计同行距离，清空未证实的施法、走位和短暂分离。原三份 SKSE 记录保持布局，续篇单独使用第四份记录。
+
+| 篇目 | 实机验收要点 |
+| --- | --- |
+| 第三个人的课 CS347–418 | 听过《水边》再到水边，只有听过旁听答复才可数问题。推迟后隔六个游戏小时再试。换视角与旁观分开。亲见新的虹吸才谈绳子，拒绝研究时不提。六个空位只接完整版《补位》和新的冰锥补位。约定喊名字后，实际分开超过一分钟再归队才有重逢应答。 |
+| 留一道缝 CS419–492 | 听过《轮问》和任一版《补位》后问门口怎么救人。退让、留缝、先听三选一。留缝可在室外试冰片，给玩家约半分钟插话。过六个游戏小时再问各自担心什么，出门清点要三人从室内到室外。旅店才有饭桌收尾。 |
+| 让我听见你 CS493–567 | 聊完 M18 门口的担心后，战斗结束后检查是否亲见瑟拉娜护盾，或在室内亲见冰锥补位。拒谈即收住。说定短句后，冰霜实际从瑟拉娜身后走到前面才有路上回声。没超越可以停步提问。独处时另一人必须离开 1400 单位范围，只有托话后才能道谢。累计同行至少 1200 单位、停步四秒，已转达或约好亲口说时可以收尾，否则等一天，托话未转达时等三天，超时走通用开场且不会代为道谢。之后新观察到冰锥补位才有战后回应。 |
+
+树叶、碎冰和上菜用通知提示，杯子和站位用口头推演。没有新增物理投掷、道具或强制移动。室内作为狭窄地点的近似条件。实机需检查 BSReturn.log 的 lessons true、CS lesson choice 与 CS heard，并测试战斗打断、存读档、切换队伍以及未安装 SeranaNocturne 的寒霜路线。
 
 ## 0.3.1 战后谈魔法
 
@@ -46,7 +60,7 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 | 文件 | 对白 | 安装位置 |
 | --- | --- | --- |
 | BingShuangReturn.esp、BSReturn.dll | 归途 11 个选项，21 句，CS001–015 和 CS102–107 | 冰霜 2.1.x 本体目录内的独立组件，不覆盖原 ESP 和 DLL |
-| CompanionStories.esp | 原 251 句 CS016–101、CS108–272，另有 74 句 CS273–346 | 随从剧情-同行故事-CompanionStories |
+| CompanionStories.esp | 原 251 句 CS016–101、CS108–272，另有 74 句 CS273–346 和 221 句 CS347–567 | 随从剧情-同行故事-CompanionStories |
 
 两份 ESP 均标记 ESL，加载在 BingShuang.esp 后。只保留归途时可在新档停用公共扩展。公共扩展使用归途组件的调度器和冰霜的 BS00Bridge。重装冰霜若清空原目录，需重新补装归途包。SeranaNocturne 为选装联动，按 0.4.0 的供血与照顾话题识别。
 
@@ -59,8 +73,10 @@ MO2 的 dev 档案通过 SKSE 启动 Skyrim SE 1.5.97。建议用开棺前、冰
 - 到 native 目录运行 xmake f -y -m release --skyrim_vr=n 和 xmake build -y BSReturn。回本目录运行 python source/pack.py、python source/verify.py。两个压缩包在 build 中。语音和二进制仅保存在本机。
 - source/install.py 仅供关闭 MO2 和游戏后的首次安装。先备份 dev 的三个列表，只添加新文件。重启后运行 python source/verify.py --installed 逐文件核对。回退时使用对应 mod-backups/CompanionStories 备份中的 added.txt 和当时的列表，注意保留之后的其他改动，读安装前的存档。
 
-### 从 0.3.0 更新
+### 从 0.3.2 更新
 
-保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-031-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.3.1。
+保留两版压缩包。python source/upgrade.py 预检旧记录与安装文件，关闭游戏和 CK 后加 --apply 执行升级。python source/after_exit.py 可一次性等到退出才安装。升级不修改档案列表和存档。mod-backups/CompanionStories-before-040-* 下保存 previous 旧文件和 added.txt 新增清单。升级后运行 python source/verify.py --installed，重新启动 SKSE 后核对 BSReturn.log 的 version 0.4.0。
+
+第五批用 VoiceStudio 的 Python 运行 `source/takes.py --lessons`。显存吃紧时可加 `--cpu-decoder`。用同一环境运行 `source/preview_magic.py --lessons` 生成 build/Batch05 下分篇 MP3、双语 SRT 和 CSV。生成 lines.h 后，在 native 下用 MSVC 开发者命令行执行 `cl /utf-8 /std:c++20 /EHsc tests\lessons.cpp /Fo..\build\test-lessons.obj /Fe..\build\test-lessons.exe`，运行生成的测试程序。
 
 第四批制作沿用本机 VoiceStudio，使用其虚拟环境执行 python source/takes.py --magic，再运行 python source/preview_magic.py 生成 build/Batch04 里的分场 MP3、合听版、双语 SRT 和编号表。五个带竖线的场景标题是无配音的玩家选项。CS339 单独重录，其他录音沿用首轮结果。已有 takes 会跳过，改英文时应先移出对应旧录音。修改台词后先执行 python source/pack.py --header，再编译 DLL、打包和校验。观察逻辑可在 native 目录用 MSVC 开发者命令行运行 cl /std:c++20 /EHsc tests\magic.cpp /Fo..\build\test-magic.obj /Fe..\build\test-magic.exe 并执行生成的测试程序。

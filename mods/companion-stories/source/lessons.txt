@@ -1,0 +1,326 @@
+# M06
+plain|上回你说，想看我学。今天有工夫吗？|You said you wanted to see how I learn. Have you got a moment?
+E2|挑一处水面吧。|Pick a spot on the water.
+plain|就那儿，最亮的那一点。|There. Where it catches the light.
+E2|好。你看着它。现在看水。|Good. Keep your eye on it. Now look at the water.
+plain|你让我挑个地方，又不许我盯着它？|You made me pick a spot, and now I'm supposed to look away?
+E2|你想冻住的那一小片水，已经到你脚边了。|The water you wanted to freeze is already at your feet.
+# M06Count|刚才算过了。瑟拉娜多问了一个。
+plain|哪一个？|Which one?
+# M06More
+E2|现在是两个。|That's two now.
+dry|你们俩商量好的吧。|You two planned this, didn't you?
+# M06Later|今天也得赶路。下回再试吧。
+soft|好。等你有空再叫我。|All right. Let me know when you've got time.
+# M07Leaf|换片树叶试试。等它翻过来。
+plain|为什么要等它翻面？|Why wait for it to turn over?
+# M07Why|反面颜色浅。我站这儿才看得见。
+E2|……瑟拉娜，往我这边站一点。|Serana... come stand over here with me.
+# M07See
+plain|怎么了？|What is it?
+E2|从我这儿，正反两面都看得见。我刚才还一直让你看。|I can see both sides from here. And I kept telling you to look.
+# M07Watch|你们先试，我在这儿看。
+plain|这回先别告诉我。我想自己试。|Don't tell me this time. I want to try it myself.
+# M07Foam
+soft|还有，你能不能把手也放下？|And... would you mind putting your hand down?
+E2|……我怕它漂走。|I didn't want it to float away.
+dry|漂走就漂走。上游多得是。|Let it. There's plenty more upstream.
+# M08|上回在河边，你为什么要换地方看？
+E2|每次赶路，看见前头有东西，我总是叫你快看。|Whenever I spot something up ahead, I'm always telling you to look.
+# M08See
+plain|然后呢？|And then?
+E2|然后我就只管看前头了。|Then I keep looking straight ahead.
+plain|那下次呢？|What about next time?
+E2|先看看你们在哪儿。|I'll see where you two are first.
+# M09
+soft|上回我们说的那条绳子。你是不是还有件事想问？|That rope we talked about. Was there something else you wanted to ask?
+E2|要是第一下就够了，你怎么知道该停？|If the first pull is enough, how do you know when to stop?
+plain|你想问我怎么收咒？|You mean how do I break the spell?
+E2|我知道怎么把手松开了。我想知道，你怎么知道够了。|I know how to let go now. How do you know when it's enough?
+plain|想象一下，你扯着绳子一头，我扯另一头。疼了就告诉我。|Imagine you're holding one end of a rope, and I'm pulling on the other. Tell me when it hurts.
+E2|那我不说呢？|And if I don't say anything?
+soft|那我就得看着你。看你的指节什么时候开始发白，什么时候换了个握法。|Then I have to watch you. Watch for your knuckles turning white, or a shift in your grip.
+E2|……你得一直看着我的手。|You'd have to watch my hands the whole time.
+soft|嗯。等你说疼的时候，我已经拉得太紧了。|Yes. By the time you tell me it hurts, I've already pulled too hard.
+E2|我明白了。今天就问到这儿。|I understand. That's all I'll ask today.
+# M10
+plain|六个空位。要是我把一个往前挪一点，冰锥能绕开前面的人吗？|Six empty places. If I move one forward a little, could I get a spike past someone in the way?
+E2|能。可他也会动。你得算他下一步往哪儿走，还得留出他往回退的地方……|Yes. But he can move, too. You have to work out his next step and leave room for him to fall back...
+plain|冰霜。|Ice.
+E2|嗯？|Yes?
+dry|假如那个人是我，你就不能先喊我一声吗？|If that person happens to be me, couldn't you just call out to me first?
+# M10Name|喊名字。谁听见谁应一声。
+plain|好。冰霜？|All right. Ice?
+# M10Echo
+E2|嗯？|Yes?
+dry|瞧，挺快的。|See? That was quick.
+# M10Duck|我听见自己的名字会回头。还是喊低头吧。
+E2|低头。|Duck.
+# M10Test
+dry|……你倒是先说一声要试。|You could've warned me we were practicing.
+# M10No|先别约。打起来我未必听得清。
+E2|那我还是等你让开。|Then I'll wait till you're clear.
+# M11
+soft|冰霜？|Ice?
+E2|嗯。|Yes?
+soft|……冰霜？|Ice?
+E2|我听得见。怎么了？|I can hear you. What's wrong?
+soft|没事。隔了这么久，我想知道你还会不会答得那么快。|Nothing. It's been a while. I wondered if you'd still answer that quickly.
+# M11River
+plain|这条路经过河边吗？|Does this road take us past the river?
+E2|想再试一回？|Want to try again?
+soft|想。你还教吗？|I do. Are you still willing to teach me?
+E2|我还想看。|I still want to watch.
+# M12|想学打水漂吗？
+E2|想。你扔石头的时候，是用哪根手指把它送出去的？|Yes. Which finger do you let the stone roll off?
+# M12Ice
+plain|你能让它一直在水面上走吧？|Couldn't you make it slide all the way across?
+E2|只要我先铺一点薄冰。所以我才想学。|If I lay down a little ice first. That's why I'm asking.
+# M12Fee|你教她那一课收多少，我就收多少。
+E2|我没收。|I didn't charge her.
+# M12Pay
+soft|收了。她要看我学。|She did. She wanted to watch me learn.
+# M12Stay|那我也一样。
+E2|……好。别走。我可能得试很久。|All right. Stay with me. This could take a while.
+# M12Rest|今天只想坐一会儿。
+E2|好。那我先挑块石头。|All right. I'll pick out a stone for later.
+# M12Seat
+dry|最平的那块留给我坐吧。|Save the flattest one for me to sit on.
+# M13|这一路上，什么最难学？
+soft|开口请人教我。|Asking someone to teach me.
+# M13Learn
+E2|你现在问得挺快的。|You're quick to ask now.
+dry|我得快一点。不然连我下一句要问什么，你都替我想好了。|I have to be. Give you a moment and you'll have my next question picked out for me.
+E2|我今天忍住了。|I managed to resist today.
+soft|嗯。我看见你忍了。|I know. I saw you trying.
+# M13Rope|这一路上，什么最难学？
+E2|想好一个问题，先不问。|Thinking of a question and keeping it to myself.
+# M13Road
+plain|你现在就有一个？|Have you got one now?
+E2|嗯。|I have.
+soft|今天可以问。|Go on, then.
+E2|明早你想走哪条路？|Which road would you like to take tomorrow?
+soft|……沿河那条吧。|The one along the river.
+# M14|要是有人把我堵在门口，你们会怎么帮我？
+E2|我会把门封上。|I'd seal the door.
+# M14Door
+plain|你会把我们三个跟它一块儿关在里面。|You'd lock all three of us in there with it.
+E2|封前面那扇。|The door in front of us.
+plain|……前面哪儿还有门？|What door? There's nothing in front of us.
+E2|我能给它做一扇。|I could make one.
+E2|我挡一下。你带人走。|I'll take the first blow. You get us out.
+soft|你给我留了两只手带人出去，给自己留了什么？|That leaves me both hands to get someone out. What does it leave you?
+E2|我能收得回来。|I can draw the ice back.
+plain|这我倒想听听。|Now that I'd like to hear.
+# M15|你说的那扇门，能摆给我看看吗？
+plain|想象一下。桌上三只杯子，你那只在最前面。匙柄是她的冰墙。|Picture three cups on a table. Yours is out in front. The handle of a spoon is her wall of ice.
+# M15Cups
+E2|你先把那只杯子松开。|You'd have to let go of that cup first.
+plain|我得随时准备把人往外拉。|I have to be ready to pull someone out.
+E2|你看。你也没给自己留手。|See? Your hands are full, too.
+plain|好吧。我在你右边，冰霜在左边。你打算站哪儿？|Fine. I'm on your right. Ice is on your left. Where do you want to stand?
+# M16Move|我退到冰霜旁边，给你们让路。
+E2|你一退，我就能把整道墙放在你前面。|As soon as you step back, I can put the whole wall in front of you.
+# M16Back
+plain|等一下。你平常怎么把它收回来？|Wait. How do you usually draw it back?
+E2|从最远的地方开始，一点一点松开。|I start at the far end and let go a little at a time.
+plain|从你脚下开始。|Start at your feet.
+E2|……那我能边退边收。|Then I could do it as I back away.
+dry|嗯。我喜欢边退边做的事。|I like things I can do while backing away.
+E2|我从来都是站在原地，等它全散完。|I've always stood still until the last of it was gone.
+soft|看出来了。所以我才一直想回去拉你。|I noticed. That's why I keep wanting to go back for you.
+# M16Gap|冰墙留一道缝。让它从咱们都能看见的地方过。
+E2|留一道缝，我就得顾两边。左边先挨一下，右边会跟着裂。|With a gap I'd have two sides to watch. One blow on the left and the right would crack too.
+# M16Catch
+plain|那就让它裂。|Let it crack.
+E2|碎冰会往咱们这边飞。|The pieces would fly straight at us.
+plain|要是我在这一头接呢？|What if I catch them on this side?
+E2|你想跟我接同一块冰？|You want us both to hold the same piece of ice?
+plain|我接得住多少？|How much could I hold?
+E2|……我不知道。|I don't know.
+soft|好。那咱们先拿一小片试。|Good. Let's try one little piece first.
+# M16Listen|先听你们的。你们会怎么办？
+E2|要是你还在另一边，我不会把门封死。|If you're still on the other side, I'm leaving the door open.
+# M16Wait
+plain|巧了。我也在等你过来。|Funny. I was waiting for you to come through.
+E2|那咱们两个要等多久？|How long are we going to wait?
+dry|等门口那位自己把事情办完吧。|Until the one in the doorway takes care of it all, I suppose.
+# M17|今天找个地方试一片冰？
+E2|一片。看我松手。|One piece. Watch my hand.
+# M17Drop
+plain|准备好了。|I'm ready.
+E2|第二片怎么了？|What happened to the second one?
+plain|我没接。|I let it fall.
+E2|你明明来得及。|You had time to catch it.
+soft|你说一片。|You said one.
+E2|我看你接得稳，就想看看两片行不行。|You held it so steady. I wanted to see if you could manage two.
+dry|我知道。两片接住以后你就想试三片。|I know. And if I caught two, you'd want to try three.
+# M17Ask|先问她一声。
+E2|瑟拉娜，你愿意试两片吗？|Serana, would you like to try two?
+# M17Stop
+soft|今天不想。|Not today.
+E2|好。|All right.
+# M17End|今天就到这里。
+soft|好。刚才那一片倒是挺漂亮的。|All right. That first one was lovely, though.
+# M17Self
+E2|我忘了先问你。今天还想练吗？|I forgot to ask you. Do you want to keep going?
+soft|今天到这儿吧。|Let's leave it there for today.
+# M18|那天你们各自在担心什么？
+soft|你站在最前面。我伸手就能拉到你。|You were right in front. I could reach out and grab you.
+# M18Door
+E2|我担心到时候三个人都挤在门里。|I was worried we'd all get stuck in the doorway.
+plain|那你想让谁先走？|Who would you send through first?
+E2|离门最近的那个。先出去，才有地方转过身来接人。|Whoever's closest. Once you're through, there's room to turn and help the others.
+# M18Last|那谁接最后一个？
+E2|先出去的那个。|The first one through.
+# M18First
+soft|……好吧。那我先走一回。|All right. I'll go first for once.
+E2|你愿意走在我前面了？|You'll go ahead of me?
+soft|嗯。你可得让我接着你。|Yes. But you have to let me catch you.
+# M18Rear|我习惯殿后。
+soft|行。那我过了门就回头。|Fine. I'll turn around as soon as I'm through.
+# M18Decide|到时候再说。
+E2|嗯。换一扇门，站的地方也会变。|Fair enough. Another door, another place to stand.
+# M19Move
+E2|我想通了。下回从脚下开始收。我想早点出去，亲眼看看你们怎么样了。|I'll start at my feet next time. I want to get out sooner and see for myself how you two are doing.
+soft|那你一出来就能看见我了。|Then you'll see me as soon as you step outside.
+# M19Count
+E2|都出来了？|Everyone out?
+plain|你自己数。|Count us.
+E2|一、二……|One, two...
+soft|还有你。你又把自己落下了。|And you. You left yourself out again.
+# M19Gap
+soft|今天我想试两片。|I'd like to try two today.
+E2|你想先接哪一片？|Which one do you want to catch first?
+plain|第二片。|The second.
+E2|那第一片呢？|What about the first?
+dry|你接。换我往下放。|You catch it. My turn to let go.
+# M20|那道门，后来想好怎么做了吗？
+E2|门得看地方。倒是有一件事，我想我们俩都想到了。|The door depends on the place. There's one thing I think we both thought of, though.
+# M20Kitchen
+plain|下回进一间屋子，我先找找有没有第二扇门。|Next time we walk into a room, I'm looking for a second door.
+E2|我进来的时候也想过这件事。|I had the same thought on the way in.
+plain|那你看过了？|Did you look?
+E2|没有。刚好端菜了。|No. The food arrived.
+# M21Ward|要是那层光散了，门口还有人，你想让冰霜站哪儿？
+E2|我会绕到她背后。|I'd circle around behind her.
+# M21Frost|地方这么窄，你们平常怎么给对方让路？
+E2|我往她身后绕。冰锥从她肩膀外面过去。|I go around behind her. The spikes pass just outside her shoulders.
+# M21Step
+plain|好。那我要是也想往后挪一步呢？|Right. What if I want to take a step back?
+E2|……你会踩到我。|You'd step on me.
+dry|我穿的这双靴子，踩着可疼了。|You really don't want me stepping on you in these boots.
+# M22Blood
+E2|你不用看也知道我站在哪儿吧？|You know where I'm standing without looking, don't you?
+plain|我为什么会知道？|Why would I?
+E2|我闭上眼睛都知道我的冰锥在哪儿。我以为你施法的时候也能……|I could tell you where my spikes are with my eyes closed. I thought when you cast a spell you could...
+plain|闭着眼睛找到你？|Find you with my eyes closed?
+E2|嗯。|Yes.
+dry|你的冰锥里，有哪一枚会自己拿主意，忽然绕到你身后去？|How many of your spikes decide on their own to sneak up behind you?
+# M22Ice
+E2|我以为你能听出我的脚步。|I thought you'd know my footsteps.
+dry|穿着那双靴子走雪地，说不定。打起来可难了。|In those boots, on snow, maybe. In a fight? That's a little harder.
+# M22Help|那你想让我怎么帮？
+soft|你离开我看得见的地方以前，出一声就行。只要我听得出是你。|Say something before you slip out of sight. Anything, as long as I know it's you.
+# M22You
+E2|那我呢？|What about me?
+soft|你也一样。尤其是你。|You too. Especially you.
+# M22Alone|你们自己商量吧。
+E2|好。瑟拉娜，你想让我站哪儿？|All right. Serana, where would you like me to stand?
+# M22Ask
+soft|站哪儿都行。你从我旁边过去的时候，告诉我一声。|Wherever you like. Just tell me when you're passing by.
+# M22Pass|别谈刚才的事了。
+soft|好。听你的。|All right. We'll leave it there.
+# M23|先试一句，看看你能不能听出来。
+plain|好。你走吧。|All right. Go ahead.
+# M23Try
+plain|冰霜？|Ice?
+E2|我在想该说什么。|I'm trying to think of something to say.
+plain|你刚才那句就很好。|What you just said was fine.
+E2|打起来的时候，我从你背后过去，跟你说「我在想该说什么」？|In a fight, you want me to walk behind you and say, I'm trying to think of something to say?
+dry|至少我一下就知道是你了。|Well, I'd know it was you right away.
+# M23Name|光叫名字不行？
+E2|我喊她，她会答。可这回我不想让她再腾出工夫答我。|If I call her name, she'll answer. This time I don't want her to have to spare a breath for me.
+# M23Duck|那句「低头」呢？
+dry|那句留着。我可不想你们每回从我旁边经过，我都得弯一次腰。|Save that one. I'd hate to duck every time one of you walked past me.
+# M23Excuse|说一声「借过」。
+E2|借过。|Coming through.
+# M23Market
+dry|听着像我们正挤在集市上。|Sounds like we're in the middle of a crowded market.
+E2|集市上也用得着。|It'll work there, too.
+# M23Behind|说「背后是我」。
+E2|背后是我。|It's me behind you.
+# M23Back
+soft|好。我就知道那一步能不能退了。|Good. Then I'll know whether I can take that step back.
+# M23Go|让冰霜自己挑吧。
+E2|那就……我过去了。|Then... I'm passing by.
+# M23Private
+plain|想好要说什么了吗？|Decided what to say yet?
+E2|我过去了。|I'm passing by.
+# M23Good
+soft|就这句吧。|I like that one.
+# M24Market
+E2|借过。|Coming through.
+dry|请。|After you.
+# M24Back
+E2|背后是我。|It's me behind you.
+plain|知道了。|I know.
+# M24Go
+E2|我过去了。|I'm passing by.
+soft|嗯。|All right.
+# M24Ask|刚才定的那一句，真能管用？
+soft|得等真走到那一步。可她肯先跟我商量这件事，我挺高兴的。|We'll see when it happens. I'm glad she asked me first, though.
+# M25|你说尤其是冰霜。为什么？
+plain|你知道她最让我头疼的地方吗？|You know what drives me mad about her?
+# M25Guess|她问得太仔细？
+soft|她要是真问出口倒好了。有时候她已经想好三个答案，挑了个最像真的，就照着那个去做了。|I wish she'd ask. Sometimes she comes up with three answers, picks the likeliest one and acts on it.
+# M25Listen|那这次呢？
+soft|这回我都准备好跟她争了。结果她只是在想，下次该跟我说哪一句。|This time I was ready for an argument. And there she was, just trying to find the right words for next time.
+# M25Tell|我替你告诉她？
+soft|替我说一句，多谢她肯问我。别的我自己来。|Tell her I said thank you for asking. I'll tell her the rest myself.
+# M25Self|这话该让她也听听。
+soft|嗯。我自己说。你先别替我开头。|I know. I'll tell her. Just let me start the conversation.
+# M26Ice|换成你，能听出她的脚步吗？
+E2|能。……等一下。我刚才想到的，是只有她和我走在一起的时候。|Yes. Wait. I was thinking of the two of us walking alone.
+# M26Easy|那当然好认。
+E2|嗯。刚才我也觉得自己答得太快了。|Yes. I thought I answered that a little too quickly.
+# M26Blood|你以前怎么知道瑟拉娜要往哪儿走？
+E2|我不知道。闭上眼睛也能找到的，是冰锥。我把她也算进去了。|I didn't. It's the spikes I can find with my eyes closed. I counted her in with them.
+# M26Seven|我还以为她是第七枚。
+E2|第七枚可难管了。嫌冷，嫌吵，还会自己挑路。|The seventh one's a handful. Too cold, too noisy, and she picks her own way.
+# M26Way|你不喜欢她挑的路吗？
+E2|……我挺喜欢她挑的路。|I rather like the roads she picks.
+# M26Wrong|你看错过她几回？
+E2|我知道的，有一回。得让她知道，随时都能说我错了。|Once that I know of. I want her to know she can always tell me when I'm wrong.
+# M26Two|你看错过她几回？
+E2|两回。还有一次，我没问她就多放了一片冰。|Twice. I let go of an extra piece of ice once, without asking her.
+# M26Thanks|她让我谢谢你，愿意先问她。
+E2|她真这么说的？……那我还想问她一件事。|She said that? There's one more thing I'd like to ask her, then.
+# M27Self
+soft|冰霜，你上回站在那儿想了半天。|Ice, you stood there thinking for quite a while the other day.
+E2|我怕说得太长。|I was afraid I'd say too much.
+soft|我喜欢你肯停下来想。|I liked that you stopped to think about it.
+# M27Tell
+E2|我还想请你帮个忙。|Could I ask you one more favor?
+soft|你说。|Go ahead.
+# M27Open
+plain|今天轮到你了。|Your turn today.
+E2|轮到我什么？|My turn for what?
+soft|我说过我想让你怎么做了。你呢？|I've told you what I'd like you to do. What about you?
+# M27Wish
+E2|我看着前头的时候，也想知道你还在旁边。你能不能也说一句？|When I'm looking ahead, I'd like to know you're still beside me. Could you say something, too?
+soft|好。|I will.
+# M27Me|那我说什么？
+soft|你平常怎么叫我们，就怎么叫。|Just say what you usually say to us.
+# M27Leave|走了？
+plain|这就走？|Already?
+# M27Joke
+E2|刚才那句是试给我们听的。|That was just a demonstration.
+# M27End
+soft|冰霜。|Ice.
+E2|嗯？|Yes?
+soft|我想不出该说什么。|I can't think of anything to say.
+E2|刚才那句就很好。|What you just said was fine.
+# M27Short
+soft|我在这儿。|I'm here.
+E2|听见了。|I hear you.

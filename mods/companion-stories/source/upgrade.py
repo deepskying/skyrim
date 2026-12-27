@@ -1,6 +1,6 @@
 """Upgrade the two components in place without changing profiles or standalone follower files."""
 from datetime import datetime
-import os, io, wave
+import os
 import shutil
 import subprocess
 import zipfile
@@ -19,7 +19,7 @@ def prepare():
     for plugin, folder in mods.items():
         root = MO / "mods" / folder
         assert root.resolve() == root
-        with zipfile.ZipFile(OUT / (plugin + "-0.3.1.zip")) as old, zipfile.ZipFile(
+        with zipfile.ZipFile(OUT / (plugin + "-0.3.2.zip")) as old, zipfile.ZipFile(
             OUT / (plugin + "-" + VERSION + ".zip")
         ) as new:
             names=set(old.namelist())
@@ -28,7 +28,7 @@ def prepare():
                 return {fid: (kind, flags, body) for kind, fid, flags, body in
                         records(pack.read(plugin + ".esp")) if kind != "TES4"}
             before, after = index(old), index(new)
-            assert before == after
+            assert before.items() <= after.items()
             print(plugin, len(before), "original records unchanged")
             for entry in new.namelist():
                 target = root / entry
@@ -36,21 +36,20 @@ def prepare():
                 prior = old.read(entry) if entry in names else None
                 data = new.read(entry)
                 if prior is None:
-                    assert entry.startswith("Sound/Voice/CompanionStories.esp/") and entry.endswith(".lip")
-                    assert entry[:-4]+".wav" in names
+                    assert entry.startswith("Sound/Voice/CompanionStories.esp/") and entry.endswith((".lip",".wav"))
+                    assert all(entry[:-4]+ext in new.namelist() and entry[:-4]+ext not in names
+                               for ext in (".wav",".lip"))
                 installed = target.read_bytes() if target.exists() else None
                 assert installed in (prior, data), target
-                if prior and prior != data and entry.endswith((".wav", ".lip", ".seq")):
-                    assert entry.endswith(".wav") and entry[:-4]+".lip" not in names, entry
-                    with wave.open(io.BytesIO(prior)) as w:
-                        assert not any(w.readframes(w.getnframes())), entry
+                if prior is not None and entry.endswith((".wav", ".lip", ".seq")):
+                    assert prior == data, entry
                 if installed != data:
                     changes[target] = installed, data
     meta = MO / "mods" / mods["CompanionStories"] / "meta.ini"
     raw = meta.read_bytes()
     version = b"version=" + VERSION.encode()
-    if b"version=0.3.1" in raw:
-        changes[meta] = raw, raw.replace(b"version=0.3.1", version)
+    if b"version=0.3.2" in raw:
+        changes[meta] = raw, raw.replace(b"version=0.3.2", version)
     else:
         assert version in raw
     return changes
@@ -61,7 +60,7 @@ def apply(changes):
     if not changes:
         verify(True)
         return
-    backup = MO.parent / "mod-backups" / datetime.now().strftime("CompanionStories-before-032-%Y%m%d-%H%M%S")
+    backup = MO.parent / "mod-backups" / datetime.now().strftime("CompanionStories-before-040-%Y%m%d-%H%M%S")
     backup.mkdir()
     print("Backup", backup, flush=True)
     for path, (old, data) in changes.items():

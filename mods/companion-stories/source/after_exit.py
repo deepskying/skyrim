@@ -2,7 +2,7 @@
 import sys
 import time
 from datetime import datetime
-from upgrade import offline, prepare, apply
+from upgrade import offline, prepare, apply, VERSION
 
 if __name__ == "__main__":
     if not __debug__:
@@ -18,4 +18,4 @@ if __name__ == "__main__":
             break
     print(datetime.now(), "Applying verified update", flush=True)
     apply(changes)
-    print(datetime.now(), "Completed 0.3.2", flush=True)
+    print(datetime.now(), "Completed", VERSION, flush=True)

@@ -138,6 +138,10 @@ Span extraScene(bool later, bool inside, bool ambient)
 void setup(Span a)
 {
     const char *text = nullptr;
+    if (a.first == M07See.first || a.first == M07Foam.first)
+        text = "一片叶子在水面打了个转，露出浅色的背面。";
+    if (a.first == M20Kitchen.first)
+        text = "热腾腾的饭菜端上了桌。";
     if (a.first == 续口音.first)
         text = "一位路人含混地打了声招呼。";
     if (a.first == 续银耳环.first)

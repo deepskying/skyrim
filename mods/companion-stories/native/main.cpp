@@ -58,6 +58,7 @@ A *actor(ID id)
 }
 #include "travel.inl"
 #include "magic.inl"
+#include "lessons.inl"
 void options(bool show)
 {
     for (auto span : {归途, 共情, 辩解, 担心, 手伤, 重逢, 左边, 自省, 赠礼, 暂停, 回家})
@@ -82,6 +83,10 @@ void options(bool show)
 }
 void reset()
 {
+    memory = {};
+    context = {};
+    journey = {};
+    closeLessons();
     magic = {};
     obs = {};
     reply = {};
@@ -121,7 +126,9 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
             return ok;
         if (cs && end && id >= cs + firstMagic && id <= cs + lastMagic)
             magicChoice(id - cs, who);
-        if (cs && id > cs && id <= cs + lastMagic && play.pending && id == cs + play.pending)
+        if (cs && end && !play.pending)
+            lessonChoice(id, who);
+        if (cs && play.pending && id == cs - 0xa00 + infoID[play.pending])
         {
             if (!end)
             {
@@ -134,20 +141,28 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
                 m.done[play.pending] = true;
             else if (play.pending < firstMagic)
                 travel.heard[play.pending] = true;
-            else
+            else if (play.pending <= lastMagic)
                 magic.heard[play.pending - firstMagic] = true;
+            else
+                memory.finish(play.pending, days());
+            if (play.pending == M17Drop.first)
+                RE::DebugNotification("瑟拉娜接住了第一片碎冰。第二片落在了地上。");
             spdlog::info("CS heard {}", play.pending);
             if (play.pending == play.last)
             {
-                if (play.pending >= firstMagic)
+                if (play.pending >= firstMagic && (play.pending <= lastMagic ||
+                    play.last == M09.last || play.last == M10.last || play.last == M27Wish.last))
                 {
+                    obs.ward = false;
                     obs.seen = {};
                     if (reply.last == play.pending)
                         reply = {};
                 }
                 travel.preferNew = play.pending <= 101;
+                m.cooldown = play.last == M21Step.last || play.last == M27Open.last ||
+                             play.last == M23Private.last || play.last == M27Tell.last ||
+                             play.last == M27Self.last ? 2 : 34;
                 play = {};
-                m.cooldown = 34;
             }
             else
             {
@@ -335,6 +350,8 @@ void tick(RE::PlayerCharacter *p)
     }
     options((!promiseState || phase == 4) && finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
     if (promiseState && phase != 2 && phase != 4) {
+        closeLessons();
+        context = {};
         if (play.next) cancel();
         return;
     }
@@ -342,6 +359,8 @@ void tick(RE::PlayerCharacter *p)
     auto location = p->GetCurrentLocation();
     ID place = location ? location->GetFormID() : 0;
     bool castle = place == dg + 0x4c20 || place == dg + 0x357d || place == dg + 0x357e;
+    bool gate = !inside && entrance && p->GetWorldspace() && p->GetWorldspace() == entrance->GetWorldspace() &&
+                (entrance->GetPosition() - p->GetPosition()).Length() < 1850;
     bool later = finished && !castle && nearPlayer(s) && s->IsPlayerTeammate();
     bool escorting = !finished && !m.witnessed && escort->IsRunning() && escort->GetCurrentStageID() >= 5 &&
                      escort->GetCurrentStageID() < 20;
@@ -362,6 +381,7 @@ void tick(RE::PlayerCharacter *p)
                          !p->IsSneaking() && !p->GetCurrentScene());
         }
     }
+    lessonOptions(p, b, s, finished && !castle && !gate, party, later, inside);
     if (!cs || (!later && !escorting))
     {
         play = {};
@@ -400,8 +420,6 @@ void tick(RE::PlayerCharacter *p)
     auto loc = p->GetCurrentLocation();
     bool crypt =
         (loc && loc->GetFormID() == dg + 0x4ee8) || cell->GetFormID() == dg + 0xeb7 || cell->GetFormID() == dg + 0xeb8;
-    bool gate = !inside && entrance && p->GetWorldspace() && p->GetWorldspace() == entrance->GetWorldspace() &&
-                (entrance->GetPosition() - p->GetPosition()).Length() < 1850;
     // Never finish a mainland conversation over the handoff or replay an obsolete prompt.
     if (play.next && ((gate && play.last != 门.last) || (!gate && play.last == 门.last) ||
                       (play.last >= firstMagic && !later && (m.coast || m.door || (m.ask && !m.agreed && !m.declined))) ||
@@ -425,6 +443,8 @@ void tick(RE::PlayerCharacter *p)
             return;
         }
         auto scene = later ? magicScene(false) : selectScene(crypt, inside, gate);
+        if (later && lessonsReady && !scene.first)
+            scene = LessonRules{memory, context}.next();
         if (later && !scene.first)
         {
             if ((magic.done(补位) || magic.done(补位短)) && !m.done[冰.first])
@@ -434,7 +454,14 @@ void tick(RE::PlayerCharacter *p)
         }
         if (!scene.first)
             return;
-        if (scene.first >= firstMagic)
+        closeLessons();
+        if (scene.first >= M06.first)
+        {
+            magicOptions(false);
+            while (scene.first < scene.last && memory.heard[scene.first - M06.first])
+                ++scene.first;
+        }
+        else if (scene.first >= firstMagic)
         {
             magicOptions(false);
             // A new qualifying observation can resume an interrupted exchange.
@@ -494,19 +521,27 @@ void message(SKSE::MessagingInterface::Message *event)
     if (d->LookupModByName(shared))
     {
         cs = d->LookupFormID(0xa10, shared) - 16;
-        for (int i = 16; i <= lastMagic; i++)
+        for (int i = 16; i < int(std::size(seranaLine)); i++)
         {
             if (i >= 102 && i <= 107)
                 continue;
-            topics[i] = d->LookupForm<RE::TESTopic>((i >= 256 ? 0xb00 : 0x900) + i, shared);
+            topics[i] = d->LookupForm<RE::TESTopic>(topicID[i], shared);
         }
         auto events = RE::ScriptEventSourceHolder::GetSingleton();
         magicReady = std::all_of(topics + firstMagic, topics + lastMagic + 1, [](auto t){ return t != nullptr; });
         for (size_t i = 0; i < prompts.size(); ++i)
             questions[i] = d->LookupForm<RE::TESGlobal>(0xc00 + prompts[i].first, shared);
         magicOptions(false);
+        lessonsReady = magicReady && std::all_of(topics + M06.first, std::end(topics), [](auto t){ return t != nullptr; });
+        for (size_t i = 0; i < lessonPrompts.size(); ++i)
+        {
+            lessonGates[i] = d->LookupForm<RE::TESGlobal>(gateID[lessonPrompts[i].first], shared);
+            lessonsReady &= lessonGates[i] != nullptr;
+        }
+        closeLessons();
         if (magicReady && sn)
         {
+            wardEffect = d->LookupFormID(0x90c, "SeranaNocturne.esp");
             drainEffect = d->LookupFormID(0x907, "SeranaNocturne.esp");
             absorbEffect = d->LookupFormID(0x912, "SeranaNocturne.esp");
             feastEffect = d->LookupFormID(0x90b, "SeranaNocturne.esp");
@@ -519,7 +554,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, version 0.3.1", cs != 0, magicReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.0", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)
@@ -541,12 +576,15 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
         s->WriteRecord(0x42535231, 1, m);
         s->WriteRecord(0x42535232, 1, travel);
         s->WriteRecord(0x42535233, 1, magic);
+        s->WriteRecord(0x42535234, 1, memory);
     });
     io->SetLoadCallback([](IO *s) {
         reset();
         uint32_t type, v, len;
         while (s->GetNextRecordInfo(type, v, len))
         {
+            if (type == 0x42535234 && v == 1 && len == sizeof(memory) && s->ReadRecordData(memory) != sizeof(memory))
+                memory = {};
             if (type == 0x42535233 && v == 1 && len == sizeof(magic) && s->ReadRecordData(magic) != sizeof(magic))
                 magic = {};
             if (type == 0x42535232 && v == 1 && len == sizeof(travel) && s->ReadRecordData(travel) != sizeof(travel))

@@ -6,7 +6,7 @@ sys.path.insert(0,str(ROOT.parent/"bing-shuang/source"))
 from build import sub, z, p, record, records, group
 import lips, csv
 
-VERSION="0.3.2"
+VERSION="0.4.0"
 
 # Retain all original record IDs. Match the new subtitles to the recorded takes.
 extra={}
@@ -52,7 +52,8 @@ titles={
     "回家":"先回去看你母亲吧。",
 }
 choices={}
-for line in (ROOT/"source/magic.txt").read_text("utf-8-sig").splitlines():
+scripts = [(ROOT/f"source/{name}.txt").read_text("utf-8-sig") for name in ("magic", "lessons")]
+for line in "\n".join(scripts).splitlines():
     if line.startswith("# "):
         scene,_,prompt=line[2:].partition("|")
         assert scene not in groups
@@ -65,14 +66,21 @@ for line in (ROOT/"source/magic.txt").read_text("utf-8-sig").splitlines():
         key=f"CS{len(rows)+1:03}"
         groups[scene].append(key)
         rows[key]=(cn,en,style)
-assert all(len(groups[k])==1 for k in choices) and len(rows)==346
+assert all(len(groups[k])==1 for k in choices) and groups["M06"][0]=="CS347" and len(rows)==567
 
-def magic_audio():
-    folder=OUT/"Batch04"
+def forms(n):
+    # Preserve CS001–511. Reuse free slots below the first shared topic for later DIALs.
+    assert 1 <= n <= 592
+    if n >= 512:
+        return tuple(BASE+x+n-512 for x in (0x810,0xf00,0xd00,0xe00))
+    return tuple(BASE+x+n for x in ((0x900,0xa00,0xb00,0xc00) if n<256 else (0xb00,0xa00,0xc00,0xd00)))
+
+def magic_audio(batch=4):
+    folder=OUT/f"Batch{batch:02}"
     lips.BUILD=folder
     lips.CACHE=folder/"lips"
     lips.TAKES=folder/"takes"
-    keys=[k for k in rows if int(k[2:])>=273]
+    keys=[k for k in rows if (273<=int(k[2:])<=346 if batch==4 else int(k[2:])>=347)]
     with ThreadPoolExecutor(4) as pool:
         return dict(zip(keys,pool.map(lambda k:lips.generate(k,rows[k][1]),keys),strict=True))
 
@@ -90,13 +98,10 @@ def make(main,files):
         for run in runs:
             n=int(run[0][2:])
             ser=rows[run[0]][2]!="E2"
-            d,i,g,b=(BASE+x+n for x in (0x900,0xa00,0xb00,0xc00))
-            if n>=256: d+=0x200  # avoid legacy INFO slots
+            d,i,g,b=forms(n)
             ed=f"{tag}N{n:03}"
             dial=sub("EDID",z(ed))
             custom=main or scene in choices
-            if scene in choices:
-                g,b=BASE+0xd00+n-256,BASE+0xe00+n-256
             if custom:
                 chunks["GLOB"].append(record("GLOB",g,0,sub("EDID",z(ed+"Gate"))+sub("FNAM",b"f")+sub("FLTV",p(0))))
                 chunks["DLBR"].append(record("DLBR",b,0,sub("EDID",z(ed+"Branch"))+sub("QNAM",p(QUEST))+sub("TNAM",p(0))+sub("DNAM",p(1))+sub("SNAM",p(d))))
@@ -117,7 +122,7 @@ def make(main,files):
             chunks["DIAL"].append(record("DIAL",d,0,dial)+group(p(d),7,record("INFO",i,0,info)))
     body=b"".join(group(k.encode(),0,b"".join(v)) for k,v in chunks.items() if v)
     count=len(list(records(body)))+sum(bool(v) for v in chunks.values())+len(chunks["DIAL"])
-    head=sub("HEDR",st.pack("<fII",1.7,count,0xf00))+sub("CNAM",z("Companion Stories "+VERSION))
+    head=sub("HEDR",st.pack("<fII",1.7,count,0xfff))+sub("CNAM",z("Companion Stories "+VERSION))
     for m in ["Skyrim.esm","Dawnguard.esm","BingShuang.esp"]:
         head+=sub("MAST",z(m))+sub("DATA",bytes(8))
     assets[name+".esp"]=record("TES4",0,0x200,head)+body
@@ -133,6 +138,9 @@ if __name__=="__main__":
     header="constexpr bool seranaLine[]={false,"+",".join(str(int(v[2]!="E2")) for v in rows.values())+"};\n"
     for title,keys in groups.items():
         header+=f"constexpr Span {title}{{{int(keys[0][2:])},{int(keys[-1][2:])}}};\n"
+    header+="constexpr std::array lessonPrompts{"+",".join(k for k in choices if k.startswith("M"))+"};\n"
+    for name,idx in (("topicID",0),("infoID",1),("gateID",2)):
+        header+=f"constexpr unsigned {name}[]={{0,"+",".join(hex(forms(n)[idx]-BASE) for n in range(1,len(rows)+1))+"};\n"
     (OUT/"lines.h").write_text(header,encoding="utf8")
     if "--header" in sys.argv:
         sys.exit()
@@ -140,6 +148,7 @@ if __name__=="__main__":
         old=[k for k in rows if k not in extra and int(k[2:])<273]
         files=dict(zip(old,pool.map(lambda k:lips.generate(k,rows[k][1]),old)))
     files.update(magic_audio())
+    files.update(magic_audio(5))
     if "--lips" not in sys.argv:
         make(True,files)
         make(False,files)

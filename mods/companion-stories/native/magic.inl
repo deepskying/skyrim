@@ -2,7 +2,7 @@
 // partial cast, location, pending reply or dialogue menu through a load.
 constexpr int firstMagic = 虹吸.first;
 constexpr int lastMagic = 赶路.last;
-static_assert(lastMagic + 1 == std::size(seranaLine));
+static_assert(lastMagic + 1 == M06.first);
 constexpr std::array prompts{旁观, 回看, 两门, 旁听, 赶路};
 struct MagicMemory
 {
@@ -16,10 +16,10 @@ struct Observation
     lessons::Rack rack;
     lessons::Evidence seen;
     float age{}, idle{};
-    bool combat{};
+    bool combat{}, ward{};
     ID cell{};
 } obs;
-ID drainEffect{}, absorbEffect{}, feastEffect{};
+ID wardEffect{}, drainEffect{}, absorbEffect{}, feastEffect{};
 RE::TESGlobal *questions[std::size(prompts)]{};
 Span reply{};
 bool magicReady{};
@@ -37,9 +37,9 @@ struct Witness : RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
                                          RE::BSTEventSource<RE::TESMagicEffectApplyEvent> *) override
     {
         constexpr auto next = RE::BSEventNotifyControl::kContinue;
-        if (!e || !loaded || !magicReady || magic.done(虹吸) || !e->caster || !e->target ||
+        if (!e || !loaded || !magicReady || !e->caster || !e->target ||
             e->caster->GetFormID() != dg + 0x2b74 ||
-            (e->magicEffect != drainEffect && e->magicEffect != absorbEffect && e->magicEffect != feastEffect))
+            (e->magicEffect != wardEffect && e->magicEffect != drainEffect && e->magicEffect != absorbEffect && e->magicEffect != feastEffect))
             return next;
         auto b = actor(bing), s = actor(dg + 0x2b74);
         if (!nearPlayer(b) || !b->IsPlayerTeammate() || !nearPlayer(s) || !s->IsInCombat() ||
@@ -48,6 +48,8 @@ struct Witness : RE::BSTEventSink<RE::TESMagicEffectApplyEvent>
             obs.siphon = {};
             return next;
         }
+        if (e->magicEffect == wardEffect && e->target.get() == s)
+            obs.ward = true;
         if (e->magicEffect == drainEffect && e->target.get() == s)
             obs.siphon.begin();
         if (e->magicEffect == absorbEffect && obs.siphon.active)
@@ -101,7 +103,10 @@ void observeFight(A *b, A *s, bool fighting, ID cell)
         obs.siphon = {};
         obs.idle += .25f;
         if ((obs.age += .25f) > 150.f)
+        {
             obs.seen = {};
+            obs.ward = false;
+        }
         return;
     }
     if (!obs.combat)
@@ -112,7 +117,7 @@ void observeFight(A *b, A *s, bool fighting, ID cell)
             obs.seen.blood = false;
     }
     obs.age = obs.idle = 0;
-    if (magic.done(补位短) || magic.done(改咒) || !visible(s, b))
+    if (!visible(s, b))
     {
         obs.rack = {};
         return;
