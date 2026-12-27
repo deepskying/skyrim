@@ -38,10 +38,10 @@ enum Spell {
     SpellCount
 };
 constexpr bool selfCast(int i) { return i < Damage; }
-enum Model { Bolt, Spear, Seal, Hex, Chain, Stream, Shell, Smoke, Drop, Soul, BloodChain, VolleySeal, VolleyBand, ModelCount };
+enum Model { Bolt, Spear, Seal, Hex, Chain, Stream, Shell, Smoke, Drop, Soul, BloodChain, VolleyBand, ModelCount };
 constexpr const char *meshes[] = {"Bolt",  "Spear", "Seal", "Hex",  "Chain",     "Stream",
                                   "Shell", "Smoke", "Drop", "Soul", "BloodChain",
-                                  "VolleySeal", "VolleyBand"};
+                                  "VolleyBand"};
 static_assert(std::size(meshes) == ModelCount);
 std::array<RE::SpellItem *, SpellCount> spells{};
 std::array<RE::NiPointer<RE::NiNode>, ModelCount> models;
@@ -485,17 +485,18 @@ VolleyOrbit orbit(A *c, int i) {
     // The middle inscription counter-rotates. Keep the phase independent of actor
     // yaw so a sudden change of target does not whip the rings around her.
     constexpr float spacing = 2.0943951f;
+    constexpr float radii[] = {42.f, 63.f, 84.f};
     const float phase = i * spacing;
     const float yaw = phase + now * .13f;
     const float tilt = i == 1 ? .23f : .19f;
-    // Keep the same reference axis for all three inclinations and stagger the seals.
+    // Keep the same reference axis for all three inclinations and stagger the launch points.
     const float turn = phase + now * (i == 1 ? -.77f : .54f + .08f * i);
     const V normal{cosf(yaw) * sinf(tilt), sinf(yaw) * sinf(tilt), cosf(tilt)};
     const float bob = 2.1f * sinf(1.85f * now + phase);
     const V center = chest(c) + V{0, 0, -26.f + 23.f * i + bob};
-    // +X is the gap in VolleyBand. Use exactly the same transform as Scene::draw.
+    // Launch from local +X on the closed ring, using the same transform as Scene::draw.
     const V radial = direction(normal, turn) * V{1, 0, 0};
-    return {center, normal, radial, 56.f + i * 7.f, turn};
+    return {center, normal, radial, radii[i], turn};
 }
 void shoot(A *c, const Targets &ts) {
     if (b.volley <= now || now < b.fire)
@@ -516,10 +517,7 @@ void draw(A *c) {
     if (b.volley > now)
         for (int i = 0; i < 3; ++i) {
             const auto ring = orbit(c, i);
-            const float pulse = 1.f + .035f * sinf(3.f * now + i * 2.0943951f);
             scene.draw(VolleyBand, ring.center, ring.radius * .01f, ring.normal, ring.turn);
-            scene.draw(VolleySeal, ring.socket(), ring.radius * .0031f * pulse,
-                       ring.radial, (i == 1 ? -.32f : .22f + .09f * i) * now + i);
         }
     if (b.shieldEnd > now && b.shield > 0)
         scene.draw(Shell, p, 1, up, now);
@@ -791,7 +789,7 @@ void message(SKSE::MessagingInterface::Message *msg) {
         previous = vtable.write_vfunc(0xAD, update);
         ready = true;
         loaded = true;
-        spdlog::info("SeranaNocturne ready, version 1.1.2, ref {:x}", refID);
+        spdlog::info("SeranaNocturne ready, version 1.1.3, ref {:x}", refID);
         break;
     }
     case M::kPreLoadGame:
