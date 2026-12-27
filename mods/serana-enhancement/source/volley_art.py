@@ -40,15 +40,16 @@ def maps(band):
             np.maximum(star, r - .58),
             inscriptions(a * 24 / tau, (r - .74) * 4) * .235,
         ]) / .009
-    # White-hot ink surrounded by a red rim and a softer, wider red falloff.
+    # Neutral white strokes with a softer, less emissive white halo.
     ink = np.clip((1.3 - distance) * 1.65, 0, 1)
     halo = .70 * np.exp(-.44 * distance) + .30 * np.exp(-1.1 * distance)
     opacity = np.maximum(ink, halo)
     one = np.ones_like(x)
+    glow = .48 + .52 * ink
     for tag, channels in (
-        ("", (one, .018 + .982 * ink, .045 + .955 * ink, opacity)),
+        ("", (one, one, one, opacity)),
         ("_n", (.5 * one, .5 * one, one, .15 * one)),
-        ("_g", (one, ink, ink, one)),
+        ("_g", (glow, glow, glow, one)),
     ):
         yield tag, dds(np.stack(channels, axis=-1))
 
