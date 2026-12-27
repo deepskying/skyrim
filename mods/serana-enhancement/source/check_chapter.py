@@ -118,11 +118,13 @@ def check(archive):
         )
 
     assert all(
-        returns_to_stock(i) for i in [*range(1, 55), 381, 382, 383, *range(417, 423)]
+        returns_to_stock(i) for i in [*range(1, 55), 381, 382, 383, *range(417, 423), *range(516, 521)]
     )
     # No direct jump from an inquiry to the personal handover.
     parents = lambda i: {j for j, (_, _, _, edges) in routes.items() if str(i) in edges}
-    assert parents(105) == {94, 95, 469, 470} and parents(106) == {94, 95, 469, 470}
+    assert parents(105) == {94, 95} and parents(523) == {469, 470}
+    assert parents(106) == {94, 95, 469, 470}
+    assert routes[523][3] == routes[105][3] == ["107", "108"]
     assert parents(110) == {109, 380}
     for i in (83, 99, 100, 104, 106, 110, 111, 112, 348, 372, 377, 378):
         assert not routes[i][3]

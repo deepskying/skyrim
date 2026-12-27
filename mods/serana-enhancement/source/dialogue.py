@@ -14,8 +14,19 @@ QUEST = 0x03000800
 TOPIC, INFO, GATE, BRANCH = (0x03000000 + i for i in (0xA00, 0xB80, 0xD00, 0xE80))
 
 
+# One allocation table for both the creation pipeline and SKSE event decoding.
+ROAD = {}
+for line in (SOURCE.parent / "native/src/roads.def").read_text("ascii").splitlines():
+    if line.startswith("ROAD("):
+        slot, *ids = map(lambda v: int(v, 0), line[5:-1].split(", "))
+        ROAD[slot] = dict(zip((TOPIC, INFO, GATE, BRANCH), ids, strict=True))
+
+
 # Keep every 0.3.x ID stable. The second bank uses unused ranges below 0xA00.
 def fid(base, slot):
+    if slot in ROAD:
+        assert ROAD[slot][base]
+        return 0x03000000 + ROAD[slot][base]
     if 0 < slot < 384:
         return base + slot
     if 504 <= slot < 512:
@@ -42,30 +53,42 @@ def fid(base, slot):
     )
 
 
+ROAD_MOODS = {
+    key: (emotion, strength)
+    for emotion, strength, keys in [
+        (5, 18, "A21 A22 B32 B82 C04 D40 D43 D46 F04 H16 H23 I39 I44 J67 K14 K23 K39 K47 K51"),
+        (4, 20, "C14 D55 E25 H18 H21 J30 J32 K45"),
+        (7, 16, "A27 B39 C02 E14 H14 J33 J61 K35 K49"),
+        (6, 17, "F12 J65 K21"),
+    ]
+    for key in keys.split()
+}
+
 WAKE = 416
 WAKE_OPTIONS = (417, 418, 419, 420)
 WAKE_STEM = "dlc1vq01rn_dlc1vq01seranao_000008a0_1"
 
 
 def opening(slot):
-    return slot <= 54 or slot in (381, 382, 383) or 416 <= slot <= 422
+    return slot <= 54 or slot in (381, 382, 383) or 416 <= slot <= 422 or 516 <= slot <= 520
 
 
 EXTRA = {
-    0xB668: [1, 6, 383],
+    0xB668: [1, 6, 383, 516],
     0x1195E: [421],
-    0x11965: [12],
-    0x11972: [12],
-    0x1197C: [12],
+    0x11965: [12, 517, 518],
+    0x11972: [12, 517, 518],
+    0x1197C: [12, 517, 518],
     0x11977: [7, 11, 14, 15, 19, 26, 30, 422, 381, 382],
     0x1196F: [7, 11, 14, 15, 19, 26, 30, 422, 381, 382],
     0x11962: [13, 15, 19, 26, 30, 422, 381, 382],
     0x11963: [13, 15, 19, 26, 30, 422, 381, 382],
-    0x1197E: [34, 35, 36],
-    0x1197F: [24, 25, 33, 43, 46, 49],
+    0x1197E: [34, 35, 36, 519, 520],
+    0x1197F: [24, 25, 33, 43, 46, 49, 519, 520],
     0x1197A: [37, 40, 52, 43, 46, 49, 381, 382],
 }
 SPECIAL = {
+    516, 517, 518, 519, 520, 523,
     381,
     382,
     383,
@@ -101,13 +124,17 @@ def graph():
             r"^\| ([A-M]\d\d) \| 玩 \| (.*?) \|", path.read_text("utf-8-sig"), re.M
         ):
             players[key] = line
+    for item in (SOURCE / "road-prompts.txt").read_text("utf-8-sig").splitlines():
+        key, title = item.split(" ", 1)
+        assert key not in players
+        players[key] = title
     routes = {}
     for line in (SOURCE / "chapter1.txt").read_text("utf8").splitlines():
         if not line or line.startswith("#"):
             continue
         slot, key, answers, *links = line.split()
         i = int(slot)
-        assert (0 < i < 384 or 416 < i < 480) and i not in routes
+        assert (0 < i < 384 or 416 < i < 480 or i in ROAD) and i not in routes
         title = None if key in ("-", "!") else players[key.lstrip("*")]
         replies = answers.split(",")
         assert all(a in voices for a in replies), line
@@ -142,6 +169,12 @@ def graph():
     for i in list(reachable):
         visit(i, [97] if i in (467, 468) else [96] if i == 466 else [])
     assert reachable == routes.keys(), routes.keys() - reachable
+    used = {"E01"} | {a for route in routes.values() for a in route[2]}
+    assert used == voices.keys(), voices.keys() - used
+    assert ROAD.keys() == {i for i in routes if i >= 516}
+    for slot, ids in ROAD.items():
+        root = routes[slot][0].startswith("*")
+        assert bool(ids[BRANCH]) == root and bool(ids[GATE]) == (root or slot in SPECIAL)
     return routes, voices
 
 
@@ -339,8 +372,9 @@ def add(groups):
             assert target in ids if link.startswith("@") else int(link) in routes
             info += sub("TCLT", p(target))
         for n, a in enumerate(replies, 1):
+            emotion, strength = ROAD_MOODS.get(a, (0, 0))
             info += (
-                sub("TRDT", st.pack("<IIIB3xIB3x", 0, 0, 0, n, 0, 0))
+                sub("TRDT", st.pack("<IIIB3xIB3x", emotion, strength, 0, n, 0, int(bool(emotion))))
                 + sub("NAM1", z(voices[a][0]))
                 + sub("NAM2", b"\0")
                 + sub("NAM3", b"\0")
@@ -348,7 +382,7 @@ def add(groups):
         info += cond(72, 0x02002B6C)
         if 484 <= i < 496 or 504 <= i < 510:
             info += cond(58, 0x020098CB, 20, 0x60) + cond(58, 0x020098CB, 200, 0x80)
-        elif i < 480 and not opening(i):
+        elif (i < 480 or i in ROAD) and not opening(i):
             info += cond(58, 0x02002F65, 5, 0x60) + cond(58, 0x02002F65, 20, 0x80)
         if root or i in SPECIAL:
             info += cond(74, fid(GATE, i))
@@ -356,6 +390,7 @@ def add(groups):
             info += cond(47, 0x02018EF3, 1, 0x60, player=True)
         if (
             79 <= i <= 112
+            or i in (521, 522, 523, 539, 540)
             or 372 <= i <= 374
             or 377 <= i <= 380
             or i

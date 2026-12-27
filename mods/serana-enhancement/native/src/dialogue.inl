@@ -3,18 +3,24 @@ using namespace sn01;
 using Serial = SKSE::SerializationInterface;
 constexpr std::uint32_t tag = 0x534e3031;
 Memory m;
+struct RoadSlot { unsigned slot, topic, info, gate, branch; };
+constexpr RoadSlot roads[] = {
+#define ROAD(slot, topic, info, gate, branch) {slot, topic, info, gate, branch},
+#include "roads.def"
+#undef ROAD
+};
 RE::TESQuest *quest{};
 bool alternateGreeting{};
 RE::TESQuest *dragonRising{}, *war{};
 RE::BGSKeyword *fireDamage{}, *restoreHealth{};
-std::array<RE::TESGlobal *, 512> gates{};
-std::array<RE::TESTopic *, 512> topics{};
+std::array<RE::TESGlobal *, 584> gates{};
+std::array<RE::TESTopic *, 584> topics{};
 RE::FormID infoBase{}, dg{}, castle{}, crypt{};
 struct Session {
     float next{}, last{}, quiet{}, retry{}, still{}, busy{};
     bool fighting{}, active{}, alone{}, healthy{}, vamp{}, armed{}, sleeping{};
     float postCombat{}, fireUntil{}, lastCare{}, careHP{}, shieldUntil{}, hotUntil{};
-    float recentBattle{};
+    float recentBattle{}, bowUntil{}, stealthUntil{}, helpedUntil{};
     bool witnessed{}, hurt{}, awaitHealing{};
     float lastHP{}, lastPlayerHP{};
     unsigned speaking{};
@@ -41,7 +47,7 @@ void install() {
         m = {};
         resetSession();
     });
-    ser->SetSaveCallback([](Serial *io) { io->WriteRecord(tag, 3, m); });
+    ser->SetSaveCallback([](Serial *io) { io->WriteRecord(tag, 4, m); });
     ser->SetLoadCallback([](Serial *io) {
         m = {};
         resetSession();
@@ -49,16 +55,17 @@ void install() {
         while (io->GetNextRecordInfo(type, version, size)) {
             if (type != tag)
                 continue;
-            if (version == 3 && size == sizeof(m)) {
+            if (version == 4 && size == sizeof(m)) {
                 if (io->ReadRecordData(m) != sizeof(m))
                     m = {};
-            } else if ((version == 1 && size == 460) || (version == 2 && size == 524)) {
-                // Both legacy layouts end in the same 44-byte timer/counter tail.
-                static_assert(sizeof(Memory) == 560 && offsetof(Memory, travel) == 516);
-                std::array<std::uint8_t, 524> old{};
+            } else if ((version == 1 && size == 460) || (version == 2 && size == 524) ||
+                       (version == 3 && size == 560)) {
+                // All legacy layouts end in the same 44-byte timer/counter tail.
+                static_assert(sizeof(Memory) == 628 && offsetof(Memory, travel) == 584);
+                std::array<std::uint8_t, 560> old{};
                 if (io->ReadRecordData(old.data(), size) == size) {
                     std::copy_n(old.begin(), size - 44, m.seen.begin());
-                    std::memcpy(reinterpret_cast<std::uint8_t *>(&m) + 516, old.data() + size - 44, 44);
+                    std::memcpy(reinterpret_cast<std::uint8_t *>(&m) + offsetof(Memory, travel), old.data() + size - 44, 44);
                 }
             }
         }
@@ -69,6 +76,7 @@ bool isVamp(A *p) {
     return p->HasKeyword(vampire) || (race && race->HasKeyword(vampire));
 }
 #include "journal.inl"
+#include "road_options.inl"
 void options() {
     clear();
     auto &h = m.seen;
@@ -79,6 +87,11 @@ void options() {
     gate(383, noteQuestion);
     gate(382, !h[382]);
     gate(416, !alternateGreeting && !h[Awakened] && !h[Intro]);
+    gate(516, !s.vamp && !h[516]);
+    gate(517, s.vamp && !h[517]);
+    gate(518, s.vamp && !h[518] && !h[OrderKnown]);
+    gate(519, !s.vamp && !h[519]);
+    gate(520, s.vamp && !h[520]);
     gate(30, !s.vamp);
     gate(422, s.vamp);
     gate(4, h[OtherVampires]);
@@ -97,6 +110,10 @@ void options() {
     bool known = any({57, 59, 61, 357, 359}), named = any({56, 60, 62, 356});
     bool privateTalk = human && s.alone && s.healthy && !m.threatened() && early;
     if (early) {
+        roadOptions();
+        offer(h[539] && human && s.hurt && !m.asked(), {540});
+        offer(h[529] && !m.closed(), {188, 189, 190, 191});
+        offer(h[581], {582});
         gate(72, !m.threatened());
         gate(453, m.threatened());
         gate(142, h[OrderKnown]);
@@ -150,6 +167,7 @@ void options() {
                 gate(373, !h[374] && !h[373]);
             }
             gate(105, s.armed);
+            gate(523, s.armed);
             gate(448, !any({447, 448}));
             gate(96, !h[96]);
             gate(97, !h[97]);
@@ -217,7 +235,7 @@ void options() {
             gate(155, m.promised());
             gate(336, m.first() && !m.advice() && m.answered());
         }
-        if (h[163] && !m.between(164, 169)) {
+        if (any({163, 583}) && !m.between(164, 169)) {
             gate(164, m.promised());
             gate(165);
             gate(166);
@@ -244,7 +262,7 @@ void options() {
         offer(h[287], {288});
         offer(h[289], {290, 291, 292});
         offer(h[Siphon] && m.fights, {293});
-        offer(h[297], {298, 299, 351});
+        offer(h[297] && !h[541], {298, 299, 351});
         offer(h[306], {307, 308});
         offer(h[311], {312, 313});
         offer(h[314], {315, 354});
@@ -257,6 +275,7 @@ void options() {
             offer(any({192, 330, 331}), {193, 194, 195, 196, 197, 198, 199});
         }
         offer(h[217], {218});
+        offer(h[Reported] && (m.advice() || m.answered()), {530});
         offer(h[321], {322, 323});
         if (h[221] && !any({222, 223, 375})) {
             gate(222);
@@ -266,6 +285,7 @@ void options() {
         if (h[GateScene])
             return;
         offer(h[171], {172, 173, 174});
+        offer(h[Reported] && (m.advice() || m.answered()), {530});
         if (h[224] && !any({225, 226, 227, 376})) {
             gate(225);
             gate(226);
@@ -356,6 +376,12 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             return done;
         auto local = id - infoBase;
         auto i = local >= 0x852 && local < 0x85a ? 504 + local - 0x852 : local >= 0x92f && local < 0x947 ? 480 + local - 0x92f : local >= 0x8a0 && local < 0x8e0 ? 416 + local - 0x8a0 : local - 0xb80;
+        if (local >= 0xe80 && local < 0xf00)
+            for (const auto& r : roads)
+                if (local == r.info) {
+                    i = r.slot;
+                    break;
+                }
         if (!end) {
             if (id == dg + 0x11973) {
                 s.handoff = true;
@@ -364,6 +390,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             if (i == 94 || i == 95 || i == 469 || i == 470) {
                 s.armed = m.asked() && !m.resolved() && !s.vamp && s.alone && s.healthy;
                 gate(105, s.armed);
+                gate(523, s.armed);
             }
             s.busy = now + 45;
             s.speaking = id;
@@ -384,14 +411,14 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             if (topics[i]->data.subtype == RE::DIALOGUE_DATA::Subtype::kScene &&
                 (a->IsInCombat() || p->IsInCombat()))
                 return done;
-            if (i == 105 || i == 110 || i == 478) {
+            if (i == 105 || i == 523 || i == 110 || i == 478) {
                 bool bottle = false;
-                if (i != 105) {
+                if (i != 105 && i != 523) {
                     auto inv = p->GetInventoryCounts(
                         [](RE::TESBoundObject &obj) { return obj.GetFormID() == dg + 0x18ef3; });
                     bottle = !inv.empty() && inv.begin()->second > 0;
                 }
-                bool ok = m.canFinish(i, s.armed, bottle) && !isVamp(p) && !a->IsInCombat() &&
+                bool ok = m.canFinish(i == 523 ? 105 : i, s.armed, bottle) && !isVamp(p) && !a->IsInCombat() &&
                           !p->IsInCombat() && s.active && s.alone && ratio(p) >= .8f && dist(p, a) <= 5;
                 s.armed = false;
                 if (!ok) {
@@ -399,6 +426,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
                     return done;
                 }
             }
+            if (i == 523) m.finish(105);
             m.finish(i);
             auto calendar = RE::Calendar::GetSingleton();
             if (i == 209)
@@ -431,6 +459,19 @@ struct Observations : RE::BSTEventSink<RE::TESHitEvent>,
             !a->HasLineOfSight(target, skip))
             return done;
         s.witnessed = true;
+        auto weapon = RE::TESForm::LookupByID<RE::TESObjectWEAP>(e->source);
+        if (weapon && weapon->IsBow()) {
+            const auto line = target->GetPosition() - p->GetPosition();
+            const auto offset = a->GetPosition() - p->GetPosition();
+            const float length2 = line.Dot(line);
+            if (length2 > 0) {
+                const float t = std::clamp(offset.Dot(line) / length2, 0.f, 1.f);
+                if ((offset - line * t).Length() <= 1.5f * meter)
+                    s.bowUntil = now + 150;
+            }
+        }
+        if (p->IsSneaking() || e->flags.any(RE::TESHitEvent::Flag::kSneakAttack))
+            s.stealthUntil = now + 150;
         if (e->flags.any(RE::TESHitEvent::Flag::kBashAttack)) {
             auto armor = RE::TESForm::LookupByID<RE::TESObjectARMO>(e->source);
             if (armor && armor->IsShield() && dist(a, target) < 4)
@@ -453,6 +494,10 @@ struct Observations : RE::BSTEventSink<RE::TESHitEvent>,
             s.lastCare = now + 5;
             s.awaitHealing = true;
         }
+        if (target && target != a && target != RE::PlayerCharacter::GetSingleton() &&
+            e->caster->IsPlayerRef() && restoreHealth && eff->HasKeyword(restoreHealth) &&
+            alive(target) && !target->IsHostileToActor(a) && dist(a, target) < 10)
+            s.helpedUntil = now + 150;
         if (fireDamage && eff->HasKeyword(fireDamage)) {
             auto attacker = e->caster->As<A>();
             if (target == a && attacker && attacker->IsHostileToActor(a)) {
@@ -504,7 +549,7 @@ void init(RE::TESDataHandler *d) {
     restoreHealth = RE::TESForm::LookupByID<RE::BGSKeyword>(0x1ceb0);
     crypt = dg + 0x4ee8;
     castle = dg + 0x4c20;
-    for (unsigned i = 1; i < topics.size(); ++i) {
+    for (unsigned i = 1; i < 512; ++i) {
         if (i >= 384 && i < 416)
             continue;
         if (i >= 504) {
@@ -522,6 +567,12 @@ void init(RE::TESDataHandler *d) {
         if (i != 416)
             topics[i] = d->LookupForm<RE::TESTopic>(i < 384 ? 0xa00 + i : 0x860 + i - 416, file);
         gates[i] = d->LookupForm<RE::TESGlobal>(i < 384 ? 0xd00 + i : 0x970 + i - 416, file);
+    }
+    for (const auto& r : roads) {
+        topics[r.slot] = d->LookupForm<RE::TESTopic>(r.topic, file);
+        if (r.gate) gates[r.slot] = d->LookupForm<RE::TESGlobal>(r.gate, file);
+        if (!topics[r.slot] || (r.gate && !gates[r.slot]))
+            spdlog::error("Missing Serana road dialogue slot {}", r.slot);
     }
     infoBase = d->LookupFormID(0xb81, file) - 0xb81;
     auto events = RE::ScriptEventSourceHolder::GetSingleton();
@@ -582,7 +633,7 @@ int choose(A *p, bool interior) {
         return 64;
     if (!s.vamp && !m.hint() && !m.asked() && !m.resolved() && !m.threatened() && !h[Changed]) {
         if (!s.healthy && s.hurt)
-            return m.fights && ratio(p) >= .5f ? 327 : 84;
+            return s.recentBattle > now && !h[539] && m.fights > 1 ? 539 : m.fights && ratio(p) >= .5f ? 327 : 84;
         if (m.road > 300 && m.road < 420)
             return s.healthy ? 87 : 449;
     }
@@ -610,7 +661,7 @@ int choose(A *p, bool interior) {
             return 121;
         if (m.worry()) {
             if (h[Isran])
-                return 145;
+                return h[288] && !h[529] ? 529 : 145;
             return h[OrderKnown] && s.vamp ? 343 : 187;
         }
         if (m.sinceGift >= 300 && s.alone && !s.vamp) {
@@ -623,8 +674,8 @@ int choose(A *p, bool interior) {
             return 429;
         if (h[Empire] && !h[68])
             return 68;
-        if (!h[163] && m.road >= 480 && (m.fights || m.travel >= 720))
-            return 163;
+        if (!any({163,583}) && m.road >= 480 && (m.fights || m.travel >= 720))
+            return h[OrderKnown] && h[Scroll] && !h[550] && !m.threatened() ? 583 : 163;
         if (m.road < 300)
             return 0;
         auto loc = p->GetCurrentLocation();
@@ -661,7 +712,7 @@ int choose(A *p, bool interior) {
             return h[Intro] ? 212 : 451;
         if (!h[176] && h[Empire] && !h[72])
             return 176;
-        if (!h[297])
+        if (!any({297,541}))
             return 297;
         if (!h[233] && !s.vamp)
             return 233;
@@ -686,8 +737,14 @@ int choose(A *p, bool interior) {
         return 285;
     if (hour >= 19 && hour < 20 && !h[282])
         return 282;
-    if (hour >= 22 && !h[175] && sky && !sky->IsRaining() && !sky->IsSnowing())
-        return 175;
+    if (hour >= 22 && !any({175,531}) && sky && !sky->IsRaining() && !sky->IsSnowing())
+        return h[176] ? 175 : 531;
+    if (hour >= 4 && hour < 5 && !h[574] && m.road >= 180)
+        return 574;
+    if (hour >= 10 && hour < 16 && !h[552] && h[249] && sky && !sky->IsRaining() && !sky->IsSnowing())
+        return 552;
+    if (m.road >= 1200 && !h[581] && !m.threatened())
+        return 581;
     if (!h[283] && m.road >= 900)
         return 283;
     if (hour >= 5 && hour < 7 && m.nightDay >= 0 &&

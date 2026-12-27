@@ -25,7 +25,7 @@ EXTRA = {
     "CompanionStories.esp": "SeranaNocturne.esp",
     "CompanionStoriesClaw.esp": "SeranaNocturne.esp",
 }
-VERSIONS = ["1.0.0", "3.0.0", "1.0.0", "1.0.0"]
+VERSIONS = ["1.0.0", "3.0.0", "1.1.0", "1.0.0"]
 
 
 def core():
@@ -304,7 +304,7 @@ def build():
         (1, ICE / "build/BingShuang-2.5.1.zip"),
         (1, ICE / "build/BingShuang-Home-3.0.0.zip"),
         (1, CS / "build/BingShuangReturn-0.4.1.zip"),
-        (2, SN / "build/SeranaNocturne-0.7.0.zip"),
+        (2, SN / "build/SeranaNocturne-1.1.0.zip"),
         (3, CS / "build/CompanionStories-0.4.1.zip"),
         (3, ICE / "build/BingShuang-College-2.0.0.zip"),
         (1, CS / "build/Claw/BingShuangClaw-0.7.0.zip"),

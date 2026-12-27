@@ -40,7 +40,7 @@ enum Fact {
     AskedOnce
 };
 struct Memory {
-    std::array<std::uint8_t, 516> seen{};
+    std::array<std::uint8_t, 584> seen{};
     float travel{}, road{}, sinceTalk{240}, sinceHint{240}, sinceAnswer{}, sinceGift{}, sinceShort{90},
         nightDay{-1}, undecidedDay{-1};
     std::uint32_t fights{}, previousFights{};
@@ -60,14 +60,14 @@ struct Memory {
     constexpr bool threatened() const { return any({168, 436}) && !seen[170]; }
     constexpr bool refused() const { return any({83, 99, 100, 106, 372, 377, 378}); }
     constexpr bool resolved() const { return refused() || any({105, 110, 111, 112, 477, 478, 479}); }
-    constexpr bool hint() const { return any({23, 79, 80, 84, 87, 327, 449}); }
+    constexpr bool hint() const { return any({23, 79, 80, 84, 87, 327, 449, 539}); }
     constexpr bool asked() const { return any({88, 337}); }
     constexpr bool first() const { return any({126, 135, 179, 180, 296, 435}); }
     constexpr bool answered() const {
         return between(128, 132) || between(138, 142) || between(181, 185) || between(361, 365) ||
                between(367, 371) || between(438, 441);
     }
-    constexpr bool second() const { return any({145, 187, 343}); }
+    constexpr bool second() const { return any({145, 187, 343, 529}); }
     constexpr bool closed() const {
         return any(
             {1, 134, 349, OwnArrival, 133, 186, 335, 366, 153, 191, 436, 437, 442, Reported, 199, 336});
@@ -109,11 +109,14 @@ struct Memory {
             sinceGift = 0;
         if (i == 127 || i == 333 || i == 355)
             seen[Isran] = seen[Hunt] = 1;
+        if (i == 518 || i == 546)
+            seen[OrderKnown] = 1;
         if (i == 26)
             seen[Hunt] = 1;
         if (i == 199 || i == 336)
             seen[Reported] = 1;
-        if (i == 84 || i == 87 || i == 175 || i == 282 || i == 283 || i == 284 || i == 285 || i == 286 ||
+        if (i == 531 || i == 539 || i == 552 || i == 574 || i == 581 ||
+            i == 84 || i == 87 || i == 175 || i == 282 || i == 283 || i == 284 || i == 285 || i == 286 ||
             i == 319 || i == 327 || i == 423 || i == 424 || i == 428 || i == 449 || i == 454)
             sinceShort = 0;
         else
