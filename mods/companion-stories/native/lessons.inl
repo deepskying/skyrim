@@ -95,7 +95,7 @@ void lessonOptions(RE::PlayerCharacter *p, A *b, A *s, bool finished, bool party
     auto &c = context;
     c = {};
     bool safe = finished && !p->IsInCombat() && !p->IsSneaking() && !p->GetCurrentScene() &&
-                !p->AsActorState()->IsWeaponDrawn() && !p->IsOnMount() && !p->AsActorState()->IsSwimming();
+                !p->IsOnMount() && !p->AsActorState()->IsSwimming();
     bool both = party && later && available(b) && available(s);
     trackJourney(b, s, party && later, inside, p->GetParentCell()->GetFormID(), safe && both);
     if (!safe || play.next || reply.first)

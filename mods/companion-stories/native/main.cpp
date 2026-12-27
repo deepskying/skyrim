@@ -18,15 +18,9 @@ struct Span
 constexpr auto base = "Ice.esp";
 constexpr auto home = "IceReturn.esp";
 constexpr auto shared = "CompanionStories.esp";
-struct Progress
-{
-    bool done[102]{};
-    bool heardQuestion{}, witnessed{}, choice{}, agreed{}, gift{}, coast{}, fortnight{};
-    bool donated{}, cared{}, accepted{}, checked{}, declined{}, fight{}, door{}, ask{}, name{};
-    bool reflected{}, delivered{}, postponed{};
-    int step{};
-    float cooldown{};
-} m;
+#include "banter_state.h"
+Progress m;
+Travel travel;
 struct Playback
 {
     int next{}, last{}, pending{};
@@ -41,7 +35,14 @@ RE::TESGlobal *gates[108]{};
 RE::TESTopic *topics[std::size(seranaLine)]{};
 bool loaded{};
 float nextTick{};
-bool nearPlayer(A *a, float maxDist = 850)
+const char *lastBlock{};
+void blocked(const char *reason)
+{
+    if (lastBlock != reason)
+        spdlog::info("CS waiting: {} (coast={} door={} next={})", reason, m.coast, m.door, play.next);
+    lastBlock = reason;
+}
+bool nearPlayer(A *a, float maxDist = 1200)
 {
     auto p = RE::PlayerCharacter::GetSingleton();
     return a && p && !a->IsDisabled() && !a->IsDead() && a->Is3DLoaded() &&
@@ -101,8 +102,9 @@ void reset()
 }
 void cancel()
 {
+    spdlog::info("CS interrupted {}-{} pending={}", play.next, play.last, play.pending);
     play = {};
-    m.cooldown = 12;
+    m.cooldown = 6;
 }
 struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent>
 {
@@ -261,7 +263,8 @@ void speak(A *b, A *s)
     RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
     A *speaker = seranaLine[n] ? s : b;
     if (!cc::reserveSpeech(play.continuing))
-        return;
+        return blocked("another speaker");
+    lastBlock = nullptr;
     play.pending = n;
     play.timeout = 8;
     if (!vm->DispatchStaticCall(
@@ -269,72 +272,7 @@ void speak(A *b, A *s)
             RE::MakeFunctionArguments(static_cast<A *>(speaker), static_cast<RE::TESTopic *>(topics[n])), cb))
         cancel();
 }
-Span selectScene(bool crypt, bool inside, bool gate)
-{
-    auto fresh = [](Span a) { return !m.done[a.first]; };
-    if (gate)
-    {
-        if ((m.gift || m.declined) && fresh(门))
-            return 门;
-        return {};
-    }
-    if (m.ask && !m.agreed && !m.declined && crypt && fresh(饥饿))
-        return 饥饿;
-    if (m.door || (!m.agreed && !m.declined))
-        return {};
-    if (m.coast)
-    {
-        if (m.fortnight && fresh(归期))
-            return 归期;
-        if (fresh(岸))
-            return 岸;
-        return {};
-    }
-    if (!promiseState && !m.declined && fresh(研究))
-        return 研究;
-    if (!m.declined && crypt && fresh(同行))
-        return 同行;
-    if (crypt && m.fight && !m.name && !m.done[叫谁.last])
-        return 叫谁;
-    if (m.donated && !m.cared && fresh(照顾))
-        return 照顾;
-    if (auto a = magicScene(crypt); a.first)
-        return a;
-    if (m.declined)
-    {
-        if (!crypt && (magic.done(补位) || magic.done(补位短)) && !m.done[冰.first])
-            return 冰;
-        return crypt ? Span{} : extraScene(false, inside, true);
-    }
-    if (m.fight && fresh(战斗))
-        return 战斗;
-    if (crypt)
-        return {};
-    auto extra = extraScene(false, inside, travel.preferNew);
-    if (extra.first)
-        return extra;
-    auto sky = RE::Sky::GetSingleton();
-    float hour = RE::Calendar::GetSingleton()->GetHour();
-    bool night = hour >= 20 || hour < 6;
-    if (!inside && sky && sky->IsRaining() && fresh(雨))
-        return 雨;
-    if (!inside && !night && sky && !sky->IsRaining() && !sky->IsSnowing() && fresh(阳光))
-        return 阳光;
-    if (!inside && fresh(坐))
-        return 坐;
-    if (night && m.done[饥饿.last] && fresh(现在))
-        return 现在;
-    if (m.done[现在.last] && fresh(两行))
-        return 两行;
-    if (night && fresh(夜))
-        return 夜;
-    if (night && fresh(梦))
-        return 梦;
-    for (auto a : {冰, 母亲, 永生, 卷轴, 死灵, 龙裔, 时间, 守卫, 路标})
-        if (fresh(a) && (a.first != 路标.first || !inside))
-            return a;
-    return extraScene(false, inside, true);
-}
+#include "banter.inl"
 void tick(RE::PlayerCharacter *p)
 {
     auto b = actor(bing), s = actor(dg + 0x2b74);
@@ -354,8 +292,13 @@ void tick(RE::PlayerCharacter *p)
         if (phase == 4) m.gift = m.delivered = true;
     }
     options((!promiseState || phase == 4) && finished && m.witnessed && !inside && party && alone && !b->IsInCombat() && !p->IsInCombat());
-    if (cc::busy() || (promiseState && phase != 2 && phase != 4)) {
+    bool busy = cc::busy();
+    // A pair recruited after the escort may never have started the sample quest.
+    if (busy || (promiseState && phase != 2 && phase != 4 && !(finished && phase == 0))) {
+        if (party && !alone)
+            blocked(busy ? "quest scene" : "Ice sample quest");
         closeLessons();
+        magicOptions(false);
         context = {};
         if (play.next) cancel();
         return;
@@ -373,7 +316,7 @@ void tick(RE::PlayerCharacter *p)
     bool combat = group && (p->IsInCombat() || s->IsInCombat() || b->IsInCombat());
     if (magicReady)
     {
-        if (!group || castle || (!later && (m.door || m.coast)))
+        if (!group || castle || gate || (!later && m.door))
         {
             obs = {};
             reply = {};
@@ -390,6 +333,8 @@ void tick(RE::PlayerCharacter *p)
     if (!cs || (!later && !escorting))
     {
         play = {};
+        if (party && !alone)
+            blocked("outside escort or reunion");
         return;
     }
     if (combat)
@@ -404,6 +349,8 @@ void tick(RE::PlayerCharacter *p)
     {
         if (play.next)
             cancel();
+        if (party || !alone)
+            blocked(combat ? "combat" : !group ? "distance or team" : "actor unavailable");
         return;
     }
     observeTrail(p);
@@ -415,20 +362,21 @@ void tick(RE::PlayerCharacter *p)
             cancel();
         return;
     }
-    if (p->IsSneaking() || p->IsOnMount() || p->AsActorState()->IsWeaponDrawn() || p->AsActorState()->IsSwimming() ||
+    if (p->IsSneaking() || p->IsOnMount() || p->AsActorState()->IsSwimming() ||
         p->GetCurrentScene() || ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME))
-        return;
+        return blocked("player busy");
     play.wait -= .25f;
-    m.cooldown -= .25f;
+    m.cooldown = std::max(0.f, m.cooldown - .25f);
     if (play.wait > 0)
         return;
     auto loc = p->GetCurrentLocation();
     bool crypt =
         (loc && loc->GetFormID() == dg + 0x4ee8) || cell->GetFormID() == dg + 0xeb7 || cell->GetFormID() == dg + 0xeb8;
     // Never finish a mainland conversation over the handoff or replay an obsolete prompt.
-    if (play.next && ((gate && play.last != 门.last) || (!gate && play.last == 门.last) ||
-                      (play.last >= firstMagic && !later && (m.coast || m.door || (m.ask && !m.agreed && !m.declined))) ||
-                      (play.last == 饥饿.last && (!m.ask || !crypt)) || (play.last == 照顾.last && m.cared)))
+    if (play.next && (((gate || (!later && m.door)) && play.last != 门.last) ||
+                      ((!gate || later) && play.last == 门.last) ||
+                      (play.last >= firstMagic && !later && m.ask && !m.agreed && !m.declined) ||
+                      (play.last == 饥饿.last && (!canAskHunger() || !crypt || later)) || (play.last == 照顾.last && m.cared)))
     {
         cancel();
         return;
@@ -447,18 +395,20 @@ void tick(RE::PlayerCharacter *p)
             m.cooldown = 10;
             return;
         }
-        auto scene = later ? magicScene(false) : selectScene(crypt, inside, gate);
+        Span scene = later ? magicScene(false) : Span{};
         if (later && lessonsReady && !scene.first)
             scene = LessonRules{memory, context}.next();
-        if (later && !scene.first)
+        if (!scene.first)
         {
-            if ((magic.done(补位) || magic.done(补位短)) && !m.done[冰.first])
-                scene = 冰;
-            else
-                scene = extraScene(true, inside, true);
+            auto sky = RE::Sky::GetSingleton();
+            float hour = RE::Calendar::GetSingleton()->GetHour();
+            scene = selectScene(crypt, inside, gate, later, hour >= 20 || hour < 6,
+                                sky && sky->IsRaining(), sky && !sky->IsRaining() && !sky->IsSnowing());
+            if (scene.first && scene.first < firstMagic)
+                scene = resumeBanter(scene);
         }
         if (!scene.first)
-            return;
+            return blocked(gate ? "castle gate" : "no matching topic");
         closeLessons();
         if (scene.first >= M06.first)
         {
@@ -473,6 +423,7 @@ void tick(RE::PlayerCharacter *p)
             while (scene.first < scene.last && magic.heard[scene.first - firstMagic])
                 ++scene.first;
         }
+        spdlog::info("CS selected {}-{} later={} coast={} gate={}", scene.first, scene.last, later, m.coast, gate);
         setup(scene);
         play.next = scene.first;
         play.last = scene.last;
@@ -506,6 +457,7 @@ void message(SKSE::MessagingInterface::Message *event)
     if (event->type == M::kPostLoadGame || event->type == M::kNewGame)
     {
         loaded = true;
+        lastBlock = nullptr;
         play = {};
     }
     if (event->type != M::kDataLoaded)
@@ -560,7 +512,7 @@ void message(SKSE::MessagingInterface::Message *event)
     REL::Relocation<std::uintptr_t> table{RE::VTABLE_PlayerCharacter[0]};
     previous = table.write_vfunc(0xAD, update);
     loaded = true;
-    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.3", cs != 0, magicReady, lessonsReady);
+    spdlog::info("BSReturn ready, shared {}, magic {}, lessons {}, version 0.4.4", cs != 0, magicReady, lessonsReady);
 }
 } // namespace
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface *skse)

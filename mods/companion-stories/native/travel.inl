@@ -1,11 +1,3 @@
-// Appended SKSE record. Preserve the exact 0.1.0 Progress layout above.
-struct Travel
-{
-    bool heard[273]{};
-    bool slept{}, shouted{}, afterIce{}, foughtAgain{}, soup{}, returned{};
-    bool preferNew{true};
-    float soupDay{};
-} travel;
 struct Trail
 {
     RE::NiPoint3 start{};
@@ -57,8 +49,7 @@ void observeTrail(RE::PlayerCharacter *p)
         travel.returned = true;
 }
 
-// Only called at an idle opportunity. Scenery details are narrated, never added to inventory.
-Span extraScene(bool later, bool inside, bool ambient)
+Surroundings surroundings(bool inside)
 {
     auto p = RE::PlayerCharacter::GetSingleton();
     auto loc = p->GetCurrentLocation();
@@ -66,73 +57,12 @@ Span extraScene(bool later, bool inside, bool ambient)
         auto k = RE::TESForm::LookupByID<RE::BGSKeyword>(id);
         return loc && k && loc->HasKeyword(k);
     };
-    auto unused = [](Span a) { return !travel.heard[a.first]; };
-    auto heard = [](Span a) { return travel.heard[a.last]; };
     auto cal = RE::Calendar::GetSingleton();
     float hour = cal->GetHour();
     bool inn = inside && is(0x1cb87), shop = inside && is(0x1cb86);
     bool town = is(0x13168) || is(0x13166) || is(0x39793);
     bool dungeon = is(0x130db);
-    if (travel.slept && hour >= 5 && hour < 12 && unused(续下次叫我))
-        return 续下次叫我;
-    if (inn && !later && unused(续没有窗户的房间))
-        return 续没有窗户的房间;
-    if (shop && heard(续最后一页) && unused(续两本))
-        return 续两本;
-    if (shop && m.done[战斗.last] && unused(续银耳环))
-        return 续银耳环;
-    if ((town || inn) && hour >= 5 && hour < 12 && unused(续面包出炉))
-        return 续面包出炉;
-    if ((town || inn || shop) && unused(续口音))
-        return 续口音;
-    if (!inside && travel.returned && unused(续谁在带路))
-        return 续谁在带路;
-    if (dungeon && unused(续敲三下))
-        return 续敲三下;
-    if (inside && (inn || shop || dungeon) && unused(续隔着门))
-        return 续隔着门;
-    if (later)
-    {
-        if (travel.foughtAgain && unused(续借个脉))
-            return 续借个脉;
-        if (m.witnessed && m.done[门.last] && !inside && unused(续左边))
-            return 续左边;
-        if (travel.soup && dungeon && cal->GetDaysPassed() > travel.soupDay + .2f && unused(续一把木勺))
-            return 续一把木勺;
-        if (m.done[两行.last] && unused(续那页纸))
-            return 续那页纸;
-        if (heard(续借个脉) && unused(续说不出口))
-            return 续说不出口;
-        if (!inside && unused(续海边的小屋))
-            return 续海边的小屋;
-        if (!inside && m.done[永生.last] && m.done[路标.last] && heard(续海边的小屋) && unused(续春天的路))
-            return 续春天的路;
-    }
-    if (!ambient)
-        return {};
-    if (travel.afterIce && unused(续一只手))
-        return 续一只手;
-    if (unused(续最后一页))
-        return 续最后一页;
-    if (m.done[饥饿.last] && unused(续借我看看))
-        return {续借我看看.first, m.done[两行.last] ? 续借我看看.last : 续借我看看.last - 2};
-    if (m.done[母亲.last] && unused(续失踪的桌子))
-        return 续失踪的桌子;
-    if (!later && m.done[永生.last] && unused(续那你呢))
-        return 续那你呢;
-    if (unused(续附魔师的价钱))
-        return 续附魔师的价钱;
-    if (travel.heard[续借我看看.last - 2] && unused(续轮到你问了))
-        return 续轮到你问了;
-    if (unused(续发簪))
-        return 续发簪;
-    if (!later && m.done[母亲.last] && unused(续留一盏灯))
-        return 续留一盏灯;
-    if (unused(续敲三下))
-        return 续敲三下;
-    if (travel.shouted && !inside && unused(续压低声音))
-        return 续压低声音;
-    return {};
+    return {inn, shop, town, dungeon, hour, cal->GetDaysPassed()};
 }
 
 void setup(Span a)
