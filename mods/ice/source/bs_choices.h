@@ -462,13 +462,13 @@ inline Flags choices(const Progress &m, Context c, Exchange x = {}) {
             if (c.crypt && !h[32] && !h[72] && !h[119] && !h[33] && !h[40])
                 offer(56);
             if (c.crypt) {
-                if (m.fought && !h[36] && !h[118])
+                if (!h[76] && m.fought && !h[36] && !h[118])
                     offer(h[73] ? 118 : 36);
                 if (h[36] || h[118])
                     offer(37);
                 if (h[39])
                     offer(41);
-                else if (m.deep && m.fought)
+                else if (!h[76] && m.deep && m.fought)
                     offer(78);
                 if (m.deep) {
                     if (!h[42] && !h[115])

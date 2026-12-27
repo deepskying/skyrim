@@ -10,7 +10,7 @@ from bs_voice import ROOT, WORK, LINES, SERANA, pair
 
 GAME = Path.home() / "Desktop/games/+skyrim"
 SOURCE = Path(__file__).parent
-VERSION = "2.5.1"
+VERSION = "2.6.0"
 BASE = ROOT / "build/BingShuang-2.0.3.zip"
 OUTPUT = ROOT / f"build/BingShuang-{VERSION}.zip"
 VT = LOCAL + 0xA01
@@ -25,10 +25,10 @@ OBJECTIVES = {
     10: "在黎明守卫堡垒下方的空地与冰霜交谈",
     20: "接下调查幽窟地穴的任务，回堡垒下方的空地找冰霜",
     30: "与冰霜离开黎明峡谷，听听她的请求",
-    40: "和冰霜商量如何处置吸血鬼",
+    40: "与冰霜商量是否在她施法活捉吸血鬼时保护她",
     50: "与冰霜探索幽窟地穴，留意她的发现",
     51: "和冰霜谈谈她的母亲",
-    52: "与冰霜探索幽窟地穴，留意冰晶上的纹路",
+    52: "与冰霜探索幽窟地穴，观察探知冰晶亮起的铭文圈数",
     60: "与冰霜谈谈石棺里的发现",
     65: "陪冰霜走近瑟拉娜，听她们商量血样和护送的条件",
     66: "冰霜答应了瑟拉娜的条件。与冰霜确认是否同行",
@@ -468,11 +468,16 @@ def build():
         verify(esp, graph)
         for name in base.namelist():
             if name not in [PLUGIN, DLL.as_posix()] and not name.endswith("/"):
-                dest.writestr(name, base.read(name))
+                data = (ROOT / "appearance/iris.dds").read_bytes() if name.lower().endswith(
+                    "/eyes15.dds") else base.read(name)
+                dest.writestr(name, data)
         dest.writestr(PLUGIN, esp)
         dest.write(ROOT / "native/build/windows/x64/release/BS00Native.dll", DLL)
         dest.write(WORK / "IceBridge.pex", "Scripts/IceBridge.pex")
         dest.writestr("SEQ/BingShuang.seq", p(Q))
+        from probe_mesh import assets
+        for path, data in assets():
+            dest.writestr(path, data)
         files = {i: pair(i) for i in LINES}
         for n, (_, ids) in graph.items():
             for pos, key in enumerate(ids, 1):

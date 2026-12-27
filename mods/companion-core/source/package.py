@@ -26,7 +26,9 @@ EXTRA = {
     "CompanionStoriesClaw.esp": "SeranaNocturne.esp",
     "CompanionStoriesBlade.esp": "SeranaNocturne.esp",
 }
-VERSIONS = ["1.2.0", "3.2.0", "1.2.0", "1.2.0"]
+CHAPTER_VERSIONS = ["1.2.0", "3.2.0", "1.2.0", "1.2.0"]
+VERSIONS = CHAPTER_VERSIONS.copy()
+VERSIONS[1] = "3.3.0"
 
 
 def core():
@@ -279,6 +281,7 @@ STORIES = [
 
 def story_build():
     """Keep unrelated role scripts and native binaries at their released versions."""
+    VERSIONS[:] = CHAPTER_VERSIONS
     for name, version in zip(NAMES, PREVIOUS):
         dest = OUT / name
         with ZipFile(OUT / f"{name}-{version}.zip") as base:
@@ -335,7 +338,7 @@ def build():
     compile_script(ICE / "source/IceBridge.psc", NAMES[1])
     compile_script(CS / "source/CSClawBridge.psc", NAMES[0])
     for index, src in [
-        (1, ICE / "build/BingShuang-2.5.1.zip"),
+        (1, ICE / "build/BingShuang-2.6.0.zip"),
         (1, ICE / "build/BingShuang-Home-3.0.0.zip"),
         (1, CS / "build/BingShuangReturn-0.4.1.zip"),
         (2, SN / "build/SeranaNocturne-1.1.0.zip"),

@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>探知冰晶 · 下山之人</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e0f5ff;background:radial-gradient(ellipse at 30% 50%,#123449,#07151f 54%,#050c14);font:16px/1.7 "Microsoft YaHei",sans-serif;min-height:100vh;display:grid;place-items:center}
+main{width:min(1140px,96vw);display:grid;grid-template-columns:56% 44%;align-items:center;padding:3vh 0}
+section{padding:0 6%}canvas{width:100%;display:block;cursor:grab;touch-action:none}
+small,footer{color:#85b6c8;letter-spacing:.13em;font-size:13px}footer{text-align:center}
+h1{font:normal 46px/1.4 STSong,SimSun,serif;letter-spacing:.2em;margin:10px 0 16px}
+nav{display:flex;gap:8px;margin:20px 0}button,select{border:1px solid #426677;background:#0a1c28;color:#bbd5df;border-radius:4px;font:inherit;cursor:pointer;padding:8px 14px}
+nav button{flex:1;padding:9px 0}button:hover,button[aria-pressed=true]{color:white;border-color:#90e6ff;background:#194357}
+article{border-top:1px solid #436272;padding-top:20px}p{margin:12px 0;min-height:58px}#en{color:#92afc0;font:italic 17px/1.5 Georgia;min-height:75px}
+select{width:100%;margin:10px 0 16px}#pause{margin-left:12px;font-size:12px;padding:3px 9px}
+audio{width:100%;height:36px;opacity:.86}#hint{color:#abd3df;font-size:14px;margin:12px 0}
+@media(max-width:790px){main{display:block}canvas{max-width:440px;margin:auto}h1{font-size:32px}section{margin-top:24px}}
+</style>
+<main><div><canvas width="1024" height="960" aria-label="可旋转的探知冰晶"></canvas><footer>拖动旋转视角 · 离线模型预览<button id="pause">暂停</button></footer></div>
+<section><small>下山之人　 /　 ICE　 3.3.0</small><h1>探知冰晶</h1>
+<div id="hint">三圈铭文显示血统纯度。封印由冰霜亲自施放。</div>
+<nav><button>未感应</button><button>一圈</button><button>两圈</button><button>三圈</button></nav>
+<article><small id="speaker"></small><p id="zh"></p><p id="en"></p><select aria-label="试听台词"></select><audio controls></audio></article>
+</section></main>
+<script>
+const mesh=__MESH__,clips=__CLIPS__;
+const ctx=document.querySelector('canvas').getContext('2d'),c=ctx.canvas;
+const el=s=>document.querySelector(s), buttons=document.querySelectorAll('nav button');
+const sel=el('select'),player=el('audio');
+for(const [i,title] of [[229,'冰晶与封印'],[18,'解冻以后'],[19,'请你保护我'],[25,'三圈铭文'],[231,'普通吸血鬼'],[232,'还差一圈'],[233,'石棺前的共鸣'],[55,'没有施法'],[213,'瑟拉娜的疑问'],[214,'血统的秘密'],[123,'收起冰晶'],[124,'让它休息']]){
+ sel.add(new Option(clips[i][0]+'　·　'+title,i))
+}
+for(const groups of Object.values(mesh))for(const group of groups)
+ group[1]=new Int16Array(Uint8Array.from(atob(group[1]),ch=>ch.charCodeAt(0)).buffer);
+let rings=3,lit=3,now=1.2,prev=0,yaw=.14,pitch=.04,paused=false,next=0;
+function choose(index,clip){
+ rings=index;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+ const [name,zh,en,wav]=clips[clip];sel.value=clip;
+ el('#speaker').textContent=name+'　 /　 BS00-'+String(clip).padStart(3,'0');
+ el('#zh').textContent=zh;el('#en').textContent=en;
+ player.src='data:audio/wav;base64,'+wav;
+ if(paused)lit=rings;
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i,[229,231,232,233][i]));
+sel.onchange=()=>choose(({231:1,232:2,233:3,55:3,213:3,214:3,123:3})[sel.value]||0,sel.value);
+el('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'继续':'暂停';if(paused)lit=rings};
+c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.008;pitch=Math.max(-1.3,Math.min(1.3,pitch+e.movementY*.008))}};
+const {sin,cos,hypot}=Math;
+function render(ms){
+ requestAnimationFrame(render);
+ if(ms-prev<32)return;
+ if(!paused)now+=Math.min(.06,(ms-prev)/1000);prev=ms;
+ if(now>next&&lit!==rings){lit+=Math.sign(rings-lit);next=now+.43}
+ ctx.clearRect(0,0,1024,960);ctx.save();ctx.translate(512,480-27*sin(now*1.85));
+ const items=[];
+ function draw(key,scale,roll,axis,offset=[0,0,0]){
+  const z=axis.map(v=>v/hypot(...axis)),d=hypot(z[0],z[1]);
+  let x=d>.05?[-z[1]/d,z[0]/d,0]:[1,0,0],y=[-z[2]*x[1],z[2]*x[0],d];
+  const M=x.map((v,i)=>[scale*(v*cos(roll)+y[i]*sin(roll)),scale*(y[i]*cos(roll)-v*sin(roll)),scale*z[i]]);
+  for(const [col,pts] of mesh[key])for(let j=0;j<pts.length;j+=9){
+   let p=[],depth=0;
+   for(let k=j;k<j+9;k+=3){
+    const [a,b,h]=M.map((v,i)=>offset[i]+(v[0]*pts[k]+v[1]*pts[k+1]+v[2]*pts[k+2])/1000);
+    const l=b*cos(yaw)+a*sin(yaw),u=l*cos(pitch)-h*sin(pitch),q=24/(1+u*.008);
+    p.push((a*cos(yaw)-b*sin(yaw))*q,-(h*cos(pitch)+l*sin(pitch))*q);depth+=u
+   }
+   const area=(p[2]-p[0])*(p[5]-p[1])-(p[4]-p[0])*(p[3]-p[1]);
+   if(area>=0)continue;
+   const w=.78+.22*Math.abs(Math.sin(j*1.74));
+   items.push([depth,p,'rgba('+col.slice(0,3).map(v=>Math.min(255,Math.round(v*w*(1+col[3]*.17)))).join(',')+','+(key==='Shell'?.43:1)+')'])
+  }
+ }
+ draw('Heart',1+.018*lit*sin(3*now),now*.63,[0,0,1]);draw('Shell',1,now*.63+.46,[0,0,1]);
+ for(let i=0;i<3;i++){
+  const tilt=(i-1)*.32;
+  draw('Band'+i+Number(i<lit),.84+.39*i,(i===1?-.32:.22+.09*i)*now+i,[-tilt*.65,1,.19+tilt])
+ }
+ for(let i=0;i<lit*2;i++){
+  let a=now*.72+i*2.4,f=(now*.48+.173*i)%1;
+  draw('Mote',.65*sin(Math.PI*f),a,[0,0,1],[11*cos(a),11*sin(a),28*f-14]);
+ }
+ for(const [,p,style] of items.sort((a,b)=>b[0]-a[0])){
+  ctx.fillStyle=ctx.strokeStyle=style;ctx.lineWidth=.75;ctx.beginPath();ctx.moveTo(...p.slice(0,2));ctx.lineTo(...p.slice(2,4));ctx.lineTo(...p.slice(4));ctx.closePath();ctx.fill();ctx.stroke()
+ }
+ ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.53;ctx.filter='blur(9px)';ctx.drawImage(c,0,0);ctx.restore()
+}
+choose(3,233);requestAnimationFrame(render)
+</script></html>

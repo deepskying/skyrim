@@ -42,14 +42,14 @@ for line in (ROOT / "story/Voice-Road.md").read_text("utf8").splitlines():
     if line.startswith("| BS00-"):
         key, cn, en = line.strip("| ").split(" | ")
         LINES[int(key[5:])] = cn, en
-assert sorted(LINES) == list(range(1, 176))
+assert sorted(LINES) == list(range(1, 176)) + list(range(228, 234))
 
 
 for line in (ROOT / "story/Voice-Family.md").read_text("utf8").splitlines():
     if line.startswith("| BS00-"):
         key, cn, en = line.strip("| ").split(" | ")
         LINES[int(key[5:])] = cn, en
-assert sorted(LINES) == list(range(1, 209))
+assert sorted(LINES) == list(range(1, 209)) + list(range(228, 234))
 
 
 for line in (ROOT / "story/Voice-Promise.md").read_text("utf8").splitlines() + (
@@ -61,7 +61,14 @@ for line in (ROOT / "story/Voice-Promise.md").read_text("utf8").splitlines() + (
         if role != "E2":
             SERANA.add(num)
         LINES[num] = cn, en
-assert sorted(LINES) == list(range(1, 228))
+assert sorted(LINES) == list(range(1, 234))
+PROBE = {
+    8, 9, 18, 19, 24, 25, 26, 32, 33, 36, 37, 38,
+    39, 40, 46, 47, 48, 49, 50, 51, 53, 54, 55, 62,
+    70, 71, 72, 73, 76, 78, 81, 82, 85, 113, 118, 123,
+    124, 132, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 213,
+    214, 222, 228, 229, 230, 231, 232, 233,
+}
 
 
 def pair(i):
@@ -79,7 +86,12 @@ def pair(i):
         source = TAKES.parent / "Promise/wav"
     if i >= 223:
         source = TAKES.parent / "Accord/wav"
-    shutil.copyfile(source / (key + ".wav"), dest)
+    if i in PROBE:
+        source = WORK / "probe/takes"
+        keyfile = f"SN01-{key}.wav"
+    else:
+        keyfile = key + ".wav"
+    shutil.copyfile(source / keyfile, dest)
     return lips.generate(key, LINES[i][1])[:2]
 
 

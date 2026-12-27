@@ -1,5 +1,6 @@
 #include "bs_choices.h"
 #include "bs_family.h"
+#include "bs_probe.h"
 #include "bs_gaze.h"
 #include <cstdio>
 #ifdef _WIN32
@@ -31,6 +32,42 @@ int main(int argc, char **argv) {
             }
         }
         return 0;
+    }
+    static_assert(bloodline(0, 0, false) == 0 && bloodline(0, 0, true) == 1);
+    static_assert(bloodline(0, 0xfbf5, true) == 2 && bloodline(0x3360, 0, true) == 2);
+    static_assert(bloodline(0x2b6c, 0x2b74, false) == 3 &&
+                  bloodline(0x3b8b, 0, true) == 3 && bloodline(0x3ba7, 0, true) == 3);
+    {
+        Progress s{};
+        Exchange x{};
+        s.joined = true;
+        if (exploring(s, x, false) || !exploring(s, x, true)) return 130;
+        for (auto choice : {17,70,71}) {
+            s.heard[choice] = 1;
+            if (!exploring(s, x, false)) return 131;
+            s.heard[choice] = 0;
+        }
+        s.heard[73] = 1;
+        s.waiting = true;
+        if (exploring(s, x, false)) return 132;
+        s.waiting = false;
+        s.heard[76] = 1;
+        if (exploring(s, x, true)) return 133;
+        s.heard[76] = 0;
+        x.delivered = true;
+        if (exploring(s, x, false)) return 134;
+        Reading r{};
+        for (unsigned i = 1; i <= 3; ++i) {
+            r.advance(3, float(i));
+            if (r.lit != i || r.remark(i+.1f,false)) return 135;
+        }
+        if (r.remark(4,true) || r.remark(4,false)!=220) return 136;
+        r.spoken |= 1u << 3;
+        if (r.remark(4,false)) return 137;
+        for (unsigned i = 0; i < 3; ++i) {
+            r.advance(2-i,5.f+i);
+            if (r.lit != 2-i || r.remark(5.5f+i,false) != (i==2 ? 0u : 219-i)) return 138;
+        }
     }
     // Read-only smoke test for the v1 Progress payload extracted from an affected co-save.
     if (argc == 2 && std::strcmp(argv[1], "--check-skipped") == 0) {
@@ -464,10 +501,13 @@ int main(int argc, char **argv) {
                         if (!informed(m.heard) || road(m, c).scene)
                             return 41;
                         if (!rushed) {
-                            take(choice == 73 ? 118 : 36);
-                            take(37);
+                            if (choice != 76) {
+                                take(choice == 73 ? 118 : 36);
+                                take(37);
+                            } else if (choices(m,c)[36]) return 139;
                             m.deep = true;
-                            take(78);
+                            if (choice != 76) take(78);
+                            else if (choices(m,c)[78]) return 140;
                             take(42);
                             take(43);
                             take(mother ? 44 : 45);

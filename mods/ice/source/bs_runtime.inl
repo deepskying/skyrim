@@ -1,4 +1,5 @@
 #include "bs_choices.h"
+#include "bs_probe.h"
 #include "bs_family.h"
 #include "bs_gaze.h"
 namespace bs00 {
@@ -58,12 +59,14 @@ RE::TESGlobal *homeMode{}, *homeSample{};
 RE::FormID returnLast{}, returnShort{};
 RE::TESObjectREFR *marker{};
 std::array<RE::TESGlobal *, 218> gates{};
-std::array<RE::TESTopic *, 218> topics{};
+std::array<RE::TESTopic *, 221> topics{};
 RE::TESObjectREFR *door{};
 float exchangeRetry{};
 Daily daily;
 bool friendlyHit{};
+void resetProbe();
 void clearExchange() {
+    resetProbe();
     pact = {};
     accord = {};
     resumePromise = false;
@@ -143,6 +146,8 @@ Context context() {
             id == dg + 0xeb7 || id == dg + 0xeb8 || (loc && loc->GetFormID() == dg + 0x4ee8),
             vq2->GetCurrentStageID() >= 5 || vq1->IsCompleted(), vq2->GetCurrentStageID() >= 20};
 }
+#include "bs_probe.inl"
+void resetProbe() { probe.reset(); }
 void refresh() {
     if (promiseState)
         promiseState->value = float(pact.state(m, gift));
@@ -196,10 +201,10 @@ void notice(int i) {
         break;
     case 46:
     case 116:
-        RE::DebugNotification("冰霜手里的布包上凝出一圈细霜。");
+        RE::DebugNotification("冰霜望着三圈同时亮起的铭文。");
         break;
     case 55:
-        RE::DebugNotification("她把封印石收了起来。");
+        RE::DebugNotification("她慢慢松开了准备施法的手。");
         break;
     case 60:
     case 117:
@@ -218,6 +223,7 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
             e->speakerRef->GetFormID() == refID && returnLast &&
             (e->topicInfoFormID == returnLast || e->topicInfoFormID == returnShort))
             homeMode->value = 1;
+        probe.topic(e->topicInfoFormID, end);
         eyes.topic(e->topicInfoFormID, e->speakerRef->GetFormID(), end);
         if (!gift.next || e->speakerRef->GetFormID() == refID || e->speakerRef->GetFormID() == dg + 0x2b74)
             quiet = now + (end ? 4 : 30);
@@ -228,6 +234,10 @@ struct Listener : RE::BSTEventSink<RE::TESTopicInfoEvent> {
         auto a = e->speakerRef->As<A>();
         if (!a)
             return done;
+        if (i >= 218) {
+            if (!end) probe.reading.spoken |= 1u << (i-217);
+            return done;
+        }
         if (!end)
             return done;
         if (a->IsInCombat())
@@ -395,6 +405,7 @@ void init(RE::TESDataHandler *d) {
         spdlog::error("BS00 missing forms");
         return;
     }
+    probe.init(d);
     dg = vq1->GetFormID() - 0x352a;
     sceneBase = d->LookupFormID(0xf00, file);
     for (unsigned i = 215; i <= 217; i++)
@@ -461,6 +472,7 @@ void exchangeTick(A *p, A *a, Context c) {
 void tick(A *p, float delta) {
     if (!enabled || !p || !p->GetParentCell())
         return;
+    probe.draw(p, delta);
     eyes.update(p, delta);
     if (m.joined && !m.waiting)
         m.travel += delta;
@@ -561,8 +573,13 @@ void tick(A *p, float delta) {
             reaction = Daily::cycle(176, daily.hit);
             daily.ready = now + 15;
         }
+        if (safe && c.crypt && !c.awake && exploring(m,gift,false) && !a->GetCurrentScene() &&
+            !p->GetCurrentScene() && !hurt && probe.scale >= .99f) {
+            auto call = probe.reading.remark(now, c.awake);
+            if (call && (call != 220 || (probe.coffin && !fight))) reaction = call;
+        }
         if (reaction && topics[reaction] && dispatch("React", a, topics[reaction]))
-            quiet = now + 4;
+            quiet = now + (reaction >= 218 ? 8.f : 4.f);
     }
     if (m.joined && !m.waiting && c.crypt && !c.awake) {
         m.visited = true;
@@ -627,9 +644,9 @@ void tick(A *p, float delta) {
             if (c.crypt) {
                 if (h[vampireSeen] && !h[36] && !h[118] && !h[39] && !h[78] && !h[42] && !h[115] && !h[76])
                     i = 51;
-                else if (m.deep && m.fought && !h[39] && !h[78] && !h[42] && !h[115])
+                else if (!h[76] && !probe.coffin && m.deep && m.fought && !h[39] && !h[78] && !h[42] && !h[115])
                     i = 39;
-                else if (m.deep && !h[42] && !h[115] && vq1->GetCurrentStageID() >= 18)
+                else if (!probe.coffin && m.deep && !h[42] && !h[115] && vq1->GetCurrentStageID() >= 18)
                     i = 115;
             } else if (!p->GetParentCell()->IsInteriorCell() && m.travel >= 180) {
                 float hour = RE::Calendar::GetSingleton()->GetHour();

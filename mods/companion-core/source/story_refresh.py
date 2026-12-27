@@ -6,7 +6,7 @@ from zipfile import ZipFile
 from bundle_hair import BUNDLES, wardrobe_paths
 
 from dev import MODS, NEW, STAGE, check, install, stage
-from package import NAMES, OUT, PREVIOUS, VERSIONS, fields, records
+from package import CHAPTER_VERSIONS, NAMES, OUT, PREVIOUS, VERSIONS, fields, records
 from verify import verify
 
 
@@ -22,6 +22,7 @@ def chapter_records(data):
 
 def validate(check_dev=False):
     preserved = {}
+    VERSIONS[:] = CHAPTER_VERSIONS
     manifest = verify()
     old_voices = new_voices = 0
     allowed = {

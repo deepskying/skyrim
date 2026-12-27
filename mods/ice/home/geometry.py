@@ -82,13 +82,16 @@ class Mesh:
         ]:
             self.quad(m, *(pts[i] for i in face))
 
-    def nif(self):
+    def nif(self, *, label=b"BSHome", materials=None, normal_map=b"wood_n", transparent=False):
+        emission = glow if materials is None else materials
+        if transparent:
+            assert len(self.parts) == 1
         def node(idx, flags=0):
             return pack(
                 "IIiI13fi", idx, 0, -1, flags, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1
             )
 
-        names = [b"BSHome"] + [m.encode() for m in self.parts]
+        names = [label] + [m.encode() for m in self.parts]
         blocks = [
             node(0, 0x8000E)
             + pack("I", len(self.parts))
@@ -124,13 +127,13 @@ class Mesh:
             idx = len(blocks)
             shape = (
                 node(i)
-                + pack("4fiii", 0, 0, 0, rad, -1, idx + 1, -1)
+                + pack("4fiii", 0, 0, 0, rad, -1, idx + 1, 4 if transparent else -1)
                 + bytes.fromhex("0704650000b00100")
                 + pack("HHI", len(faces), n, len(verts))
                 + verts
                 + pack("I", 0)
             )
-            lit = mat in glow
+            lit = mat in emission
             shader = pack(
                 "IiIiII4fI4fI9f",
                 2 if lit else 0,
@@ -138,7 +141,7 @@ class Mesh:
                 0,
                 -1,
                 0x80400000 if lit else 0x80000001,
-                0x41 if lit else 1,
+                0x50 if transparent else 0x41 if lit else 1,
                 0,
                 0,
                 1,
@@ -147,9 +150,9 @@ class Mesh:
                 1,
                 1,
                 1,
-                glow.get(mat, 0),
+                emission.get(mat, 0),
                 3,
-                1,
+                .48 if transparent else 1,
                 0,
                 23,
                 1,
@@ -159,12 +162,12 @@ class Mesh:
                 0.3,
                 2,
             )
-            path = b"textures\\BSHome\\"
+            path = b"textures\\" + label + b"\\"
             tex = pack("I", 9) + b"".join(
                 sized(s)
                 for s in [
                     path + mat.encode() + b".dds",
-                    path + b"wood_n.dds",
+                    path + normal_map + b".dds",
                     path + mat.encode() + b".dds" if lit else b"",
                 ]
                 + [b""] * 6
@@ -173,6 +176,9 @@ class Mesh:
             types.extend(
                 [b"BSTriShape", b"BSLightingShaderProperty", b"BSShaderTextureSet"]
             )
+        if transparent:
+            blocks.append(pack("iIiHB", -1, 0, -1, 0x00ED, 0))
+            types.append(b"NiAlphaProperty")
         uniq = list(dict.fromkeys(types))
         n = len(types)
         return (
